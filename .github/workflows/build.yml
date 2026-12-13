@@ -161,7 +161,7 @@ jobs:
           path: muonline-macos.zip
 
       - name: Publish macOS Apple Silicon Build
-        run: dotnet publish MuMac/MuMac.csproj -c Release -r osx-arm64 -o publish-macos-arm64
+        run: dotnet publish MuMac/MuMac.csproj -c Release -r osx-arm64 -o publish-macos-arm64 -p:PublishSingleFile=false
 
       - name: Create Apple Silicon Zip
         run: powershell -Command "Compress-Archive -Path publish-macos-arm64\* -DestinationPath muonline-macos-arm64.zip"
