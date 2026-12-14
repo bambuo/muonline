@@ -28,7 +28,7 @@ namespace Client.Main.Controls.UI.Game.Skills
 
             // Position at bottom-center of screen - closer to edge
             Align = ControlAlign.HorizontalCenter | ControlAlign.Bottom;
-            Margin = new Margin { Bottom = 30 }; // Much closer to bottom
+            Margin = new Margin { Bottom = 44 }; // Above the EXP label at the bottom edge
 
             ViewSize = new Point(SLOT_SIZE + 8, SLOT_SIZE + 22); // Compact
             Interactive = true;
