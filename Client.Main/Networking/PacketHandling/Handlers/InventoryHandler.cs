@@ -685,14 +685,16 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             switch (_targetVersion)
             {
                 case TargetProtocolVersion.Season6:
-                    if (span.Length < 6)
+                    if (span.Length < 5)
                     {
                         _logger.LogWarning("Inventory packet too short for S6 header: {Length}", span.Length);
                         return;
                     }
 
-                    count = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(4, 2));
-                    offset = 6;
+                    // S6 InventoryList (0xF3/0x10): count is a single byte at offset 4,
+                    // item entries (slot + item data) start at offset 5.
+                    count = span[4];
+                    offset = 5;
                     _logger.LogInformation("Updating inventory (S6): {Count} items.", count);
                     break;
 
