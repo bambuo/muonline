@@ -329,3 +329,5 @@ OpenMU/
 .claude/
 .codex/
 *.py
+.openidea/
+.godot/

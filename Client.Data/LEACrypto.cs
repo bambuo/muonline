@@ -10,5 +10,12 @@
             lea.Init(LEA.BlockCipher.Mode.DECRYPT, LEA_KEY);
             return lea.DoFinal(source);
         }
+
+        public static byte[] Encrypt(byte[] source)
+        {
+            var lea = new LEA.Symmetric.Lea.Ecb();
+            lea.Init(LEA.BlockCipher.Mode.ENCRYPT, LEA_KEY);
+            return lea.DoFinal(source);
+        }
     }
 }
