@@ -1,0 +1,25 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>MuGodotClient</RootNamespace>
+    <Nullable>disable</Nullable>
+    <!-- Spike build: mirror the aggressive settings of the MonoGame client. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Engine-agnostic asset parsers: BMD models, OZD/OZJ textures, MAP terrain. -->
+    <ProjectReference Include="../Client.Data/Client.Data.csproj" />
+    <!-- Shared game core: math types, models, databases, utilities. -->
+    <ProjectReference Include="../Client.Core/Client.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Same S6 protocol stack as the MonoGame client (engine-agnostic). -->
+    <PackageReference Include="MUnique.OpenMU.Network" Version="0.9.8" />
+    <PackageReference Include="MUnique.OpenMU.Network.Packets" Version="0.9.8" ExcludeAssets="contentFiles" />
+    <PackageReference Include="Pipelines.Sockets.Unofficial" Version="2.2.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.2" />
+  </ItemGroup>
+</Project>
