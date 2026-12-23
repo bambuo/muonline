@@ -2,7 +2,9 @@
 using Client.Main.Controllers;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Controls.UI
@@ -165,7 +167,7 @@ namespace Client.Main.Controls.UI
                 // ETA (right)
                 if (!string.IsNullOrEmpty(EtaText))
                 {
-                    var etaSize = font.MeasureString(EtaText) * 0.5f;
+                    var etaSize = font.MeasureString(EtaText).ToNumerics() * 0.5f;
                     DrawTextShadow(sprite, font, EtaText, barX + barW - (int)etaSize.X, y, gray, 0.5f);
                 }
             }
@@ -197,7 +199,7 @@ namespace Client.Main.Controls.UI
         private static void DrawTextCentered(SpriteBatch sprite, SpriteFont font, string text, int cx, int cy, Color color, float scale)
         {
             if (string.IsNullOrEmpty(text)) return;
-            var size = font.MeasureString(text) * scale;
+            var size = font.MeasureString(text).ToNumerics() * scale;
             var pos = new Vector2(cx - size.X / 2, cy - size.Y / 2);
             sprite.DrawString(font, text, pos + Vector2.One, Color.Black * 0.7f, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
             sprite.DrawString(font, text, pos, color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);

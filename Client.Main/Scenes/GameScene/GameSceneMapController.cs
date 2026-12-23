@@ -10,8 +10,9 @@ using Client.Main.Objects;
 using Client.Main.Objects.Player;
 using Client.Main.Worlds;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Scenes
 {
     internal sealed class GameSceneMapController
@@ -28,7 +29,8 @@ namespace Client.Main.Scenes
         private readonly ILogger _logger;
 
         private LoadingScreenControl _loadingScreen;
-        private bool _isChangingWorld;
+        // Engine-agnostic navigation state shared with the Godot head (Client.Core/Scenes).
+        private readonly WorldChangeState _changeState = new();
         private MapNameControl _currentMapNameControl;
 
         public GameSceneMapController(
@@ -55,7 +57,8 @@ namespace Client.Main.Scenes
             _logger = logger;
         }
 
-        public bool IsChangingWorld => _isChangingWorld;
+        public bool IsChangingWorld => _changeState.IsChangingWorld;
+        public WorldChangeState ChangeState => _changeState;
         public LoadingScreenControl LoadingScreen => _loadingScreen;
 
         public void EnsureLoadingScreen(string message = "Loading Game...")
@@ -92,6 +95,7 @@ namespace Client.Main.Scenes
 
                 _loadingScreen.Message = message;
                 _loadingScreen.Progress = progress;
+                _changeState.UpdateProgress(message, progress);
             });
         }
 
@@ -102,7 +106,7 @@ namespace Client.Main.Scenes
 
         public async Task ChangeMap([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type worldType)
         {
-            _isChangingWorld = true;
+            _changeState.BeginChange(worldType.Name, $"Loading {worldType.Name}...");
 
             _scopeImportController?.ClearObjectTracking();
 
@@ -124,6 +128,7 @@ namespace Client.Main.Scenes
             _scene.World.Objects.Add(_scene.Hero);
 
             _loadingScreen.Progress = 0.1f;
+            _changeState.UpdateProgress("Initializing world...", 0.1f);
             _logger?.LogDebug($"GameScene.ChangeMap<{worldType.Name}>: Initializing new world...");
             await nextWorld.Initialize();
             _logger?.LogDebug($"GameScene.ChangeMap<{worldType.Name}>: New world initialized. Status: {nextWorld.Status}");
@@ -139,6 +144,7 @@ namespace Client.Main.Scenes
             if (_scene.World.Status == GameControlStatus.Ready)
             {
                 _loadingScreen.Progress = 0.8f;
+                _changeState.UpdateProgress("Importing scope objects...", 0.8f);
                 _logger?.LogDebug("GameScene.ChangeMap: World is Ready. Importing pending objects...");
                 await (_scopeImportController?.ImportPendingRemotePlayersAsync() ?? Task.CompletedTask);
                 await (_scopeImportController?.ImportPendingNpcsMonstersAsync() ?? Task.CompletedTask);
@@ -158,7 +164,7 @@ namespace Client.Main.Scenes
                 _progressBar.Visible = false;
             }
             _main.Visible = true;
-            _isChangingWorld = false;
+            _changeState.CompleteChange();
 
             UpdateMapName();
             _logger?.LogDebug($"GameScene.ChangeMap<{worldType.Name}>: ChangeMap completed.");

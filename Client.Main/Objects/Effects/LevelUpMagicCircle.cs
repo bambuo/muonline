@@ -1,6 +1,8 @@
 using Client.Main.Controllers;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -61,7 +63,7 @@ namespace Client.Main.Objects.Effects
             var gd = GraphicsManager.Instance.GraphicsDevice;
             var effect = GraphicsManager.Instance.AlphaTestEffect3D;
 
-            Vector3 originalDiffuse = effect.DiffuseColor;
+            Vector3 originalDiffuse = effect.DiffuseColor.ToNumerics();
             float originalAlpha = effect.Alpha;
             bool originalVertexColorEnabled = effect.VertexColorEnabled;
 
@@ -69,15 +71,15 @@ namespace Client.Main.Objects.Effects
             {
                 Color tint = new Color(255, 255, 100);
 
-                effect.World = Matrix.CreateScale(Scale * 75)
-                                  * Matrix.CreateRotationX(-MathHelper.PiOver2)
-                                  * Matrix.CreateRotationZ(Angle.Z)
-                                  * Matrix.CreateTranslation(Position);
+                effect.World = Matrix4x4.CreateScale(Scale * 75)
+                                  * Matrix4x4.CreateRotationX(-MathHelper.PiOver2)
+                                  * Matrix4x4.CreateRotationZ(Angle.Z)
+                                  * Matrix4x4.CreateTranslation(Position);
                 effect.View = Camera.Instance.View;
                 effect.Projection = Camera.Instance.Projection;
                 effect.Texture = SpriteTexture;
                 effect.VertexColorEnabled = false;
-                effect.DiffuseColor = tint.ToVector3();
+                effect.DiffuseColor = tint.ToVector3().ToXna();
                 effect.Alpha = this.Alpha;
 
                 var verts = new VertexPositionTexture[4];
@@ -99,7 +101,7 @@ namespace Client.Main.Objects.Effects
             }
             finally
             {
-                effect.DiffuseColor = originalDiffuse;
+                effect.DiffuseColor = originalDiffuse.ToXna();
                 effect.Alpha = originalAlpha;
                 effect.VertexColorEnabled = originalVertexColorEnabled;
             }

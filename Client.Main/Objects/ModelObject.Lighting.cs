@@ -1,7 +1,8 @@
 using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ namespace Client.Main.Objects
             effect.Parameters["World"]?.SetValue(WorldPosition);
             effect.Parameters["View"]?.SetValue(camera.View);
             effect.Parameters["Projection"]?.SetValue(camera.Projection);
-            Matrix worldViewProjection = WorldPosition * camera.View * camera.Projection;
+            Matrix4x4 worldViewProjection = WorldPosition * camera.View * camera.Projection;
             effect.Parameters["WorldViewProjection"]?.SetValue(worldViewProjection);
             effect.Parameters["EyePosition"]?.SetValue(camera.Position);
 
@@ -92,8 +93,8 @@ namespace Client.Main.Objects
             effect.Parameters["MaxLightsToProcess"]?.SetValue(maxLights);
             if (lightCount > 0)
             {
-                effect.Parameters["LightPositions"]?.SetValue(_cachedLightPositions);
-                effect.Parameters["LightColors"]?.SetValue(_cachedLightColors);
+                effect.Parameters["LightPositions"]?.SetValue(_cachedLightPositions.ToXnaArray());
+                effect.Parameters["LightColors"]?.SetValue(_cachedLightColors.ToXnaArray());
                 effect.Parameters["LightRadii"]?.SetValue(_cachedLightRadii);
                 effect.Parameters["LightIntensities"]?.SetValue(_cachedLightIntensities);
             }

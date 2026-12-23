@@ -1,5 +1,6 @@
-﻿using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Objects.Particles.Effects
 {
     public class GravityEffect : BaseEffect

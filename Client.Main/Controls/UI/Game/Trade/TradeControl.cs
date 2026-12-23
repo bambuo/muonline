@@ -13,7 +13,9 @@ using Client.Main.Networking;
 using Client.Main.Models;
 using Client.Main.Helpers;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -663,7 +665,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             if (_font == null) return;
 
             float scale = 0.32f;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             float textX = x + (width - size.X) / 2;
 
             spriteBatch.DrawString(_font, title, new Vector2(textX + 1, y + 1), Color.Black * 0.6f,
@@ -687,7 +689,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             {
                 string title = "TRADE";
                 float scale = 0.50f;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((WINDOW_WIDTH - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 2);
 
                 spriteBatch.Draw(pixel, new Rectangle((int)pos.X - 20, (int)pos.Y - 4, (int)size.X + 40, (int)size.Y + 8),
@@ -726,7 +728,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             {
                 string label = "Zen:";
                 float scale = 0.35f;
-                Vector2 size = _font.MeasureString(label) * scale;
+                Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
                 Vector2 pos = new(_partnerMoneyRect.X - size.X - 8, _partnerMoneyRect.Y + (_partnerMoneyRect.Height - size.Y) / 2);
                 spriteBatch.DrawString(_font, label, pos, Theme.TextGold, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
@@ -748,7 +750,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             {
                 string warning = "⚠ CHECK ITEMS BEFORE ACCEPTING";
                 float scale = 0.32f;
-                Vector2 size = _font.MeasureString(warning) * scale;
+                Vector2 size = _font.MeasureString(warning).ToNumerics() * scale;
                 Vector2 pos = new((WINDOW_WIDTH - size.X) / 2, _dividerRect.Y + 12);
                 spriteBatch.DrawString(_font, warning, pos + Vector2.One, Color.Black * 0.6f, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
                 spriteBatch.DrawString(_font, warning, pos, Theme.Warning, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
@@ -778,7 +780,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             {
                 string label = "Zen:";
                 float scale = 0.35f;
-                Vector2 size = _font.MeasureString(label) * scale;
+                Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
                 Vector2 pos = new(_myMoneyInputRect.X - size.X - 8, _myMoneyInputRect.Y + (_myMoneyInputRect.Height - size.Y) / 2);
                 spriteBatch.DrawString(_font, label, pos, Theme.TextGold, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
@@ -873,7 +875,7 @@ namespace Client.Main.Controls.UI.Game.Trade
                 _ => "TRADE",
             };
             float scale = 0.45f;
-            Vector2 size = _font.MeasureString(text) * scale;
+            Vector2 size = _font.MeasureString(text).ToNumerics() * scale;
             Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
             spriteBatch.DrawString(_font, text, pos + Vector2.One, Color.Black * 0.6f, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
@@ -897,7 +899,7 @@ namespace Client.Main.Controls.UI.Game.Trade
                 }
 
                 float scale = 0.35f;
-                Vector2 size = _font.MeasureString(partnerText) * scale;
+                Vector2 size = _font.MeasureString(partnerText).ToNumerics() * scale;
                 Vector2 pos = new(
                     DisplayRectangle.X + _partnerInfoRect.X + (_partnerInfoRect.Width - size.X) / 2,
                     DisplayRectangle.Y + _partnerInfoRect.Y + (_partnerInfoRect.Height - size.Y) / 2);
@@ -911,7 +913,7 @@ namespace Client.Main.Controls.UI.Game.Trade
                 const string status = "PARTNER ACCEPTED";
 
                 float scale = 0.30f;
-                Vector2 size = _font.MeasureString(status) * scale;
+                Vector2 size = _font.MeasureString(status).ToNumerics() * scale;
                 Vector2 pos = new(
                     DisplayRectangle.X + _partnerInfoRect.Right - size.X - 8,
                     DisplayRectangle.Y + _partnerInfoRect.Y + 2);
@@ -926,7 +928,7 @@ namespace Client.Main.Controls.UI.Game.Trade
                 float scale = 0.35f;
                 Vector2 pos = new(
                     DisplayRectangle.X + _partnerMoneyRect.X + 8,
-                    DisplayRectangle.Y + _partnerMoneyRect.Y + (_partnerMoneyRect.Height - _font.MeasureString(moneyText).Y * scale) / 2);
+                    DisplayRectangle.Y + _partnerMoneyRect.Y + (_partnerMoneyRect.Height - _font.MeasureString(moneyText).ToNumerics().Y * scale) / 2);
                 spriteBatch.DrawString(_font, moneyText, pos, Theme.TextGold * Alpha, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
 
@@ -935,7 +937,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             {
                 string myText = $"YOU: {_characterState.Name}";
                 float scale = 0.32f;
-                Vector2 size = _font.MeasureString(myText) * scale;
+                Vector2 size = _font.MeasureString(myText).ToNumerics() * scale;
                 Vector2 pos = new(
                     DisplayRectangle.X + _myInfoRect.X + (_myInfoRect.Width - size.X) / 2,
                     DisplayRectangle.Y + _myInfoRect.Y + (_myInfoRect.Height - size.Y) / 2);
@@ -963,7 +965,7 @@ namespace Client.Main.Controls.UI.Game.Trade
 
                 Vector2 pos = new(
                     screenRect.X + 8,
-                    screenRect.Y + (screenRect.Height - _font.MeasureString(moneyText).Y * scale) / 2);
+                    screenRect.Y + (screenRect.Height - _font.MeasureString(moneyText).ToNumerics().Y * scale) / 2);
                 spriteBatch.DrawString(_font, moneyText, pos, Theme.TextGold * Alpha, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
         }
@@ -1110,7 +1112,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             int totalHeight = 0;
             foreach (var (text, _) in lines)
             {
-                Vector2 sz = _font.MeasureString(text) * scale;
+                Vector2 sz = _font.MeasureString(text).ToNumerics() * scale;
                 maxWidth = Math.Max(maxWidth, (int)MathF.Ceiling(sz.X));
                 totalHeight += (int)MathF.Ceiling(sz.Y) + lineSpacing;
             }
@@ -1153,7 +1155,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             bool firstLine = true;
             foreach (var (text, color) in lines)
             {
-                Vector2 textSize = _font.MeasureString(text) * scale;
+                Vector2 textSize = _font.MeasureString(text).ToNumerics() * scale;
                 int textX = tooltipRect.X + (tooltipRect.Width - (int)textSize.X) / 2;
 
                 spriteBatch.DrawString(_font, text, new Vector2(textX + 1, textY + 1), Color.Black * 0.7f,
@@ -1251,7 +1253,7 @@ namespace Client.Main.Controls.UI.Game.Trade
             }
 
             float scale = 0.35f;
-            Vector2 size = _font.MeasureString(label) * scale;
+            Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
             var pos = new Vector2(
                 rect.X + (rect.Width - size.X) / 2f,
                 rect.Y + (rect.Height - size.Y) / 2f);

@@ -1,5 +1,6 @@
 ﻿using Client.Data;
 using Client.Main.Content;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 
@@ -10,7 +11,7 @@ namespace Client.Main.Objects.Worlds.Lorencia
         public WaterSpoutObject()
         {
             LightEnabled = true;
-            Light = new Microsoft.Xna.Framework.Vector3();
+            Light = new Vector3();
             BlendMesh = 3;
             BlendMeshState = BlendState.Additive;
         }

@@ -6,7 +6,9 @@ using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Worlds.Devias
@@ -322,23 +324,23 @@ namespace Client.Main.Objects.Worlds.Devias
             var previousTexture = alphaEffect.Texture;
             int previousReferenceAlpha = alphaEffect.ReferenceAlpha;
             bool previousVertexColorEnabled = alphaEffect.VertexColorEnabled;
-            Vector3 previousDiffuseColor = alphaEffect.DiffuseColor;
+            Vector3 previousDiffuseColor = alphaEffect.DiffuseColor.ToNumerics();
             float previousAlpha = alphaEffect.Alpha;
-            Matrix prevWorld = alphaEffect.World;
-            Matrix prevView = alphaEffect.View;
-            Matrix prevProj = alphaEffect.Projection;
+            Matrix4x4 prevWorld = alphaEffect.World.ToNumerics();
+            Matrix4x4 prevView = alphaEffect.View.ToNumerics();
+            Matrix4x4 prevProj = alphaEffect.Projection.ToNumerics();
 
             device.BlendState = BlendState.NonPremultiplied; // Alpha blending for snow particles
             device.DepthStencilState = DepthStencilState.DepthRead;
             device.SamplerStates[0] = SamplerState.PointClamp;
             device.RasterizerState = RasterizerState.CullNone;
 
-            alphaEffect.World = Matrix.Identity;
+            alphaEffect.World = Matrix4x4.Identity;
             alphaEffect.View = Camera.Instance.View;
             alphaEffect.Projection = Camera.Instance.Projection;
             alphaEffect.ReferenceAlpha = AlphaTestReference;
             alphaEffect.VertexColorEnabled = true;
-            alphaEffect.DiffuseColor = Vector3.One;
+            alphaEffect.DiffuseColor = Vector3.One.ToXna();
             alphaEffect.Alpha = 1f;
 
             for (int t = 0; t < _textures.Length; t++)
@@ -365,7 +367,7 @@ namespace Client.Main.Objects.Worlds.Devias
             alphaEffect.Texture = previousTexture;
             alphaEffect.ReferenceAlpha = previousReferenceAlpha;
             alphaEffect.VertexColorEnabled = previousVertexColorEnabled;
-            alphaEffect.DiffuseColor = previousDiffuseColor;
+            alphaEffect.DiffuseColor = previousDiffuseColor.ToXna();
             alphaEffect.Alpha = previousAlpha;
             alphaEffect.World = prevWorld;
             alphaEffect.View = prevView;
@@ -487,12 +489,12 @@ namespace Client.Main.Objects.Worlds.Devias
                 }
                 Vector3 up = Vector3.Normalize(Vector3.Cross(forward, right));
 
-                Matrix rotation = Matrix.Identity;
-                rotation *= Matrix.CreateFromAxisAngle(forward, particle.RollAngle);
+                Matrix4x4 rotation = Matrix4x4.Identity;
+                rotation *= Matrix4x4.CreateFromAxisAngle(forward, particle.RollAngle);
                 if (!particle.Grounded && _tiltStrength > 0f)
                 {
                     float tilt = _tiltStrength * MathF.Sin((_time * particle.TiltSpeed) + particle.TiltPhase);
-                    rotation *= Matrix.CreateFromAxisAngle(right, tilt);
+                    rotation *= Matrix4x4.CreateFromAxisAngle(right, tilt);
                 }
 
                 right = Vector3.Normalize(Vector3.TransformNormal(right, rotation));

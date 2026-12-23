@@ -3,8 +3,8 @@ using Client.Main;
 using Client.Main.Controls.UI.Common;
 using Client.Main.Controllers;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Controls.UI.Game
 {
     /// <summary>

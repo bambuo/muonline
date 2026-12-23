@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Controllers;
 using Client.Main.Controls;
@@ -142,11 +144,7 @@ namespace Client.Main.Objects.Effects
                 (target.BoundingBoxWorld.Min.Y + target.BoundingBoxWorld.Max.Y) * 0.5f,
                 target.BoundingBoxWorld.Max.Z + OffsetZ);
 
-            Vector3 screen = GraphicsDevice.Viewport.Project(
-                anchor,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 screen = GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             if (screen.Z < 0f || screen.Z > 1f)
             {
@@ -196,7 +194,7 @@ namespace Client.Main.Objects.Effects
                 return Vector2.Zero;
 
             float scale = label.FontSize / Constants.BASE_FONT_SIZE;
-            Vector2 size = _font.MeasureString(label.Text) * scale;
+            Vector2 size = _font.MeasureString(label.Text).ToNumerics() * scale;
 
             if (label.HasShadow)
             {
@@ -226,7 +224,7 @@ namespace Client.Main.Objects.Effects
             foreach (var w in words)
             {
                 string test = current.Length == 0 ? w : current + " " + w;
-                float width = _font.MeasureString(test).X * scale;
+                float width = _font.MeasureString(test).ToNumerics().X * scale;
 
                 if (width <= maxWidth)
                 {

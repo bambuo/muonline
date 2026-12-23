@@ -8,7 +8,9 @@ using Client.Main.Graphics;
 using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -280,9 +282,9 @@ namespace Client.Main.Objects.Effects
             bool prevVCEnabled = effect.VertexColorEnabled;
             bool prevLightEnabled = effect.LightingEnabled;
             var prevTex = effect.Texture;
-            Matrix prevWorld = effect.World;
-            Matrix prevView = effect.View;
-            Matrix prevProj = effect.Projection;
+            Matrix4x4 prevWorld = effect.World.ToNumerics();
+            Matrix4x4 prevView = effect.View.ToNumerics();
+            Matrix4x4 prevProj = effect.Projection.ToNumerics();
 
             gd.BlendState = BlendState.Additive;
             gd.DepthStencilState = DepthState;
@@ -292,7 +294,7 @@ namespace Client.Main.Objects.Effects
             effect.TextureEnabled = true;
             effect.VertexColorEnabled = true;
             effect.LightingEnabled = false;
-            effect.World = Matrix.Identity;
+            effect.World = Matrix4x4.Identity;
             effect.View = camera.View;
             effect.Projection = camera.Projection;
 

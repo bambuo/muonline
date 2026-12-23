@@ -1,6 +1,8 @@
 ﻿using Client.Data;
 using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Threading.Tasks;
 
@@ -153,7 +155,7 @@ namespace Client.Main.Objects.Worlds.Lorencia
             var position = Position;
             float effectiveHeight = _modelHeight * Scale;
 
-            Matrix finalTransform = Matrix.Identity;
+            Matrix4x4 finalTransform = Matrix4x4.Identity;
             const int sections = 5;
 
             for (int i = 0; i < sections; i++)
@@ -164,15 +166,15 @@ namespace Client.Main.Objects.Worlds.Lorencia
                 float sectionAngleX = _currentAngleX * sectionInfluence;
                 float sectionAngleZ = _currentAngleZ * sectionInfluence;
 
-                Matrix sectionTransform = Matrix.CreateScale(Scale) *
-                                        Matrix.CreateRotationX(sectionAngleX) *
-                                        Matrix.CreateRotationZ(sectionAngleZ);
+                Matrix4x4 sectionTransform = Matrix4x4.CreateScale(Scale) *
+                                        Matrix4x4.CreateRotationX(sectionAngleX) *
+                                        Matrix4x4.CreateRotationZ(sectionAngleZ);
 
                 float sectionHeight = effectiveHeight * heightFactor;
-                sectionTransform *= Matrix.CreateTranslation(new Vector3(position.X, position.Y + sectionHeight, position.Z));
+                sectionTransform *= Matrix4x4.CreateTranslation(new Vector3(position.X, position.Y + sectionHeight, position.Z));
 
                 float blendFactor = (i == sections - 1) ? 1.0f : (1.0f / (sections - i));
-                finalTransform = Matrix.Lerp(finalTransform, sectionTransform, blendFactor);
+                finalTransform = Matrix4x4.Lerp(finalTransform, sectionTransform, blendFactor);
             }
 
             if (Parent != null)

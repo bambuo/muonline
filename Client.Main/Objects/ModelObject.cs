@@ -5,7 +5,9 @@ using Client.Main.Controllers;
 using Client.Main.Core.Utilities;
 using Client.Main.Graphics;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -34,9 +36,9 @@ namespace Client.Main.Objects
     {
         #region Static Fields and Caches
 
-        // Object pooling for Matrix arrays to reduce GC pressure
+        // Object pooling for Matrix4x4 arrays to reduce GC pressure
         // ArrayPool is thread-safe and extremely efficient for temporary arrays
-        private static readonly ArrayPool<Matrix> _matrixArrayPool = ArrayPool<Matrix>.Shared;
+        private static readonly ArrayPool<Matrix4x4> _matrixArrayPool = ArrayPool<Matrix4x4>.Shared;
         private static readonly Dictionary<string, BlendState> _blendStateCache = new Dictionary<string, BlendState>();
 
         // Cached arrays for dynamic lighting to avoid allocations
@@ -102,7 +104,7 @@ namespace Client.Main.Objects
 
         private int _blendFromAction = -1;
         private double _blendFromTime = 0.0;
-        private Matrix[] _blendFromBones = null;
+        private Matrix4x4[] _blendFromBones = null;
         private bool _isBlending = false;
         private float _blendElapsed = 0f;
         private float _blendDuration = 0.25f;
@@ -145,7 +147,7 @@ namespace Client.Main.Objects
         private const int BoundingUpdateInterval = 4;
 
         // Enhanced animation caching system
-        private Matrix[] _cachedBoneMatrix = null;
+        private Matrix4x4[] _cachedBoneMatrix = null;
         private int _lastCachedAction = -1;
         private float _lastCachedAnimTime = -1;
         private bool _boneMatrixCacheValid = false;
@@ -191,8 +193,8 @@ namespace Client.Main.Objects
         public float ShadowOpacity { get; set; } = 1f;
         public Color Color { get; set; } = Color.White;
         public ItemDefinition ItemDefinition { get; set; }
-        protected Matrix[] BoneTransform { get; set; }
-        public Matrix[] GetBoneTransforms() => BoneTransform;
+        protected Matrix4x4[] BoneTransform { get; set; }
+        public Matrix4x4[] GetBoneTransforms() => BoneTransform;
         public int CurrentAction { get; set; }
         public int CurrentFrame { get; private set; }
         public int ParentBoneLink { get; set; } = -1;
@@ -216,7 +218,7 @@ namespace Client.Main.Objects
             }
         }
 
-        public Matrix ParentBodyOrigin
+        public Matrix4x4 ParentBodyOrigin
         {
             get
             {
@@ -227,7 +229,7 @@ namespace Client.Main.Objects
                         return modelObject.BoneTransform[ParentBoneLink];
                     }
                 }
-                return Matrix.Identity;
+                return Matrix4x4.Identity;
             }
         }
 
@@ -406,11 +408,11 @@ namespace Client.Main.Objects
 
             if (Model?.Bones != null && Model.Bones.Length > 0)
             {
-                BoneTransform = new Matrix[Model.Bones.Length];
+                BoneTransform = new Matrix4x4[Model.Bones.Length];
 
                 // Pre-allocate blend buffer to avoid allocations during action transitions
                 if (_blendFromBones == null || _blendFromBones.Length != Model.Bones.Length)
-                    _blendFromBones = new Matrix[Model.Bones.Length];
+                    _blendFromBones = new Matrix4x4[Model.Bones.Length];
 
                 if (Model.Actions != null && Model.Actions.Length > 0)
                 {
@@ -421,7 +423,7 @@ namespace Client.Main.Objects
                     for (int i = 0; i < Model.Bones.Length; i++)
                     {
                         var bone = Model.Bones[i];
-                        var localMatrix = Matrix.Identity;
+                        var localMatrix = Matrix4x4.Identity;
 
                         BoneTransform[i] = (bone.Parent != -1 && bone.Parent < BoneTransform.Length)
                             ? localMatrix * BoneTransform[bone.Parent]
@@ -695,11 +697,11 @@ namespace Client.Main.Objects
 
         protected override void RecalculateWorldPosition()
         {
-            Matrix localMatrix = Matrix.CreateScale(Scale) *
-                                 Matrix.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle)) *
-                                 Matrix.CreateTranslation(Position);
+            Matrix4x4 localMatrix = Matrix4x4.CreateScale(Scale) *
+                                 Matrix4x4.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle)) *
+                                 Matrix4x4.CreateTranslation(Position);
 
-            Matrix newWorldPosition;
+            Matrix4x4 newWorldPosition;
             if (Parent != null)
             {
                 newWorldPosition = localMatrix * ParentBodyOrigin * Parent.WorldPosition;

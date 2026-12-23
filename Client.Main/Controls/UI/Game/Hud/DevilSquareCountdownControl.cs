@@ -3,7 +3,9 @@ using Client.Main.Controllers;
 using Client.Main.Controls.UI.Common;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 
@@ -247,7 +249,7 @@ namespace Client.Main.Controls.UI.Game.Hud
             string message = string.Format(_messageTemplate, remaining);
 
             float scale = FONT_SCALE;
-            Vector2 size = _font.MeasureString(message) * scale;
+            Vector2 size = _font.MeasureString(message).ToNumerics() * scale;
 
             float x = (ControlSize.X - size.X) / 2f;
             float y = (ControlSize.Y - size.Y) / 2f + 6f;
@@ -258,7 +260,7 @@ namespace Client.Main.Controls.UI.Game.Hud
             string subtitle = remaining <= 10 ? "Hurry!" : string.Empty;
             if (!string.IsNullOrEmpty(subtitle))
             {
-                Vector2 subSize = _font.MeasureString(subtitle) * FONT_SCALE_SMALL;
+                Vector2 subSize = _font.MeasureString(subtitle).ToNumerics() * FONT_SCALE_SMALL;
                 float subX = (ControlSize.X - subSize.X) / 2f;
                 float subY = y + size.Y + 4f;
                 Vector2 subPos = Translate(new Vector2(subX, subY));

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Client.Main.Controls.UI;
 using Client.Main.Models;
@@ -22,27 +23,16 @@ namespace Client.Main.Scenes
 
         public bool TryHandleDuelChatCommand(string message)
         {
-            if (string.IsNullOrWhiteSpace(message))
-            {
-                return false;
-            }
-
-            string command = message.Trim();
-            if (command.Length > 0 && (command[0] == '~' || command[0] == '@' || command[0] == '$'))
-            {
-                command = command.Substring(1).TrimStart();
-            }
-
-            if (command.StartsWith("/duelend", StringComparison.OrdinalIgnoreCase))
+            // Command parsing lives in the engine-agnostic DuelRules (Client.Core/Scenes).
+            var command = DuelRules.TryParseChatCommand(message, out string targetName);
+            if (command == DuelChatCommand.Stop)
             {
                 TrySendDuelStopRequest();
                 return true;
             }
 
-            if (command.StartsWith("/duelstart", StringComparison.OrdinalIgnoreCase))
+            if (command == DuelChatCommand.Start)
             {
-                string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                string targetName = parts.Length >= 2 ? parts[1] : null;
                 TrySendDuelStartRequest(targetName);
                 return true;
             }
@@ -107,19 +97,10 @@ namespace Client.Main.Scenes
 
         public bool IsDuelAttackTarget(PlayerObject targetPlayer)
         {
-            var state = MuGame.Network?.GetCharacterState();
-            if (state == null || !state.IsDuelActive || targetPlayer == null)
-            {
+            if (targetPlayer == null)
                 return false;
-            }
 
-            ushort enemyId = state.GetDuelPlayerId(Core.Client.CharacterState.DuelPlayerType.Enemy);
-            if (enemyId == 0)
-            {
-                return false;
-            }
-
-            return targetPlayer.NetworkId == enemyId;
+            return DuelRules.IsDuelAttackTarget(MuGame.Network?.GetCharacterState(), targetPlayer.NetworkId);
         }
 
         private void TrySendDuelStopRequest()
@@ -240,53 +221,37 @@ namespace Client.Main.Scenes
                 return null;
             }
 
-            if (!string.IsNullOrWhiteSpace(targetName))
+            // Target matching rules live in the engine-agnostic DuelRules (Client.Core/Scenes).
+            var players = _scene.World.Players;
+            var candidates = new List<DuelTargetCandidate>(players.Count);
+            for (int i = 0; i < players.Count; i++)
             {
-                var players = _scene.World.Players;
-                for (int i = 0; i < players.Count; i++)
-                {
-                    var p = players[i];
-                    if (p == null || p == _scene.Hero)
-                    {
-                        continue;
-                    }
-
-                    if (string.Equals(p.Name, targetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (p.IsDead)
-                        {
-                            return null;
-                        }
-                        return p;
-                    }
-                }
-
-                return null;
-            }
-
-            var heroTile = _scene.Hero.Location;
-            Models.Direction heroDir = _scene.Hero.Direction;
-            Models.Direction oppositeHeroDir = (Models.Direction)(((int)heroDir + 4) & 7);
-            var candidates = _scene.World.Players;
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                var p = candidates[i];
+                var p = players[i];
                 if (p == null || p == _scene.Hero)
                 {
                     continue;
                 }
 
-                if (p.IsDead)
-                {
-                    continue;
-                }
+                candidates.Add(new DuelTargetCandidate(p.NetworkId, p.Name, p.IsDead, p.Location, p.Direction));
+            }
 
-                if (Math.Abs(p.Location.X - heroTile.X) <= 1 && Math.Abs(p.Location.Y - heroTile.Y) <= 1)
+            var match = DuelRules.FindDuelTarget(
+                candidates,
+                _scene.Hero.NetworkId,
+                _scene.Hero.Location,
+                _scene.Hero.Direction,
+                targetName);
+
+            if (match == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i] != null && players[i].NetworkId == match.Value.NetworkId)
                 {
-                    if (p.Direction == oppositeHeroDir)
-                    {
-                        return p;
-                    }
+                    return players[i];
                 }
             }
 
@@ -295,55 +260,17 @@ namespace Client.Main.Scenes
 
         private bool CanRequestDuelWithTarget(PlayerObject target, bool explicitTarget, out string reason)
         {
-            reason = string.Empty;
-            if (_scene.Hero == null || target == null || target == _scene.Hero)
-            {
-                reason = "Invalid duel target.";
-                return false;
-            }
-
-            if (target.IsDead)
-            {
-                reason = "You can't duel a dead player.";
-                return false;
-            }
-
-            var state = MuGame.Network?.GetCharacterState();
-            if (state == null)
-            {
-                reason = "Character state not available.";
-                return false;
-            }
-
-            if (state.IsDuelActive)
-            {
-                reason = "You are already in a duel.";
-                return false;
-            }
-
-            if (state.Level < 30)
-            {
-                reason = "You must be at least level 30 to start a duel.";
-                return false;
-            }
-
-            if (Math.Abs(target.Location.X - _scene.Hero.Location.X) > 1 || Math.Abs(target.Location.Y - _scene.Hero.Location.Y) > 1)
-            {
-                reason = "You must be standing next to the target player to start a duel.";
-                return false;
-            }
-
-            if (!explicitTarget)
-            {
-                Models.Direction oppositeHeroDir = (Models.Direction)(((int)_scene.Hero.Direction + 4) & 7);
-                if (target.Direction != oppositeHeroDir)
-                {
-                    reason = "You need to face the target player to start a duel.";
-                    return false;
-                }
-            }
-
-            return true;
+            // Validation rules live in the engine-agnostic DuelRules (Client.Core/Scenes).
+            return DuelRules.CanRequestDuel(
+                MuGame.Network?.GetCharacterState(),
+                _scene.Hero?.Location ?? default,
+                _scene.Hero?.Direction ?? default,
+                target?.Location ?? default,
+                target?.Direction ?? default,
+                target?.IsDead ?? false,
+                _scene.Hero == null || target == null || target == _scene.Hero,
+                explicitTarget,
+                out reason);
         }
 
         private bool IsInChaosCastle()
@@ -353,23 +280,7 @@ namespace Client.Main.Scenes
                 return false;
             }
 
-            int mapId = _scene.World.WorldIndex - 1;
-            if (mapId < 0)
-            {
-                return false;
-            }
-
-            if (mapId >= 18 && mapId <= 23)
-            {
-                return true;
-            }
-
-            if (mapId == 53 || mapId == 97)
-            {
-                return true;
-            }
-
-            return false;
+            return DuelRules.IsChaosCastleWorld(_scene.World.WorldIndex);
         }
     }
 }

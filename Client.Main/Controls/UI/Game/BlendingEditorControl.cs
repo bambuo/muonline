@@ -6,7 +6,8 @@ using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Objects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Controls.UI.Game

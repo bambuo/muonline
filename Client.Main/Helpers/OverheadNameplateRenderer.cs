@@ -1,6 +1,7 @@
 using Client.Main.Controllers;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -61,11 +62,7 @@ namespace Client.Main.Helpers
                 (bounds.Min.Y + bounds.Max.Y) * 0.5f,
                 bounds.Max.Z + zOffset);
 
-            screen = MuGame.Instance.GraphicsDevice.Viewport.Project(
-                anchor,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            screen = MuGame.Instance.GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             return screen.Z >= 0f && screen.Z <= 1f;
         }
@@ -81,7 +78,7 @@ namespace Client.Main.Helpers
 
             float scale = MathF.Max(renderScale, 0.1f);
             float nameScale = BaseNameScale * scale;
-            Vector2 nameSize = font.MeasureString(name) * nameScale;
+            Vector2 nameSize = font.MeasureString(name).ToNumerics() * nameScale;
 
             float padX = MathF.Max(1f, BaseNamePaddingX * scale);
             float padY = MathF.Max(1f, BaseNamePaddingY * scale);

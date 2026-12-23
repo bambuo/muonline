@@ -1,7 +1,8 @@
 ﻿using Client.Data.BMD;
 using Client.Main.Graphics;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Buffers;
@@ -181,7 +182,7 @@ namespace Client.Main.Content
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static Vector3 FastTransformPosition(in Matrix m, in System.Numerics.Vector3 p)
+        private static Vector3 FastTransformPosition(in Matrix4x4 m, in System.Numerics.Vector3 p)
         {
             // Row-major transform (matching XNA):
             // x' = p.x*m.M11 + p.y*m.M21 + p.z*m.M31 + m.M41, etc.
@@ -284,7 +285,7 @@ namespace Client.Main.Content
          BMD asset,
          int meshIndex,
          Color color,
-         Matrix[] boneMatrix,
+         Matrix4x4[] boneMatrix,
          ref DynamicVertexBuffer vertexBuffer,
          ref DynamicIndexBuffer indexBuffer,
          bool skipCache = false,
@@ -524,7 +525,7 @@ namespace Client.Main.Content
             }
         }
 
-        private int CalculateBoneMatrixHashSubset(Matrix[] boneMatrix, short[] usedBones)
+        private int CalculateBoneMatrixHashSubset(Matrix4x4[] boneMatrix, short[] usedBones)
         {
             if (boneMatrix == null || usedBones == null || usedBones.Length == 0) return 0;
             int hash = 17;

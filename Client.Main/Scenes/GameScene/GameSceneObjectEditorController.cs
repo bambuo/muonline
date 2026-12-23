@@ -5,8 +5,8 @@ using Client.Main.Controls.UI.Game;
 using Client.Main.Models;
 using Client.Main.Objects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Scenes
 {
     internal sealed class GameSceneObjectEditorController

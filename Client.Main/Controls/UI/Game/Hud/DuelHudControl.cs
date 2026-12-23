@@ -4,7 +4,9 @@ using Client.Main.Controllers;
 using Client.Main.Core.Client;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -191,7 +193,7 @@ namespace Client.Main.Controls.UI.Game.Hud
             {
                 const string title = "DUEL";
                 float titleScale = 0.45f;
-                Vector2 size = _font.MeasureString(title) * titleScale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * titleScale;
                 Vector2 pos = new((WIDTH - size.X) / 2, headerRect.Y + (headerRect.Height - size.Y) / 2f);
 
                 sb.Draw(pixel, new Rectangle((int)pos.X - 18, (int)pos.Y - 3, (int)size.X + 36, (int)size.Y + 6),
@@ -241,9 +243,9 @@ namespace Client.Main.Controls.UI.Game.Hud
             string right = string.IsNullOrWhiteSpace(p2) ? "Opponent" : p2;
             string score = $"{s1} : {s2}";
 
-            Vector2 leftSize = _font!.MeasureString(left) * nameScale;
-            Vector2 rightSize = _font.MeasureString(right) * nameScale;
-            Vector2 scoreSize = _font.MeasureString(score) * scoreScale;
+            Vector2 leftSize = _font!.MeasureString(left).ToNumerics() * nameScale;
+            Vector2 rightSize = _font.MeasureString(right).ToNumerics() * nameScale;
+            Vector2 scoreSize = _font.MeasureString(score).ToNumerics() * scoreScale;
 
             Vector2 leftPos = new(x, y);
             Vector2 rightPos = new(x + width - rightSize.X, y);

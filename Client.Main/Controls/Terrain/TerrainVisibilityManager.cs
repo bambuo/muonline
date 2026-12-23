@@ -1,5 +1,6 @@
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System;
 using System.Collections.Generic;
 

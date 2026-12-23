@@ -1,4 +1,4 @@
-﻿using Client.Main.Content;
+using Client.Main.Content;
 using Client.Main.Controls;
 using Client.Main.Data;
 using Client.Main.Models;
@@ -6,7 +6,9 @@ using Client.Main.Models;
 using Client.Main.Objects;
 using Client.Main.Objects.Wings;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using MUnique.OpenMU.Network.Packets; // CharacterClassNumber enum
 using System.Threading.Tasks;
 using Client.Main.Core.Utilities;
@@ -451,7 +453,7 @@ namespace Client.Main.Objects.Player
             return -1;
         }
 
-        protected override bool PostProcessBoneTransforms(BMDTextureBone[] bones, Matrix[] boneTransforms)
+        protected override bool PostProcessBoneTransforms(BMDTextureBone[] bones, Matrix4x4[] boneTransforms)
         {
             if (!IsMainWalker)
                 return false;
@@ -466,7 +468,7 @@ namespace Client.Main.Objects.Player
             if ((uint)headIndex >= (uint)boneTransforms.Length)
                 return false;
 
-            Matrix head = boneTransforms[headIndex];
+            Matrix4x4 head = boneTransforms[headIndex];
             Vector3 headPos = head.Translation;
 
             // BMD uses a different axis convention than the world (matches SourceMain5.2 head logic):
@@ -481,15 +483,15 @@ namespace Client.Main.Objects.Player
             axisYaw.Normalize();
             axisPitchBase.Normalize();
 
-            Matrix yaw = Matrix.CreateFromAxisAngle(axisYaw, _headYaw);
+            Matrix4x4 yaw = Matrix4x4.CreateFromAxisAngle(axisYaw, _headYaw);
             Vector3 pitchAxis = _headYaw == 0f ? axisPitchBase : Vector3.TransformNormal(axisPitchBase, yaw);
             if (pitchAxis.LengthSquared() < minAxisLenSq) pitchAxis = axisPitchBase;
             pitchAxis.Normalize();
 
-            Matrix pitch = Matrix.CreateFromAxisAngle(pitchAxis, _headPitch);
-            Matrix rot = yaw * pitch;
+            Matrix4x4 pitch = Matrix4x4.CreateFromAxisAngle(pitchAxis, _headPitch);
+            Matrix4x4 rot = yaw * pitch;
 
-            Matrix delta = Matrix.CreateTranslation(-headPos) * rot * Matrix.CreateTranslation(headPos);
+            Matrix4x4 delta = Matrix4x4.CreateTranslation(-headPos) * rot * Matrix4x4.CreateTranslation(headPos);
 
             for (int i = 0; i < _headBoneSubtreeIndices.Length; i++)
             {
@@ -2621,7 +2623,7 @@ namespace Client.Main.Objects.Player
             }
         }
 
-        public bool TryGetBoneWorldMatrix(int boneIndex, out Matrix worldMatrix)
+        public bool TryGetBoneWorldMatrix(int boneIndex, out Matrix4x4 worldMatrix)
         {
             var bones = GetBoneTransforms();
             if (bones != null && boneIndex >= 0 && boneIndex < bones.Length)
@@ -2630,11 +2632,11 @@ namespace Client.Main.Objects.Player
                 return true;
             }
 
-            worldMatrix = Matrix.Identity;
+            worldMatrix = Matrix4x4.Identity;
             return false;
         }
 
-        public bool TryGetHandWorldMatrix(bool isLeftHand, out Matrix worldMatrix) =>
+        public bool TryGetHandWorldMatrix(bool isLeftHand, out Matrix4x4 worldMatrix) =>
             TryGetBoneWorldMatrix(isLeftHand ? LeftHandBoneIndex : RightHandBoneIndex, out worldMatrix);
 
         private MovementMode GetModeFromCurrentAction() =>
@@ -3496,11 +3498,7 @@ namespace Client.Main.Objects.Player
                 (BoundingBoxWorld.Min.Y + BoundingBoxWorld.Max.Y) * 0.5f,
                 BoundingBoxWorld.Max.Z + 20f);
 
-            Vector3 screen = GraphicsDevice.Viewport.Project(
-                anchor,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 screen = GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Projected coordinates are already in the correct space
 

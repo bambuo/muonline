@@ -1,6 +1,6 @@
 using System;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Controllers
 {
     public enum ScaleMode
@@ -59,7 +59,7 @@ namespace Client.Main.Controllers
         public static float InverseScale { get; private set; } = 1f;
 
         public static Vector2 Offset { get; private set; } = Vector2.Zero;
-        public static Matrix SpriteTransform { get; private set; } = Matrix.Identity;
+        public static Matrix4x4 SpriteTransform { get; private set; } = Matrix4x4.Identity;
         public static ScaleMode Mode { get; private set; } = ScaleMode.Uniform;
 
         /// <summary>
@@ -115,7 +115,7 @@ namespace Client.Main.Controllers
 
             // Apply render scale to the transform
             float finalScale = Scale * Constants.RENDER_SCALE;
-            var transform = Matrix.CreateScale(finalScale, finalScale, 1f);
+            var transform = Matrix4x4.CreateScale(finalScale, finalScale, 1f);
             transform.Translation = new Vector3(Offset * Constants.RENDER_SCALE, 0f);
             SpriteTransform = transform;
         }
@@ -135,7 +135,7 @@ namespace Client.Main.Controllers
             // Create non-uniform scale transform
             float finalScaleX = ScaleX * Constants.RENDER_SCALE;
             float finalScaleY = ScaleY * Constants.RENDER_SCALE;
-            SpriteTransform = Matrix.CreateScale(finalScaleX, finalScaleY, 1f);
+            SpriteTransform = Matrix4x4.CreateScale(finalScaleX, finalScaleY, 1f);
         }
 
         /// <summary>

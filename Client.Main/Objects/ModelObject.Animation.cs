@@ -4,7 +4,9 @@ using Client.Main.Controls.UI.Game.Inventory;
 using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Client.Main.Objects.Wings;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Buffers;
 using System.Threading;
@@ -141,7 +143,7 @@ namespace Client.Main.Objects
                     // blending
                     for (int i = 0; i < BoneTransform.Length; i++)
                     {
-                        Matrix.Lerp(ref _blendFromBones[i], ref BoneTransform[i], blendFactor, out BoneTransform[i]);
+                        BoneTransform[i] = Matrix4x4.Lerp(_blendFromBones[i], BoneTransform[i], blendFactor);
                     }
                 }
 
@@ -212,11 +214,11 @@ namespace Client.Main.Objects
 
             // Initialize or resize bone transform array if needed
             if (BoneTransform == null || BoneTransform.Length != bones.Length)
-                BoneTransform = new Matrix[bones.Length];
+                BoneTransform = new Matrix4x4[bones.Length];
 
             // Rent temp array from pool for safer hierarchical calculations
             // ArrayPool may return larger array, so we use bones.Length for actual operations
-            Matrix[] tempBoneTransforms = _matrixArrayPool.Rent(bones.Length);
+            Matrix4x4[] tempBoneTransforms = _matrixArrayPool.Rent(bones.Length);
 
             try
             {
@@ -240,8 +242,8 @@ namespace Client.Main.Objects
                     // Skip invalid bones
                     if (bone == BMDTextureBone.Dummy || bone.Matrixes == null || actionIdx >= bone.Matrixes.Length)
                     {
-                        tempBoneTransforms[i] = Matrix.Identity;
-                        if (BoneTransform[i] != Matrix.Identity)
+                        tempBoneTransforms[i] = Matrix4x4.Identity;
+                        if (BoneTransform[i] != Matrix4x4.Identity)
                             anyBoneChanged = true;
                         continue;
                     }
@@ -252,8 +254,8 @@ namespace Client.Main.Objects
 
                     if (numPosKeys == 0 || numQuatKeys == 0)
                     {
-                        tempBoneTransforms[i] = Matrix.Identity;
-                        if (BoneTransform[i] != Matrix.Identity)
+                        tempBoneTransforms[i] = Matrix4x4.Identity;
+                        if (BoneTransform[i] != Matrix4x4.Identity)
                             anyBoneChanged = true;
                         continue;
                     }
@@ -264,13 +266,13 @@ namespace Client.Main.Objects
                     int boneFrame1 = Math.Min(frame1, boneMaxFrame);
                     float boneT = (boneFrame0 == boneFrame1) ? 0f : t;
 
-                    Matrix localTransform;
+                    Matrix4x4 localTransform;
 
                     // Optimize for common case: no interpolation needed
                     if (boneT == 0f)
                     {
                         // Direct keyframe - no interpolation
-                        localTransform = Matrix.CreateFromQuaternion(bm.Quaternion[boneFrame0]);
+                        localTransform = Matrix4x4.CreateFromQuaternion(bm.Quaternion[boneFrame0]);
                         localTransform.Translation = bm.Position[boneFrame0];
                     }
                     else
@@ -280,7 +282,7 @@ namespace Client.Main.Objects
                         Vector3 p0 = bm.Position[boneFrame0];
                         Vector3 p1 = bm.Position[boneFrame1];
 
-                        localTransform = Matrix.CreateFromQuaternion(q);
+                        localTransform = Matrix4x4.CreateFromQuaternion(q);
                         localTransform.M41 = p0.X + (p1.X - p0.X) * boneT;
                         localTransform.M42 = p0.Y + (p1.Y - p0.Y) * boneT;
                         localTransform.M43 = p0.Z + (p1.Z - p0.Z) * boneT;
@@ -294,7 +296,7 @@ namespace Client.Main.Objects
                     }
 
                     // Apply parent transformation with safety checks
-                    Matrix worldTransform;
+                    Matrix4x4 worldTransform;
                     if (bone.Parent >= 0 && bone.Parent < bones.Length)
                     {
                         worldTransform = localTransform * tempBoneTransforms[bone.Parent];
@@ -363,7 +365,7 @@ namespace Client.Main.Objects
             finally
             {
                 // CRITICAL: Always return rented array to pool to prevent memory leaks
-                // clearArray: false because we don't need to zero out Matrix structs (performance)
+                // clearArray: false because we don't need to zero out Matrix4x4 structs (performance)
                 _matrixArrayPool.Return(tempBoneTransforms, clearArray: false);
             }
         }
@@ -372,7 +374,7 @@ namespace Client.Main.Objects
         /// Allows derived objects to procedurally adjust the computed bone transforms (in-place).
         /// Return true if any bone was modified.
         /// </summary>
-        protected virtual bool PostProcessBoneTransforms(BMDTextureBone[] bones, Matrix[] boneTransforms)
+        protected virtual bool PostProcessBoneTransforms(BMDTextureBone[] bones, Matrix4x4[] boneTransforms)
         {
             return false;
         }
@@ -397,7 +399,7 @@ namespace Client.Main.Objects
             return Quaternion.Normalize(blended);
         }
 
-        private void ComputeBoneMatrixTo(int actionIdx, int frame0, int frame1, float t, Matrix[] output)
+        private void ComputeBoneMatrixTo(int actionIdx, int frame0, int frame1, float t, Matrix4x4[] output)
         {
             if (Model?.Bones == null || output == null)
                 return;
@@ -432,7 +434,7 @@ namespace Client.Main.Objects
                 }
 
                 Quaternion q = Nlerp(bm.Quaternion[frame0], bm.Quaternion[frame1], t);
-                Matrix m = Matrix.CreateFromQuaternion(q);
+                Matrix4x4 m = Matrix4x4.CreateFromQuaternion(q);
 
                 Vector3 p0 = bm.Position[frame0];
                 Vector3 p1 = bm.Position[frame1];
@@ -444,7 +446,7 @@ namespace Client.Main.Objects
                 if (i == 0 && action.LockPositions)
                     m.Translation = new Vector3(bm.Position[0].X, bm.Position[0].Y, m.M43 + BodyHeight);
 
-                Matrix world = bone.Parent != -1 && bone.Parent < output.Length
+                Matrix4x4 world = bone.Parent != -1 && bone.Parent < output.Length
                     ? m * output[bone.Parent]
                     : m;
 
@@ -457,7 +459,7 @@ namespace Client.Main.Objects
         /// Default returns the input bones unchanged.
         /// Useful for lightweight procedural deformations (e.g., cape flutter).
         /// </summary>
-        protected virtual Matrix[] GetRenderBoneTransforms(Matrix[] bones)
+        protected virtual Matrix4x4[] GetRenderBoneTransforms(Matrix4x4[] bones)
         {
             return bones;
         }
@@ -475,7 +477,7 @@ namespace Client.Main.Objects
                 return false;
 
             if (BoneTransform == null || BoneTransform.Length != bones.Length)
-                BoneTransform = new Matrix[bones.Length];
+                BoneTransform = new Matrix4x4[bones.Length];
 
             for (int i = 0; i < bones.Length; i++)
             {
@@ -488,9 +490,9 @@ namespace Client.Main.Objects
             return true;
         }
 
-        private static Matrix BuildBoneFromBmd(BMDTextureBone bone, Matrix[] parentResults)
+        private static Matrix4x4 BuildBoneFromBmd(BMDTextureBone bone, Matrix4x4[] parentResults)
         {
-            Matrix local = Matrix.Identity;
+            Matrix4x4 local = Matrix4x4.Identity;
 
             if (bone?.Matrixes != null && bone.Matrixes.Length > 0)
             {
@@ -498,7 +500,7 @@ namespace Client.Main.Objects
                 if (bm.Position?.Length > 0 && bm.Quaternion?.Length > 0)
                 {
                     var q = bm.Quaternion[0];
-                    local = Matrix.CreateFromQuaternion(new Quaternion(q.X, q.Y, q.Z, q.W));
+                    local = Matrix4x4.CreateFromQuaternion(new Quaternion(q.X, q.Y, q.Z, q.W));
                     var p = bm.Position[0];
                     local.Translation = new Vector3(p.X, p.Y, p.Z);
                 }

@@ -1,6 +1,6 @@
 using System;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Graphics
 {
     /// <summary>

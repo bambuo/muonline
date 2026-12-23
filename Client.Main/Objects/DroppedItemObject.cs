@@ -6,7 +6,9 @@ using Client.Main.Networking.Services;      // CharacterService
 using Client.Main.Controls.UI;              // ChatLogWindow + LabelControl
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Core.Client;
 using Client.Main.Core.Utilities;
@@ -301,9 +303,9 @@ namespace Client.Main.Objects
             bool hasVertices = false;
 
             // Build rotation matrix from model angle
-            Matrix rotationMatrix = Matrix.CreateRotationX(model.Angle.X) *
-                                   Matrix.CreateRotationY(model.Angle.Y) *
-                                   Matrix.CreateRotationZ(model.Angle.Z);
+            Matrix4x4 rotationMatrix = Matrix4x4.CreateRotationX(model.Angle.X) *
+                                   Matrix4x4.CreateRotationY(model.Angle.Y) *
+                                   Matrix4x4.CreateRotationZ(model.Angle.Z);
 
             foreach (var mesh in bmd.Meshes)
             {
@@ -312,7 +314,7 @@ namespace Client.Main.Objects
                 foreach (var vert in mesh.Vertices)
                 {
                     // Transform vertex by bone
-                    Matrix boneMatrix = Matrix.Identity;
+                    Matrix4x4 boneMatrix = Matrix4x4.Identity;
                     if (bones != null && vert.Node >= 0 && vert.Node < bones.Length)
                     {
                         boneMatrix = bones[vert.Node];
@@ -583,17 +585,13 @@ namespace Client.Main.Objects
             var color = _labelColor;
 
             Vector3 anchor = new(Position.X, Position.Y, BoundingBoxWorld.Max.Z + LabelOffsetZ);
-            Vector3 screen = GraphicsDevice.Viewport.Project(
-                anchor,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 screen = GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             if (screen.Z < 0f || screen.Z > 1f)
                 return;
 
             var sb = GraphicsManager.Instance.Sprite;
-            Vector2 textSize = _font.MeasureString(text) * scale;
+            Vector2 textSize = _font.MeasureString(text).ToNumerics() * scale;
             int padX = 4, padY = 2;
             int width = (int)(textSize.X) + padX * 2;
             int height = (int)(textSize.Y) + padY * 2;

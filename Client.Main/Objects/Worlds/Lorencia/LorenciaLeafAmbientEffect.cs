@@ -6,7 +6,9 @@ using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Worlds.Lorencia
@@ -299,11 +301,11 @@ namespace Client.Main.Objects.Worlds.Lorencia
             var previousTexture = alphaEffect.Texture;
             int previousReferenceAlpha = alphaEffect.ReferenceAlpha;
             bool previousVertexColorEnabled = alphaEffect.VertexColorEnabled;
-            Vector3 previousDiffuseColor = alphaEffect.DiffuseColor;
+            Vector3 previousDiffuseColor = alphaEffect.DiffuseColor.ToNumerics();
             float previousAlpha = alphaEffect.Alpha;
-            Matrix prevWorld = alphaEffect.World;
-            Matrix prevView = alphaEffect.View;
-            Matrix prevProj = alphaEffect.Projection;
+            Matrix4x4 prevWorld = alphaEffect.World.ToNumerics();
+            Matrix4x4 prevView = alphaEffect.View.ToNumerics();
+            Matrix4x4 prevProj = alphaEffect.Projection.ToNumerics();
 
             device.BlendState = BlendState.NonPremultiplied;
             device.DepthStencilState = DepthStencilState.DepthRead;
@@ -313,9 +315,9 @@ namespace Client.Main.Objects.Worlds.Lorencia
             alphaEffect.Texture = _texture;
             alphaEffect.ReferenceAlpha = 40;
             alphaEffect.VertexColorEnabled = true;
-            alphaEffect.DiffuseColor = Vector3.One;
+            alphaEffect.DiffuseColor = Vector3.One.ToXna();
             alphaEffect.Alpha = 1f;
-            alphaEffect.World = Matrix.Identity;
+            alphaEffect.World = Matrix4x4.Identity;
             alphaEffect.View = Camera.Instance.View;
             alphaEffect.Projection = Camera.Instance.Projection;
 
@@ -335,7 +337,7 @@ namespace Client.Main.Objects.Worlds.Lorencia
             alphaEffect.Texture = previousTexture;
             alphaEffect.ReferenceAlpha = previousReferenceAlpha;
             alphaEffect.VertexColorEnabled = previousVertexColorEnabled;
-            alphaEffect.DiffuseColor = previousDiffuseColor;
+            alphaEffect.DiffuseColor = previousDiffuseColor.ToXna();
             alphaEffect.Alpha = previousAlpha;
             alphaEffect.World = prevWorld;
             alphaEffect.View = prevView;
@@ -475,17 +477,17 @@ namespace Client.Main.Objects.Worlds.Lorencia
                 }
                 Vector3 up = Vector3.Normalize(Vector3.Cross(forward, right));
 
-                Matrix rotation = Matrix.Identity;
-                rotation *= Matrix.CreateFromAxisAngle(forward, particle.RollAngle);
+                Matrix4x4 rotation = Matrix4x4.Identity;
+                rotation *= Matrix4x4.CreateFromAxisAngle(forward, particle.RollAngle);
                 if (tiltStrength > 0f)
                 {
                     float tilt = tiltStrength * MathF.Sin((_time * particle.TiltSpeed) + particle.TiltPhase);
-                    rotation *= Matrix.CreateFromAxisAngle(right, tilt);
+                    rotation *= Matrix4x4.CreateFromAxisAngle(right, tilt);
                 }
                 if (swayStrength > 0f)
                 {
                     float sway = swayStrength * MathF.Sin((_time * particle.TiltSpeed * 0.75f) + particle.TiltPhase * 1.3f);
-                    rotation *= Matrix.CreateFromAxisAngle(up, sway);
+                    rotation *= Matrix4x4.CreateFromAxisAngle(up, sway);
                 }
 
                 right = Vector3.Normalize(Vector3.TransformNormal(right, rotation));

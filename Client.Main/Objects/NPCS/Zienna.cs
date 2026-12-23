@@ -1,6 +1,7 @@
 using Client.Main.Content;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace Client.Main.Objects.NPCS

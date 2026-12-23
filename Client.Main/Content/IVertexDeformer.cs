@@ -1,6 +1,6 @@
 using Client.Data.BMD;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Content
 {
     /// <summary>

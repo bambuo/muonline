@@ -5,7 +5,9 @@ using Client.Main.Core.Utilities;
 using Client.Main.Models;
 using Client.Main.Networking;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -738,7 +740,7 @@ namespace Client.Main.Controls.UI.Game.Character
 
                 float textScale = entry.FontScale * controlScale;
                 Vector2 pos = basePosition + entry.BasePosition * controlScale;
-                Vector2 size = font.MeasureString(entry.Text) * textScale;
+                Vector2 size = font.MeasureString(entry.Text).ToNumerics() * textScale;
 
                 switch (entry.Alignment)
                 {

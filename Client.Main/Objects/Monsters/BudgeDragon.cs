@@ -2,7 +2,8 @@
 using Client.Main.Controllers;
 using Client.Main.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace Client.Main.Objects.Monsters

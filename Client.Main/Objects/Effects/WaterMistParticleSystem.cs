@@ -2,7 +2,9 @@ using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System.Runtime.CompilerServices;
 
@@ -36,7 +38,7 @@ namespace Client.Main.Objects.Effects
         private readonly Random _random = new();
         
         // Cached matrices to avoid per-frame allocations
-        private Matrix _viewProj;
+        private Matrix4x4 _viewProj;
         private Vector3 _cameraPos;
 
         // Cached reflection for OutOfView property

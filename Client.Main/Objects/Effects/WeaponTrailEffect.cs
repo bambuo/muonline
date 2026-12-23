@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using Client.Data.BMD;
 using Client.Main.Controllers;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -257,9 +259,9 @@ namespace Client.Main.Objects.Effects
             bool prevTextureEnabled = effect.TextureEnabled;
             bool prevVertexColorEnabled = effect.VertexColorEnabled;
             bool prevLightingEnabled = effect.LightingEnabled;
-            Matrix prevWorld = effect.World;
-            Matrix prevView = effect.View;
-            Matrix prevProj = effect.Projection;
+            Matrix4x4 prevWorld = effect.World.ToNumerics();
+            Matrix4x4 prevView = effect.View.ToNumerics();
+            Matrix4x4 prevProj = effect.Projection.ToNumerics();
 
             gd.BlendState = BlendState.Additive;
             gd.DepthStencilState = DepthStencilState.DepthRead;
@@ -268,7 +270,7 @@ namespace Client.Main.Objects.Effects
             effect.TextureEnabled = false;
             effect.VertexColorEnabled = true;
             effect.LightingEnabled = false;
-            effect.World = Matrix.Identity;
+            effect.World = Matrix4x4.Identity;
             effect.View = camera.View;
             effect.Projection = camera.Projection;
 
@@ -327,14 +329,14 @@ namespace Client.Main.Objects.Effects
 
                 Vector3 view = camera.Position - sample.Position;
                 if (view.LengthSquared() < 0.0001f)
-                    view = Vector3.Backward;
+                    view = Vectors.Backward;
                 view.Normalize();
 
                 Vector3 side = Vector3.Cross(dir, view);
                 if (side.LengthSquared() < 0.0001f)
-                    side = Vector3.Cross(Vector3.Up, view);
+                    side = Vector3.Cross(Vectors.Up, view);
                 if (side.LengthSquared() < 0.0001f)
-                    side = Vector3.Right;
+                    side = Vectors.Right;
                 side.Normalize();
 
                 Vector3 offset = side * (width * 0.5f);

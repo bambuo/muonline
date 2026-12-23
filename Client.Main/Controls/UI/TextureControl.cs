@@ -2,7 +2,9 @@ using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Controls.UI.Game; // Assuming ExtendedUIControl might be here or in Models
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;

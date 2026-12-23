@@ -6,7 +6,8 @@ using Client.Main.Models;
 using Client.Main.Objects;
 using Client.Main.Objects.Player;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using MUnique.OpenMU.Network.Packets;
 using System;
 using System.Collections.Generic;
@@ -19,14 +20,12 @@ namespace Client.Main.Scenes.SelectCharacter
     {
         // === Private state ===
         private readonly List<PlayerObject> _characters = new();
-        private readonly List<(string Name, CharacterClassNumber Class, ushort Level, byte[] Appearance)> _characterInfos = new();
+        // Engine-agnostic list/selection state shared with the Godot head (Client.Core/Scenes).
+        private readonly CharacterSelectionState _state = new();
+        private readonly DoubleClickDetector _doubleClickDetector = new(DoubleClickThresholdMs);
         private readonly Dictionary<PlayerObject, LabelControl> _labels = new();
         private readonly ILogger<CharacterSelectionController> _logger;
-        private int _activeIndex = -1;
 
-        // Double-click detection
-        private DateTime _lastClickTime = DateTime.MinValue;
-        private string _lastClickedCharacter;
         private const double DoubleClickThresholdMs = 500;
 
         // Random emote
@@ -37,10 +36,11 @@ namespace Client.Main.Scenes.SelectCharacter
         public IReadOnlyDictionary<PlayerObject, LabelControl> Labels => _labels;
 
         // === State ===
-        public int ActiveIndex => _activeIndex;
+        public int ActiveIndex => _state.ActiveIndex;
+        public CharacterSelectionState SelectionState => _state;
         public PlayerObject ActiveCharacter =>
-            _activeIndex >= 0 && _activeIndex < _characters.Count
-                ? _characters[_activeIndex]
+            _state.ActiveIndex >= 0 && _state.ActiveIndex < _characters.Count
+                ? _characters[_state.ActiveIndex]
                 : null;
 
         // === Events ===
@@ -66,9 +66,7 @@ namespace Client.Main.Scenes.SelectCharacter
             // Dispose old objects
             DisposeCharacters(world, scene);
 
-            _characterInfos.Clear();
-            _characterInfos.AddRange(characterInfos);
-            _activeIndex = -1;
+            _state.Reset(characterInfos.Select(c => new CharacterListEntry(c.Name, c.Class, c.Level, c.Appearance)));
 
             if (characterInfos.Count == 0)
             {
@@ -140,10 +138,8 @@ namespace Client.Main.Scenes.SelectCharacter
             // Dispose old objects
             DisposeCharacters(world, scene);
 
-            _characterInfos.Clear();
-            var converted = characters.Select(p => (p.Name, (CharacterClassNumber)p.Class, p.Level, Array.Empty<byte>()));
-            _characterInfos.AddRange(converted);
-            _activeIndex = -1;
+            var converted = characters.Select(p => (Name: p.Name, Class: (CharacterClassNumber)p.Class, Level: p.Level, Appearance: Array.Empty<byte>()));
+            _state.Reset(converted.Select(c => new CharacterListEntry(c.Name, c.Class, c.Level, c.Appearance)));
 
             if (characters.Count == 0)
             {
@@ -200,19 +196,17 @@ namespace Client.Main.Scenes.SelectCharacter
         // === Active Character Management ===
         public void SetActiveCharacter(int index)
         {
-            if (_characters.Count == 0)
+            // Index bookkeeping lives in the engine-agnostic state (Client.Core/Scenes).
+            if (!_state.TryActivate(index, out bool changed))
             {
-                _activeIndex = -1;
+                if (_characters.Count > 0)
+                {
+                    _logger.LogWarning("Attempted to activate character at invalid index {Index}", index);
+                }
                 return;
             }
 
-            if (index < 0 || index >= _characters.Count)
-            {
-                _logger.LogWarning("Attempted to activate character at invalid index {Index}", index);
-                return;
-            }
-
-            if (_activeIndex == index)
+            if (!changed)
             {
                 return;
             }
@@ -230,8 +224,6 @@ namespace Client.Main.Scenes.SelectCharacter
                     label.Visible = isActive;
                 }
             }
-
-            _activeIndex = index;
 
             // Play a random emote animation when character is selected
             var activePlayer = _characters[index];
@@ -289,20 +281,14 @@ namespace Client.Main.Scenes.SelectCharacter
             if (clickedPlayer == null)
                 return;
 
-            if (_activeIndex < 0 || _characters[_activeIndex] != clickedPlayer)
+            if (_state.ActiveIndex < 0 || _characters[_state.ActiveIndex] != clickedPlayer)
             {
                 _logger.LogDebug("Ignoring click on inactive character '{Name}'.", clickedPlayer.Name);
                 return;
             }
 
-            // Check for double-click
-            DateTime now = DateTime.UtcNow;
-            double timeSinceLastClick = (now - _lastClickTime).TotalMilliseconds;
-            bool isDoubleClick = timeSinceLastClick < DoubleClickThresholdMs &&
-                                _lastClickedCharacter == clickedPlayer.Name;
-
-            _lastClickTime = now;
-            _lastClickedCharacter = clickedPlayer.Name;
+            // Double-click detection lives in the engine-agnostic state (Client.Core/Scenes).
+            bool isDoubleClick = _doubleClickDetector.RegisterClick(clickedPlayer.Name);
 
             if (isDoubleClick)
             {
@@ -350,8 +336,8 @@ namespace Client.Main.Scenes.SelectCharacter
             }
             _labels.Clear();
 
-            _characterInfos.Clear();
-            _activeIndex = -1;
+            _state.Clear();
+            _doubleClickDetector.Reset();
         }
     }
 }

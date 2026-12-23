@@ -1,8 +1,8 @@
 using Client.Main.Controls.UI.Common;
 using Client.Main.Core.Client;
 using Client.Main.Core.Utilities;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Controls.UI.Game.Party
 {
     public class PartyMemberControl : UIControl

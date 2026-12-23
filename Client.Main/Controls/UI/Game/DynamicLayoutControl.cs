@@ -5,7 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using Client.Main.Controls.UI;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Controls.UI.Game

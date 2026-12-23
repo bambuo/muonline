@@ -9,7 +9,9 @@ using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -409,7 +411,7 @@ namespace Client.Main.Objects.Effects
             SoundController.Instance.PlayBuffer(SoundStrike1);
 
             Vector3 p = new Vector3(-25f, -80f, 0f);
-            Matrix matrix = MathUtils.AngleMatrix(_ownerAngleDeg);
+            Matrix4x4 matrix = MathUtils.AngleMatrix(_ownerAngleDeg);
             Vector3 rotated = MathUtils.VectorRotate(p, matrix);
             _startPosition = _caster.WorldPosition.Translation + rotated;
 
@@ -533,7 +535,7 @@ namespace Client.Main.Objects.Effects
             {
                 Vector3 p = new Vector3(0f, MuGame.Random.Next(100, 250), 0f);
                 Vector3 angleDeg = new Vector3(0f, 0f, _subType + (i * 72f));
-                Matrix matrix = MathUtils.AngleMatrix(angleDeg);
+                Matrix4x4 matrix = MathUtils.AngleMatrix(angleDeg);
                 Vector3 rotated = MathUtils.VectorRotate(p, matrix);
                 Vector3 pos = _startPosition + rotated;
 
@@ -585,7 +587,7 @@ namespace Client.Main.Objects.Effects
                     float angleZ = ang[i] + (i * MuGame.Random.Next(62, 72));
 
                     Vector3 angleDeg = new Vector3(0f, 0f, angleZ);
-                    Matrix matrix = MathUtils.AngleMatrix(angleDeg);
+                    Matrix4x4 matrix = MathUtils.AngleMatrix(angleDeg);
                     Vector3 rotated = MathUtils.VectorRotate(p, matrix);
                     pos[i] += rotated;
 
@@ -615,7 +617,7 @@ namespace Client.Main.Objects.Effects
         {
             Vector3 angleDeg = _ownerAngleDeg;
             Vector3 p = new Vector3(-25f, -40f, 0f);
-            Matrix matrix = MathUtils.AngleMatrix(angleDeg);
+            Matrix4x4 matrix = MathUtils.AngleMatrix(angleDeg);
             Vector3 rotated = MathUtils.VectorRotate(p, matrix);
             Vector3 pos = _position + rotated;
 
@@ -702,7 +704,7 @@ namespace Client.Main.Objects.Effects
             else
                 _gravity -= 8f * factor;
 
-            Matrix matrix = MathUtils.AngleMatrix(_headAngleDeg);
+            Matrix4x4 matrix = MathUtils.AngleMatrix(_headAngleDeg);
             Vector3 rotated = MathUtils.VectorRotate(_direction, matrix);
             _position += rotated;
             _position.Z += _gravity + 200f;
@@ -830,7 +832,7 @@ namespace Client.Main.Objects.Effects
                 return;
 
             var viewport = GraphicsDevice.Viewport;
-            Vector3 projected = viewport.Project(worldPos, Camera.Instance.Projection, Camera.Instance.View, Matrix.Identity);
+            Vector3 projected = viewport.Project(worldPos.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
             if (projected.Z < 0f || projected.Z > 1f)
                 return;
 

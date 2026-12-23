@@ -2,7 +2,9 @@ using Client.Data;
 using Client.Main.Content;
 using Client.Main.Models;
 using Client.Main.Objects.Player;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Threading.Tasks;
 

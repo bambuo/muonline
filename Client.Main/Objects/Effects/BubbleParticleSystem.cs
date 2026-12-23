@@ -1,7 +1,9 @@
 using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Helpers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Threading.Tasks;
@@ -132,7 +134,7 @@ namespace Client.Main.Objects.Effects
             string objectInfo = sbInfo.ToString();
 
             float scaleFactor = DebugFontSize / Constants.BASE_FONT_SIZE;
-            Vector2 textSize = font.MeasureString(objectInfo) * scaleFactor;
+            Vector2 textSize = font.MeasureString(objectInfo).ToNumerics() * scaleFactor;
 
             // Project into screen space
             Vector3 worldTextPos = new Vector3(
@@ -140,12 +142,7 @@ namespace Client.Main.Objects.Effects
                 BoundingBoxWorld.Max.Y + 0.5f,
                 (BoundingBoxWorld.Min.Z + BoundingBoxWorld.Max.Z) / 2
             );
-            Vector3 proj = GraphicsDevice.Viewport.Project(
-                worldTextPos,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity
-            );
+            Vector3 proj = GraphicsDevice.Viewport.Project(worldTextPos.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Projected coordinates are already in the correct space
 
@@ -208,12 +205,7 @@ namespace Client.Main.Objects.Effects
         private void DrawBubbleBillboard(Bubble bubble)
         {
             // Project the bubble's 3D position to 2D screen coordinates
-            Vector3 screenPos = GraphicsDevice.Viewport.Project(
-                bubble.Position,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity
-            );
+            Vector3 screenPos = GraphicsDevice.Viewport.Project(bubble.Position.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Skip if behind camera
             if (screenPos.Z < 0f || screenPos.Z > 1f)

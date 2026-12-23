@@ -1,7 +1,8 @@
 using System;
 using Client.Main.Content;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Controls.UI.Game.Common
@@ -78,7 +79,7 @@ namespace Client.Main.Controls.UI.Game.Common
             if (font == null) return;
             string text = quantity.ToString();
             const float scale = 0.38f;
-            Vector2 size = font.MeasureString(text) * scale;
+            Vector2 size = font.MeasureString(text).ToNumerics() * scale;
             Vector2 pos = new(rect.Right - size.X - 2, rect.Y + 2);
 
             for (int dx = -1; dx <= 1; dx++)
@@ -101,7 +102,7 @@ namespace Client.Main.Controls.UI.Game.Common
             string text = $"+{level}";
             const float scale = 0.30f;
 
-            Vector2 textSize = font.MeasureString(text) * scale;
+            Vector2 textSize = font.MeasureString(text).ToNumerics() * scale;
             Vector2 pos = new(rect.X + 2, rect.Bottom - textSize.Y - 2);
 
             Color levelColor = levelColorSelector(level);
@@ -126,7 +127,7 @@ namespace Client.Main.Controls.UI.Game.Common
                     : item.Definition.Name;
 
                 float scale = 0.24f;
-                Vector2 size = font.MeasureString(shortName) * scale;
+                Vector2 size = font.MeasureString(shortName).ToNumerics() * scale;
                 Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
                 spriteBatch.DrawString(font, shortName, pos, textColor,

@@ -54,7 +54,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     bool canRepair = false;
                     if (_characterState.LastNpcTypeNumber != 0)
                     {
-                        canRepair = NpcDatabase.CanNpcRepair(_characterState.LastNpcTypeNumber);
+                        canRepair = NpcTypeScanner.CanNpcRepair(_characterState.LastNpcTypeNumber);
                         _logger.LogDebug("NPC type {TypeId} CanRepair = {CanRepair}",
                             _characterState.LastNpcTypeNumber, canRepair);
                     }

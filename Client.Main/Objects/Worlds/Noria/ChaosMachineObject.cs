@@ -1,5 +1,7 @@
 ﻿using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System.Threading.Tasks;
 using Client.Main.Controllers;
 

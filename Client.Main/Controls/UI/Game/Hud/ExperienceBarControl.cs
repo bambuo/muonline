@@ -1,8 +1,9 @@
 #nullable enable
 using Client.Main.Core.Client;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Controls.UI.Game.Hud
 {
     /// <summary>

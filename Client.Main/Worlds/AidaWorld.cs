@@ -1,7 +1,7 @@
 ﻿using Client.Main.Controls;
 using Client.Main.Core.Utilities;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Worlds
 {
     [WorldInfo(33, "Aida")]

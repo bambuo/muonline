@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Controllers;
 using Client.Main.Graphics;
@@ -218,11 +220,7 @@ namespace Client.Main.Objects.Effects
 
             Position = CalculateAnchorPoint(target);
 
-            Vector3 proj = GraphicsDevice.Viewport.Project(
-                Position,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 proj = GraphicsDevice.Viewport.Project(Position.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Projected coordinates are already in the correct space
 
@@ -254,7 +252,7 @@ namespace Client.Main.Objects.Effects
             float baseScale = fontSize / Constants.BASE_FONT_SIZE;
             // UiScaler will handle render scale transformation
             float scale = Math.Max(0.1f, baseScale * _currentScale);
-            Vector2 origin = font.MeasureString(Text) * 0.5f;
+            Vector2 origin = font.MeasureString(Text).ToNumerics() * 0.5f;
 
             // colour ------------------------------------------------------------------
             Color baseColor, glowColor;

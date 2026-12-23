@@ -1,6 +1,8 @@
 using Client.Main.Controllers;
 using Client.Main.Helpers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 
@@ -36,9 +38,9 @@ namespace Client.Main.Controls.UI.Game
             _basicEffect = new BasicEffect(GraphicsDevice)
             {
                 VertexColorEnabled = true,
-                Projection = Matrix.CreateOrthographicOffCenter(0, UiScaler.VirtualSize.X, UiScaler.VirtualSize.Y, 0, 0, 1),
-                View = Matrix.Identity,
-                World = Matrix.Identity
+                Projection = Matrix4x4.CreateOrthographicOffCenter(0, UiScaler.VirtualSize.X, UiScaler.VirtualSize.Y, 0, 0, 1),
+                View = Matrix4x4.Identity,
+                World = Matrix4x4.Identity
             };
             await base.Load();
         }
@@ -110,7 +112,7 @@ namespace Client.Main.Controls.UI.Game
                 if (_font != null)
                 {
                     var text = Message;
-                    Vector2 size = _font.MeasureString(text);
+                    Vector2 size = _font.MeasureString(text).ToNumerics();
                     Vector2 pos = new Vector2(
                         (UiScaler.VirtualSize.X - size.X) * 0.5f,
                         (UiScaler.VirtualSize.Y - size.Y) * 0.5f - ProgressBarHeight); // Position text above progress bar

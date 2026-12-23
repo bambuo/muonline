@@ -3,7 +3,9 @@ using Client.Main.Content;
 using Client.Main.Graphics;
 using Client.Main.Objects.Player;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Runtime.CompilerServices;
@@ -102,7 +104,7 @@ namespace Client.Main.Objects
                 }
 
                 // Get bone transforms with caching
-                Matrix[] bones = GetCachedBoneTransforms();
+                Matrix4x4[] bones = GetCachedBoneTransforms();
                 bones = GetRenderBoneTransforms(bones) ?? bones;
                 if (bones == null)
                 {
@@ -221,9 +223,9 @@ namespace Client.Main.Objects
             }
         }
 
-        private Matrix[] GetCachedBoneTransforms()
+        private Matrix4x4[] GetCachedBoneTransforms()
         {
-            Matrix[] bones = (LinkParentAnimation && Parent is ModelObject parentModel && parentModel.BoneTransform != null)
+            Matrix4x4[] bones = (LinkParentAnimation && Parent is ModelObject parentModel && parentModel.BoneTransform != null)
                 ? parentModel.BoneTransform
                 : BoneTransform;
 
@@ -253,7 +255,7 @@ namespace Client.Main.Objects
             // Update cache
             if (_cachedBoneMatrix == null || _cachedBoneMatrix.Length != bones.Length)
             {
-                _cachedBoneMatrix = new Matrix[bones.Length];
+                _cachedBoneMatrix = new Matrix4x4[bones.Length];
             }
 
             Array.Copy(bones, _cachedBoneMatrix, bones.Length);

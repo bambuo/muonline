@@ -5,7 +5,8 @@ using Client.Main.Graphics;
 using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -13,19 +14,19 @@ namespace Client.Main.Objects
 {
     public abstract partial class ModelObject
     {
-        private bool ValidateWorldMatrix(Matrix matrix)
+        private bool ValidateWorldMatrix(Matrix4x4 matrix)
         {
             for (int i = 0; i < 16; i++)
             {
-                if (float.IsNaN(matrix[i]))
+                if (float.IsNaN(matrix.GetElement(i)))
                     return false;
             }
             return true;
         }
 
-        private bool TryGetShadowMatrix(out Matrix shadowWorld)
+        private bool TryGetShadowMatrix(out Matrix4x4 shadowWorld)
         {
-            shadowWorld = Matrix.Identity;
+            shadowWorld = Matrix4x4.Identity;
 
             try
             {
@@ -33,12 +34,12 @@ namespace Client.Main.Objects
                 // so attachments share the same shadow anchor/orientation as the character.
                 if (ParentBoneLink >= 0 && Parent is ModelObject parentModel)
                 {
-                    if (!parentModel.TryGetShadowMatrix(out Matrix parentShadowWorld))
+                    if (!parentModel.TryGetShadowMatrix(out Matrix4x4 parentShadowWorld))
                         return false;
 
-                    Matrix localMatrix = Matrix.CreateScale(Scale) *
-                                         Matrix.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle)) *
-                                         Matrix.CreateTranslation(Position);
+                    Matrix4x4 localMatrix = Matrix4x4.CreateScale(Scale) *
+                                         Matrix4x4.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle)) *
+                                         Matrix4x4.CreateTranslation(Position);
 
                     shadowWorld = localMatrix * ParentBodyOrigin * parentShadowWorld;
                     return true;
@@ -64,11 +65,11 @@ namespace Client.Main.Objects
 
                 const float shadowBias = 0.1f;
                 shadowWorld =
-                      Matrix.CreateFromQuaternion(rotQ)
-                    * Matrix.CreateScale(1.0f * TotalScale, 0.01f * TotalScale, 1.0f * TotalScale)
-                    * Matrix.CreateRotationX(-MathHelper.PiOver2) // keep shadow flat; skip extra terrain samples
-                    * Matrix.CreateRotationZ(angleRad)
-                    * Matrix.CreateTranslation(shadowPos + new Vector3(0f, 0f, shadowBias));
+                      Matrix4x4.CreateFromQuaternion(rotQ)
+                    * Matrix4x4.CreateScale(1.0f * TotalScale, 0.01f * TotalScale, 1.0f * TotalScale)
+                    * Matrix4x4.CreateRotationX(-MathHelper.PiOver2) // keep shadow flat; skip extra terrain samples
+                    * Matrix4x4.CreateRotationZ(angleRad)
+                    * Matrix4x4.CreateTranslation(shadowPos + new Vector3(0f, 0f, shadowBias));
 
                 return true;
             }
@@ -79,7 +80,7 @@ namespace Client.Main.Objects
             }
         }
 
-        public virtual void DrawShadowMesh(int mesh, Matrix view, Matrix projection, Matrix shadowWorld, float shadowOpacity)
+        public virtual void DrawShadowMesh(int mesh, Matrix4x4 view, Matrix4x4 projection, Matrix4x4 shadowWorld, float shadowOpacity)
         {
             try
             {
@@ -150,7 +151,7 @@ namespace Client.Main.Objects
             }
         }
 
-        public virtual void DrawShadowCaster(Effect shadowEffect, Matrix lightViewProjection)
+        public virtual void DrawShadowCaster(Effect shadowEffect, Matrix4x4 lightViewProjection)
         {
             if (shadowEffect == null)
                 return;

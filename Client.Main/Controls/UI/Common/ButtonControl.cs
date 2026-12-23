@@ -1,5 +1,7 @@
 using System;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Controllers; // Dla GraphicsManager
 using System.Text;
@@ -53,7 +55,7 @@ namespace Client.Main.Controls.UI.Common
                 return string.Empty;
 
             float scale = FontSize / Constants.BASE_FONT_SIZE;
-            if (_font.MeasureString(text).X * scale <= maxWidth)
+            if (_font.MeasureString(text).ToNumerics().X * scale <= maxWidth)
                 return text;
 
             StringBuilder sb = new StringBuilder();
@@ -142,7 +144,7 @@ namespace Client.Main.Controls.UI.Common
 
                 Color currentTextColor = Enabled ? (IsMouseOver ? HoverTextColor : TextColor) : DisabledTextColor;
                 float scale = FontSize / Constants.BASE_FONT_SIZE; // Use defined constant
-                Vector2 textSize = _font.MeasureString(_truncatedText) * scale;
+                Vector2 textSize = _font.MeasureString(_truncatedText).ToNumerics() * scale;
 
                 // Center text within the button's display rectangle
                 Vector2 textPosition = new Vector2(

@@ -1,8 +1,9 @@
 ﻿using Client.Main.Content;
 using System.Threading.Tasks;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Objects.NPCS.Effects
 {
     public class Warp01NPCObject : ModelObject

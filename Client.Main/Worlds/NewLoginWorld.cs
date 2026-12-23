@@ -3,7 +3,9 @@ using Client.Main.Graphics;
 using Client.Main.Objects.Player;
 using Client.Main.Objects.Worlds.Login;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Input;
 
 namespace Client.Main.Worlds

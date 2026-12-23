@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using Client.Main.Content;
 using Client.Main.Controls.UI.Game.Inventory;
 using Client.Main.Helpers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Controls.UI.Game.Common
@@ -71,7 +73,7 @@ namespace Client.Main.Controls.UI.Game.Common
             IReadOnlyList<(InventoryItem Item, Rectangle Rect)> entries,
             GameTime gameTime,
             float alpha,
-            Matrix? transform = null)
+            Matrix4x4? transform = null)
         {
             if (entries == null || entries.Count == 0 || spriteBatch == null)
                 return;
@@ -84,7 +86,7 @@ namespace Client.Main.Controls.UI.Game.Common
                 DepthStencilState.None,
                 RasterizerState.CullNone,
                 effect: null,
-                transform: transform ?? Matrix.Identity);
+                transform: transform ?? Matrix4x4.Identity);
 
             for (int i = 0; i < entries.Count; i++)
             {

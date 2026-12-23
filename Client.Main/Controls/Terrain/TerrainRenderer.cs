@@ -1,7 +1,9 @@
 using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Buffers;
@@ -338,7 +340,7 @@ namespace Client.Main.Controls.Terrain
 
                 effect.Projection = Camera.Instance.Projection;
                 effect.View = Camera.Instance.View;
-                effect.World = Matrix.Identity;
+                effect.World = Matrix4x4.Identity;
                 // Configure alpha blending to match custom shader behavior
                 effect.Alpha = 1.0f;
                 effect.VertexColorEnabled = true;
@@ -466,7 +468,7 @@ namespace Client.Main.Controls.Terrain
             return mask;
         }
 
-        public void DrawShadowMap(Effect shadowEffect, Matrix lightViewProjection)
+        public void DrawShadowMap(Effect shadowEffect, Matrix4x4 lightViewProjection)
         {
             if (_graphicsDevice == null || _data.HeightMap == null || shadowEffect == null)
                 return;
@@ -491,7 +493,7 @@ namespace Client.Main.Controls.Terrain
             _graphicsDevice.RasterizerState = RasterizerState.CullCounterClockwise;
 
             shadowEffect.CurrentTechnique = shadowEffect.Techniques["ShadowCaster"];
-            shadowEffect.Parameters["World"]?.SetValue(Matrix.Identity);
+            shadowEffect.Parameters["World"]?.SetValue(Matrix4x4.Identity);
             shadowEffect.Parameters["LightViewProjection"]?.SetValue(lightViewProjection);
             shadowEffect.Parameters["ShadowMapTexelSize"]?.SetValue(new Vector2(1f / Constants.SHADOW_MAP_SIZE, 1f / Constants.SHADOW_MAP_SIZE));
             shadowEffect.Parameters["ShadowBias"]?.SetValue(Constants.SHADOW_BIAS);
@@ -556,7 +558,7 @@ namespace Client.Main.Controls.Terrain
             if (effect == null || Camera.Instance == null)
                 return false;
 
-            Matrix world = Matrix.Identity;
+            Matrix4x4 world = Matrix4x4.Identity;
             effect.Parameters["World"]?.SetValue(world);
             effect.Parameters["View"]?.SetValue(Camera.Instance.View);
             effect.Parameters["Projection"]?.SetValue(Camera.Instance.Projection);
@@ -650,8 +652,8 @@ namespace Client.Main.Controls.Terrain
             effect.Parameters["MaxLightsToProcess"]?.SetValue(maxLights);
             if (_lastLightCount > 0)
             {
-                effect.Parameters["LightPositions"]?.SetValue(_cachedLightPositions);
-                effect.Parameters["LightColors"]?.SetValue(_cachedLightColors);
+                effect.Parameters["LightPositions"]?.SetValue(_cachedLightPositions.ToXnaArray());
+                effect.Parameters["LightColors"]?.SetValue(_cachedLightColors.ToXnaArray());
                 effect.Parameters["LightRadii"]?.SetValue(_cachedLightRadii);
                 effect.Parameters["LightIntensities"]?.SetValue(_cachedLightIntensities);
             }

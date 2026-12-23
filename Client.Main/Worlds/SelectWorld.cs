@@ -6,7 +6,9 @@ using Client.Main.Models;
 using Client.Main.Objects.Worlds.SelectWrold;
 using Client.Main.Scenes.SelectCharacter;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -87,11 +89,7 @@ namespace Client.Main.Worlds
                         player.WorldPosition.Translation.Y,
                         player.BoundingBoxWorld.Min.Z - 20);
 
-                    var sp = GraphicsDevice.Viewport.Project(
-                                 head,
-                                 Camera.Instance.Projection,
-                                 Camera.Instance.View,
-                                 Matrix.Identity);
+                    var sp = GraphicsDevice.Viewport.Project(head.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
                     if (sp.Z is < 0 or > 1)
                     {
@@ -101,7 +99,7 @@ namespace Client.Main.Worlds
 
                     var font = GraphicsManager.Instance.Font;
                     float k = label.FontSize / Constants.BASE_FONT_SIZE;
-                    Vector2 s = font.MeasureString(label.Text) * k;
+                    Vector2 s = font.MeasureString(label.Text).ToNumerics() * k;
 
                     var virtualPos = UiScaler.ToVirtual(new Point((int)sp.X, (int)sp.Y));
 

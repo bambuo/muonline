@@ -1,7 +1,8 @@
 ﻿using Client.Main.Content;
 using Client.Main.Objects.Effects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.IO;
 using System.Threading.Tasks;
 

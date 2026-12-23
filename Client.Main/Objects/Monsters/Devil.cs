@@ -3,7 +3,8 @@ using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Models;
 using Client.Main.Objects.Effects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace Client.Main.Objects.Monsters
@@ -56,7 +57,7 @@ namespace Client.Main.Objects.Monsters
                 var bones = GetBoneTransforms();
                 if (bones != null && boneIndex >= 0 && boneIndex < bones.Length)
                 {
-                    Matrix boneWorld = bones[boneIndex] * WorldPosition;
+                    Matrix4x4 boneWorld = bones[boneIndex] * WorldPosition;
                     return Vector3.Transform(localOffset, boneWorld);
                 }
 

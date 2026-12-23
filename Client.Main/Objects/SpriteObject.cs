@@ -1,8 +1,10 @@
-﻿using Client.Data.Texture;
+using Client.Data.Texture;
 using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Threading.Tasks;
@@ -50,16 +52,12 @@ namespace Client.Main.Objects
                 return;
 
             // Project world position to screen
-            Vector3 projected = GraphicsDevice.Viewport.Project(
-                WorldPosition.Translation,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 projected = GraphicsDevice.Viewport.Project(WorldPosition.Translation.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Projected coordinates are already in the correct space
 
             // Keep sprite scaling in Draw to avoid per-frame projection work in Update (many sprite effects).
-            float worldScaleX = WorldPosition.Right.Length();
+            float worldScaleX = WorldPosition.Right().Length();
             float distanceToCamera = Vector3.Distance(Camera.Instance.Position, WorldPosition.Translation);
             float scaleFactor = Scale / (MathF.Max(distanceToCamera, 0.1f) / Constants.TERRAIN_SIZE);
             _scaleMix = scaleFactor * worldScaleX * Constants.RENDER_SCALE;

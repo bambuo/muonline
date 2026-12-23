@@ -2,8 +2,8 @@
 using System;
 using System.Threading.Tasks;
 using Client.Data.BMD;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Content
 {
     /// <summary>
@@ -13,7 +13,7 @@ namespace Client.Main.Content
     public static class PlayerIdlePoseProvider
     {
         // Cached bone matrices for idle pose
-        private static Matrix[] _idleBoneMatrices;
+        private static Matrix4x4[] _idleBoneMatrices;
         private static bool _isLoaded;
         private static bool _isLoading;
         private static readonly object _loadLock = new();
@@ -54,7 +54,7 @@ namespace Client.Main.Content
         /// Gets the bone transformation matrices from player's idle pose.
         /// Returns null if not loaded.
         /// </summary>
-        public static Matrix[] GetIdleBoneMatrices()
+        public static Matrix4x4[] GetIdleBoneMatrices()
         {
             if (!_isLoaded || _idleBoneMatrices == null)
                 return null;
@@ -70,13 +70,13 @@ namespace Client.Main.Content
         /// <summary>
         /// Builds bone matrices for a specific animation frame.
         /// </summary>
-        private static Matrix[] BuildIdlePoseBoneMatrices(BMD bmd, int actionIndex, int frame)
+        private static Matrix4x4[] BuildIdlePoseBoneMatrices(BMD bmd, int actionIndex, int frame)
         {
             if (bmd?.Bones == null || bmd.Bones.Length == 0)
-                return Array.Empty<Matrix>();
+                return Array.Empty<Matrix4x4>();
 
             var bones = bmd.Bones;
-            var result = new Matrix[bones.Length];
+            var result = new Matrix4x4[bones.Length];
 
             // Get the action for animation data
             BMDTextureAction action = null;
@@ -88,7 +88,7 @@ namespace Client.Main.Content
             for (int i = 0; i < bones.Length; i++)
             {
                 var bone = bones[i];
-                Matrix local = Matrix.Identity;
+                Matrix4x4 local = Matrix4x4.Identity;
 
                 if (bone != null && bone != BMDTextureBone.Dummy)
                 {
@@ -114,7 +114,7 @@ namespace Client.Main.Content
                         }
 
                         // Build local transform
-                        local = Matrix.CreateFromQuaternion(ToXna(rotation));
+                        local = Matrix4x4.CreateFromQuaternion(ToXna(rotation));
                         local.Translation = ToXna(position);
                     }
                 }

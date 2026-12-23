@@ -15,7 +15,9 @@ using Client.Main.Networking;
 using Client.Main.Models;
 using Client.Main.Helpers;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -551,7 +553,7 @@ namespace Client.Main.Controls.UI.Game
             if (_font == null) return;
 
             float scale = 0.32f;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             float textX = x + (width - size.X) / 2;
 
             spriteBatch.DrawString(_font, title, new Vector2(textX + 1, y + 1), Color.Black * 0.6f,
@@ -633,7 +635,7 @@ namespace Client.Main.Controls.UI.Game
             {
                 string title = "VAULT";
                 float scale = 0.50f;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((WINDOW_WIDTH - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 2);
 
                 spriteBatch.Draw(pixel, new Rectangle((int)pos.X - 20, (int)pos.Y - 4, (int)size.X + 40, (int)size.Y + 8),
@@ -759,7 +761,7 @@ namespace Client.Main.Controls.UI.Game
                 ? $"{(_zenMoveDirection == VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault ? "IN" : "OUT")}: {(_zenInputText.Length == 0 ? "0" : _zenInputText)}{(_zenInputShowCursor ? "|" : string.Empty)}"
                 : _vaultZen.ToString();
             float scale = 0.35f;
-            Vector2 size = _font.MeasureString(zenText) * scale;
+            Vector2 size = _font.MeasureString(zenText).ToNumerics() * scale;
             Vector2 pos = new(zenRect.X + 8, zenRect.Y + (zenRect.Height - size.Y) / 2);
 
             spriteBatch.DrawString(_font, zenText, pos, Theme.TextGold * Alpha,
@@ -796,7 +798,7 @@ namespace Client.Main.Controls.UI.Game
             spriteBatch.Draw(pixel, new Rectangle(rect.Right - 2, rect.Y, 2, rect.Height), border);
 
             float scale = 0.30f;
-            Vector2 size = _font.MeasureString(label) * scale;
+            Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
             Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
             Color textColor = selected ? Theme.TextWhite : Theme.TextGray;
 
@@ -927,7 +929,7 @@ namespace Client.Main.Controls.UI.Game
             int totalHeight = 0;
             foreach (var (text, _) in lines)
             {
-                Vector2 sz = _font.MeasureString(text) * scale;
+                Vector2 sz = _font.MeasureString(text).ToNumerics() * scale;
                 maxWidth = Math.Max(maxWidth, (int)MathF.Ceiling(sz.X));
                 totalHeight += (int)MathF.Ceiling(sz.Y) + lineSpacing;
             }
@@ -994,7 +996,7 @@ namespace Client.Main.Controls.UI.Game
             bool firstLine = true;
             foreach (var (text, color) in lines)
             {
-                Vector2 textSize = _font.MeasureString(text) * scale;
+                Vector2 textSize = _font.MeasureString(text).ToNumerics() * scale;
                 int textX = tooltipRect.X + (tooltipRect.Width - (int)textSize.X) / 2;
 
                 spriteBatch.DrawString(_font, text, new Vector2(textX + 1, textY + 1), Color.Black * 0.7f,

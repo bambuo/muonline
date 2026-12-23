@@ -1,7 +1,8 @@
 ﻿using Client.Main.Controls;
 using Client.Main.Objects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;

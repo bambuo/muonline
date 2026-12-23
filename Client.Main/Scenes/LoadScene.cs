@@ -5,7 +5,9 @@ using Client.Main.Data;
 using Client.Main.Helpers;
 using Client.Main.Models;
 using Client.Main.Worlds;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Buffers;
@@ -189,11 +191,11 @@ namespace Client.Main.Scenes
             {
                 VertexColorEnabled = true,
                 TextureEnabled = false,
-                Projection = Matrix.CreateOrthographicOffCenter(
+                Projection = Matrix4x4.CreateOrthographicOffCenter(
                     0, UiScaler.VirtualSize.X,
                     UiScaler.VirtualSize.Y, 0, 0, 1),
-                View = Matrix.Identity,
-                World = Matrix.Identity
+                View = Matrix4x4.Identity,
+                World = Matrix4x4.Identity
             };
         }
 

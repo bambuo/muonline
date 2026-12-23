@@ -1,6 +1,8 @@
 // GameScene.cs
 using Client.Main.Controllers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -44,7 +46,7 @@ namespace Client.Main.Controls.UI
                            ?? throw new InvalidOperationException("SpriteFont is missing.");
             CreationTime = creationTime;
 
-            _rawSize = _font.MeasureString(Text);
+            _rawSize = _font.MeasureString(Text).ToNumerics();
             ControlSize = (_rawSize * FONT_SCALE).ToPoint();
             ViewSize = ControlSize;
 

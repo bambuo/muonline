@@ -8,7 +8,9 @@ using Client.Main.Core.Utilities;
 using Client.Main.Graphics;
 using Client.Main.Models;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -161,7 +163,7 @@ namespace Client.Main.Objects.Effects
 
             Vector3 p = new Vector3(0f, MuGame.Random.Next(0, 300), 0f);
             Vector3 angleDeg = new Vector3(0f, 0f, MuGame.Random.Next(0, 360));
-            Matrix matrix = MathUtils.AngleMatrix(angleDeg);
+            Matrix4x4 matrix = MathUtils.AngleMatrix(angleDeg);
             Vector3 rotated = MathUtils.VectorRotate(p, matrix);
             Vector3 position = _center + rotated;
 

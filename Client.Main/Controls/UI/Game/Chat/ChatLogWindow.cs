@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -448,7 +450,7 @@ namespace Client.Main.Controls.UI
                     if (bgCol.A > 0)
                     {
                         // MeasureString can be slow, consider caching or estimating
-                        float textWidth = font.MeasureString(text).X * _fontScale;
+                        float textWidth = font.MeasureString(text).ToNumerics().X * _fontScale;
                         float bgWidth = Math.Min(clientWidth, textWidth);
                         spriteBatch.Draw(GraphicsManager.Instance.Pixel,
                                 new Rectangle((int)textPos.X, (int)textPos.Y, (int)bgWidth, (int)_lineHeight),
@@ -773,7 +775,7 @@ namespace Client.Main.Controls.UI
                 if (!string.IsNullOrEmpty(currentSenderId))
                 {
                     prefix = $"{currentSenderId} : ";
-                    prefixWidth = _font.MeasureString(prefix).X * _fontScale;
+                    prefixWidth = _font.MeasureString(prefix).ToNumerics().X * _fontScale;
                 }
 
                 float availableWidth = maxLineWidth - prefixWidth;
@@ -789,7 +791,7 @@ namespace Client.Main.Controls.UI
                     break;
                 }
 
-                Vector2 measuredSize = _font.MeasureString(remainingText) * _fontScale;
+                Vector2 measuredSize = _font.MeasureString(remainingText).ToNumerics() * _fontScale;
 
                 if (measuredSize.X <= availableWidth)
                 {
@@ -804,7 +806,7 @@ namespace Client.Main.Controls.UI
                     for (int i = remainingText.Length - 1; i >= 0; i--)
                     {
                         string sub = remainingText.Substring(0, i + 1);
-                        if (_font.MeasureString(sub).X * _fontScale <= availableWidth)
+                        if (_font.MeasureString(sub).ToNumerics().X * _fontScale <= availableWidth)
                         {
                             int lastSpace = sub.LastIndexOf(' ');
                             // Prefer splitting at space if it's not too far back

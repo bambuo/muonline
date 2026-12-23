@@ -1,7 +1,9 @@
 using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Extensions.Logging;
 using System;
@@ -173,7 +175,7 @@ namespace Client.Main.Controls.UI
             }
 
             float scale = button.FontSize / Constants.BASE_FONT_SIZE;
-            float width = font.MeasureString(button.Text ?? string.Empty).X * scale;
+            float width = font.MeasureString(button.Text ?? string.Empty).ToNumerics().X * scale;
             int paddedWidth = (int)Math.Ceiling(width) + 24;
             int height = button.ViewSize.Y;
             int finalWidth = Math.Max(paddedWidth, button.ViewSize.X);
@@ -240,7 +242,7 @@ namespace Client.Main.Controls.UI
             foreach (var w in words)
             {
                 string test = (current.Length == 0) ? w : current + " " + w;
-                float tw = font.MeasureString(test).X * scale;
+                float tw = font.MeasureString(test).ToNumerics().X * scale;
 
                 if (tw <= maxWidth)
                 {

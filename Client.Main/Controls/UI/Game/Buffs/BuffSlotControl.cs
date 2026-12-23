@@ -3,8 +3,8 @@ using System;
 using Client.Main.Core.Client;
 using Client.Main.Core.Utilities;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Controls.UI.Game.Buffs
 {
     /// <summary>

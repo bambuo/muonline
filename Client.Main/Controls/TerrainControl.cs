@@ -2,7 +2,9 @@ using Client.Data.ATT;
 using Client.Data.MAP;
 using Client.Main.Controls.Terrain;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -196,7 +198,7 @@ namespace Client.Main.Controls
         /// <summary>
         /// Renders the terrain into the shared shadow map.
         /// </summary>
-        public void RenderShadowMap(Effect shadowEffect, Matrix lightViewProjection)
+        public void RenderShadowMap(Effect shadowEffect, Matrix4x4 lightViewProjection)
         {
             _renderer?.DrawShadowMap(shadowEffect, lightViewProjection);
         }

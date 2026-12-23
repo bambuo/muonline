@@ -13,7 +13,8 @@ using Client.Main.Networking.PacketHandling.Handlers;
 using Client.Main.Worlds;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Client.Main.Controls;
 using TaskScheduler = Client.Main.Controllers.TaskScheduler;
 
@@ -23,10 +24,8 @@ namespace Client.Main.Scenes
     {
         private readonly GameScene _scene;
         private readonly ILogger _logger;
-        private readonly HashSet<ushort> _activePlayerIds = new();
-        private readonly HashSet<ushort> _activeMonsterIds = new();
-        private readonly HashSet<ushort> _activeNpcIds = new();
-        private readonly HashSet<ushort> _activeItemIds = new();
+        // Engine-agnostic ID dedup state shared with the Godot head (Client.Core/Scenes).
+        private readonly ScopeObjectTracker _tracker = new();
 
         public GameSceneScopeImportController(GameScene scene, ILogger logger)
         {
@@ -42,7 +41,7 @@ namespace Client.Main.Scenes
 
             foreach (var s in list)
             {
-                if (_activeNpcIds.Contains(s.Id) || _activeMonsterIds.Contains(s.Id)) continue;
+                if (_tracker.ContainsNpcOrMonster(s.Id)) continue;
 
                 if (!NpcDatabase.TryGetNpcType(s.TypeNumber, out Type objectType)) continue;
                 if (Activator.CreateInstance(objectType) is WalkerObject npcMonster)
@@ -60,9 +59,9 @@ namespace Client.Main.Scenes
                             w.Objects.Add(npcMonster);
 
                             if (npcMonster is MonsterObject)
-                                _activeMonsterIds.Add(s.Id);
+                                _tracker.TrackMonster(s.Id);
                             else
-                                _activeNpcIds.Add(s.Id);
+                                _tracker.TrackNpc(s.Id);
                         }
                         catch (Exception ex)
                         {
@@ -86,7 +85,7 @@ namespace Client.Main.Scenes
             {
                 if (s.Id == heroId) continue;
 
-                if (_activePlayerIds.Contains(s.Id)) continue;
+                if (_tracker.ContainsPlayer(s.Id)) continue;
 
                 var remote = new PlayerObject(new AppearanceData(s.AppearanceData))
                 {
@@ -104,7 +103,7 @@ namespace Client.Main.Scenes
                         await remote.Load();
                         w.Objects.Add(remote);
 
-                        _activePlayerIds.Add(s.Id);
+                        _tracker.TrackPlayer(s.Id);
 
                         ElfBuffEffectManager.Instance?.EnsureBuffsForPlayer(s.Id);
                     }
@@ -132,13 +131,13 @@ namespace Client.Main.Scenes
 
             foreach (var s in allDrops)
             {
-                if (_activeItemIds.Contains(s.Id))
+                if (_tracker.ContainsItem(s.Id))
                     continue;
 
                 MuGame.ScheduleOnMainThread(() =>
                 {
                     if (w.Status != GameControlStatus.Ready ||
-                        _activeItemIds.Contains(s.Id))
+                        _tracker.ContainsItem(s.Id))
                         return;
 
                     var obj = DroppedItemObject.Rent(
@@ -150,7 +149,7 @@ namespace Client.Main.Scenes
                     obj.World = w;
                     w.Objects.Add(obj);
 
-                    _activeItemIds.Add(s.Id);
+                    _tracker.TrackItem(s.Id);
 
                     MuGame.TaskScheduler.QueueTask(async () =>
                     {
@@ -162,7 +161,7 @@ namespace Client.Main.Scenes
                         {
                             _logger?.LogError(ex, $"Error loading pending dropped item {s.Id:X4}");
                             w.Objects.Remove(obj);
-                            _activeItemIds.Remove(s.Id);
+                            _tracker.Remove(s.Id);
                             obj.Recycle();
                         }
                     }, TaskScheduler.Priority.Low);
@@ -197,10 +196,7 @@ namespace Client.Main.Scenes
                 _logger?.LogDebug("ClearObjectTracking: Removed {Count} objects from previous map", objectsToRemove.Count);
             }
 
-            _activePlayerIds.Clear();
-            _activeMonsterIds.Clear();
-            _activeNpcIds.Clear();
-            _activeItemIds.Clear();
+            _tracker.Clear();
 
             var scopeManager = MuGame.Network?.GetScopeManager();
             if (scopeManager != null)
@@ -212,10 +208,7 @@ namespace Client.Main.Scenes
 
         public void RemoveObjectFromTracking(ushort networkId)
         {
-            _activePlayerIds.Remove(networkId);
-            _activeMonsterIds.Remove(networkId);
-            _activeNpcIds.Remove(networkId);
-            _activeItemIds.Remove(networkId);
+            _tracker.Remove(networkId);
         }
 
         public void EnsureHeroNetworkId(ushort expectedId, string context = "")

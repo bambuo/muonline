@@ -1,4 +1,4 @@
-﻿using Client.Main.Configuration;
+using Client.Main.Configuration;
 using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Controls;
@@ -6,10 +6,16 @@ using Client.Main.Core.Client;
 using Client.Main.Data;
 using Client.Main.Graphics;
 using Client.Main.Networking;
+using Client.Main.Networking.PacketHandling.Handlers;
 using Client.Main.Scenes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using Game = Microsoft.Xna.Framework.Game;
+using GameTime = Microsoft.Xna.Framework.GameTime;
+using GraphicsDeviceManager = Microsoft.Xna.Framework.GraphicsDeviceManager;
+using GameWindow = Microsoft.Xna.Framework.GameWindow;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -77,7 +83,7 @@ namespace Client.Main
         private float _scaleFactor;
         private bool _effectCacheValid = false;
         private Point _lastEffectTargetSize;
-        private Matrix _cachedEffectOrtho;
+        private Matrix4x4 _cachedEffectOrtho;
         private Vector2 _cachedEffectResolution;
         private Vector2 _lastValidMouseInBackBuffer;
 
@@ -114,6 +120,10 @@ namespace Client.Main
         {
             Instance = this;
 
+            CoreRuntime.AppLoggerFactory = AppLoggerFactory;
+            CoreRuntime.ScheduleOnMainThread = ScheduleOnMainThread;
+            Core.Utilities.NpcTypeScanner.EnsureScanned();
+
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
             _graphics = new GraphicsDeviceManager(this)
@@ -127,7 +137,7 @@ namespace Client.Main
             if (OperatingSystem.IsAndroid())
             {
                 _graphics.IsFullScreen = true;
-                _graphics.SupportedOrientations = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight;
+                _graphics.SupportedOrientations = Microsoft.Xna.Framework.DisplayOrientation.LandscapeLeft | Microsoft.Xna.Framework.DisplayOrientation.LandscapeRight;
                 _graphics.SynchronizeWithVerticalRetrace = true;
                 // Screen size will be configured in Initialize() using GraphicsAdapter
                 IsFixedTimeStep = false;
@@ -320,7 +330,28 @@ namespace Client.Main
             // You'll likely manage these more centrally later
             var characterState = new CharacterState(AppLoggerFactory);
             var scopeManager = new ScopeManager(AppLoggerFactory, characterState);
-            Network = new NetworkManager(AppLoggerFactory, AppSettings, characterState, scopeManager);
+            Network = new NetworkManager(
+                AppLoggerFactory,
+                new MuOnlineSettingsAdapter(AppSettings),
+                characterState,
+                scopeManager,
+                new MonoGameSceneNavigator(),
+                new MonoGameUiNotifier(),
+                new MonoGameGameWindowApi());
+
+            // Register engine-side packet handlers that remain in Client.Main
+            // (scope/world, character visuals, chat bubbles, quest/shop UI).
+            // Order matters: CharacterDataHandler must register before ScopeHandler
+            // so the 0x16 handler (ExperienceGained vs AddMonstersToScope) keeps its
+            // original precedence.
+            Network.RegisterPlatformPacketHandlers(new IGamePacketHandler[]
+            {
+                new CharacterDataHandler(AppLoggerFactory, characterState, Network, Network.TargetVersion),
+                new ScopeHandler(AppLoggerFactory, scopeManager, characterState, Network, Network.GetPartyManager(), Network.TargetVersion, AppSettings),
+                new ChatMessageHandler(AppLoggerFactory),
+                new LegacyQuestHandler(AppLoggerFactory, characterState, Network.GetCharacterService()),
+                new ShopHandler(AppLoggerFactory, characterState, Network, Network.TargetVersion),
+            });
             bootLogger.LogInformation("✅ Network Manager initialized.");
 
             // Initialize TaskScheduler
@@ -781,11 +812,7 @@ namespace Client.Main
                 GraphicsDevice.PresentationParameters.BackBufferHeight);
 
             Vector3 farSource = new Vector3(inputPosition, 1f);
-            Vector3 farPoint = backBufferViewport.Unproject(
-                farSource,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 farPoint = backBufferViewport.Unproject(farSource.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             Vector3 nearPoint = Camera.Instance.Position;
             Vector3 direction = farPoint - nearPoint;
@@ -964,7 +991,7 @@ namespace Client.Main
 
             _lastEffectTargetSize = size;
             _cachedEffectResolution = new Vector2(width, height);
-            _cachedEffectOrtho = Matrix.CreateOrthographicOffCenter(
+            _cachedEffectOrtho = Matrix4x4.CreateOrthographicOffCenter(
                 0,
                 width,
                 height,

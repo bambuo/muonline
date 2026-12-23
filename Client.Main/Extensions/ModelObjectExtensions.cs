@@ -1,4 +1,5 @@
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Client.Main.Objects;
 
 namespace Client.Main.Extensions

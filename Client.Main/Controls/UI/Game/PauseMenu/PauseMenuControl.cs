@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Client.Main.Controls.UI.Common;
 using System.Threading.Tasks;
 using Client.Main.Scenes;

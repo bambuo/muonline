@@ -8,7 +8,8 @@ using Client.Main.Networking;
 using Client.Main.Worlds;
 using Client.Main.Graphics;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using MUnique.OpenMU.Network.Packets; // Needed for CharacterClassNumber
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 using System;

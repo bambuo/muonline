@@ -1,6 +1,7 @@
 using Client.Main.Content;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -81,16 +82,16 @@ namespace Client.Main.Controllers
             AlphaTestEffectUI = new AlphaTestEffect(_graphicsDevice)
             {
                 VertexColorEnabled = true,
-                Projection = Matrix.CreateOrthographicOffCenter(0, _graphicsDevice.Viewport.Width, _graphicsDevice.Viewport.Height, 0, 0, 1),
-                View = Matrix.Identity,
-                World = Matrix.Identity,
+                Projection = Matrix4x4.CreateOrthographicOffCenter(0, _graphicsDevice.Viewport.Width, _graphicsDevice.Viewport.Height, 0, 0, 1),
+                View = Matrix4x4.Identity,
+                World = Matrix4x4.Identity,
                 ReferenceAlpha = (int)(255 * 0.25f)
             };
 
             AlphaTestEffect3D = new AlphaTestEffect(_graphicsDevice)
             {
                 VertexColorEnabled = true,
-                World = Matrix.Identity,
+                World = Matrix4x4.Identity,
                 AlphaFunction = CompareFunction.Greater,
                 ReferenceAlpha = (int)(255 * 0.01f)
             };
@@ -99,7 +100,7 @@ namespace Client.Main.Controllers
             {
                 TextureEnabled = true,
                 VertexColorEnabled = true,
-                World = Matrix.Identity
+                World = Matrix4x4.Identity
             };
 
             BoundingBoxEffect3D = new BasicEffect(_graphicsDevice)
@@ -107,7 +108,7 @@ namespace Client.Main.Controllers
                 VertexColorEnabled = true,
                 View = Camera.Instance.View,
                 Projection = Camera.Instance.Projection,
-                World = Matrix.Identity
+                World = Matrix4x4.Identity
             };
 
             Sprite = new SpriteBatch(_graphicsDevice);

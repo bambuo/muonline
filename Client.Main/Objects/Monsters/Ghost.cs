@@ -3,7 +3,8 @@ using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics; // Needed for BlendState
 using System.Threading.Tasks;
 

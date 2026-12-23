@@ -1,5 +1,6 @@
 using Client.Main.Objects.Effects; // Contains the particle system.
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 

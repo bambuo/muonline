@@ -1,7 +1,9 @@
 ﻿using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Objects.Effects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Threading.Tasks;
 

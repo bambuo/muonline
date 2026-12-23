@@ -4,7 +4,9 @@ using Client.Main.Controls;
 using Client.Main.Models;
 using Client.Main.Objects.Effects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -128,7 +130,7 @@ namespace Client.Main.Objects.Worlds.Lorencia
 
                 // Use stable position based on object rotation (avoid float comparison instability)
                 // Check if object is rotated (Down.Y close to -1 means upright)
-                bool isRotated = WorldPosition.Down.Y > -0.9f;
+                bool isRotated = WorldPosition.Down().Y > -0.9f;
                 if (isRotated)
                     _basePosition = BoneTransform[1].Translation + new Vector3(40f, 30f, 0f);
                 else

@@ -12,7 +12,9 @@ using Client.Main.Controls.UI.Game.Inventory;
 using Client.Main.Controls.UI;
 using Client.Main.Models;
 using Client.Main.Helpers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -493,7 +495,7 @@ namespace Client.Main.Controls.UI.Game
             if (_font == null) return;
 
             float scale = 0.32f;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             float textX = x + (width - size.X) / 2;
 
             spriteBatch.DrawString(_font, title, new Vector2(textX + 1, y + 1), Color.Black * 0.6f,
@@ -561,7 +563,7 @@ namespace Client.Main.Controls.UI.Game
             {
                 string title = "NPC SHOP";
                 float scale = 0.50f;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((WINDOW_WIDTH - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 2);
 
                 spriteBatch.Draw(pixel, new Rectangle((int)pos.X - 20, (int)pos.Y - 4, (int)size.X + 40, (int)size.Y + 8),
@@ -643,7 +645,7 @@ namespace Client.Main.Controls.UI.Game
                     ? (_shopMode == ShopMode.Repair ? "Repair mode - Click items" : "Buy/Sell - Press 'L' to repair")
                     : "Click item to buy";
                 float scale = 0.38f;
-                Vector2 size = _font.MeasureString(hint) * scale;
+                Vector2 size = _font.MeasureString(hint).ToNumerics() * scale;
                 int hintX = _footerRect.X;
                 Vector2 pos = new(hintX + ((_footerRect.Width - (hintX - _footerRect.X)) - size.X) / 2,
                                   _footerRect.Y + (_footerRect.Height - size.Y) / 2);
@@ -669,7 +671,7 @@ namespace Client.Main.Controls.UI.Game
             // Draw "Repair item" text for Repair
             string repairText = "Repair item";
             float scale = 0.4f;
-            Vector2 textSize = _font.MeasureString(repairText) * scale;
+            Vector2 textSize = _font.MeasureString(repairText).ToNumerics() * scale;
             Vector2 textPos = new(repairRect.X + (repairRect.Width - textSize.X) / 2,
                                   repairRect.Y + (repairRect.Height - textSize.Y) / 2);
             spriteBatch.DrawString(_font, repairText, textPos + Vector2.One, Color.Black * 0.6f,
@@ -685,7 +687,7 @@ namespace Client.Main.Controls.UI.Game
             // Draw "Repair all" text for Repair All
             string allText = "Repair all";
             scale = 0.4f;
-            textSize = _font.MeasureString(allText) * scale;
+            textSize = _font.MeasureString(allText).ToNumerics() * scale;
             textPos = new(repairAllRect.X + (repairAllRect.Width - textSize.X) / 2,
                           repairAllRect.Y + (repairAllRect.Height - textSize.Y) / 2);
             spriteBatch.DrawString(_font, allText, textPos + Vector2.One, Color.Black * 0.6f,
@@ -806,7 +808,7 @@ namespace Client.Main.Controls.UI.Game
             int totalHeight = 0;
             foreach (var (text, _) in lines)
             {
-                Vector2 sz = _font.MeasureString(text) * scale;
+                Vector2 sz = _font.MeasureString(text).ToNumerics() * scale;
                 maxWidth = Math.Max(maxWidth, (int)MathF.Ceiling(sz.X));
                 totalHeight += (int)MathF.Ceiling(sz.Y) + lineSpacing;
             }
@@ -873,7 +875,7 @@ namespace Client.Main.Controls.UI.Game
             bool firstLine = true;
             foreach (var (text, color) in lines)
             {
-                Vector2 textSize = _font.MeasureString(text) * scale;
+                Vector2 textSize = _font.MeasureString(text).ToNumerics() * scale;
                 int textX = tooltipRect.X + (tooltipRect.Width - (int)textSize.X) / 2;
 
                 spriteBatch.DrawString(_font, text, new Vector2(textX + 1, textY + 1), Color.Black * 0.7f,

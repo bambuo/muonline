@@ -1,6 +1,7 @@
 ﻿using Client.Data;
 using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace Client.Main.Objects.Worlds.Lorencia

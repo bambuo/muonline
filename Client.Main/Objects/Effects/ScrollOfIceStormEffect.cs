@@ -8,7 +8,9 @@ using Client.Main.Core.Utilities;
 using Client.Main.Graphics;
 using Client.Main.Models;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects

@@ -12,7 +12,9 @@ using Client.Main.Objects.Player;
 using Client.Main.Worlds;
 using Client.Main.Scenes.SelectCharacter;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using MUnique.OpenMU.Network.Packets;
 using System;
@@ -1218,7 +1220,7 @@ namespace Client.Main.Scenes
 
             // Header text
             string headerText = "CHARACTERS";
-            Vector2 headerTextSize = font.MeasureString(headerText) * 0.75f;
+            Vector2 headerTextSize = font.MeasureString(headerText).ToNumerics() * 0.75f;
             Vector2 headerTextPos = new Vector2(
                 headerRect.X + (headerRect.Width - headerTextSize.X) / 2,
                 headerRect.Y + (headerRect.Height - headerTextSize.Y) / 2

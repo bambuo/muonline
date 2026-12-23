@@ -6,7 +6,9 @@ using Client.Main.Controls;
 using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -361,8 +363,8 @@ namespace Client.Main.Objects.Effects
             var view = Camera.Instance.View;
             var projection = Camera.Instance.Projection;
 
-            Vector3 projSource = viewport.Project(_lockedSource, projection, view, Matrix.Identity);
-            Vector3 projTarget = viewport.Project(_currentTarget, projection, view, Matrix.Identity);
+            Vector3 projSource = viewport.Project(_lockedSource.ToXna(), projection.ToXna(), view.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
+            Vector3 projTarget = viewport.Project(_currentTarget.ToXna(), projection.ToXna(), view.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             if (projSource.Z < 0 || projSource.Z > 1 || projTarget.Z < 0 || projTarget.Z > 1)
                 return;

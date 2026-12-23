@@ -1,4 +1,5 @@
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Controllers;
 
@@ -18,9 +19,9 @@ namespace Client.Main.Effects
         private EffectParameter _timeParam;
         private EffectParameter _enableGlowParam;
 
-        public Matrix World { get; set; } = Matrix.Identity;
-        public Matrix View { get; set; } = Matrix.Identity;
-        public Matrix Projection { get; set; } = Matrix.Identity;
+        public Matrix4x4 World { get; set; } = Matrix4x4.Identity;
+        public Matrix4x4 View { get; set; } = Matrix4x4.Identity;
+        public Matrix4x4 Projection { get; set; } = Matrix4x4.Identity;
         public Vector3 EyePosition { get; set; } = Vector3.Zero;
         public Vector3 LightDirection { get; set; } = new Vector3(0.707f, -0.707f, 0f);
         public Texture2D DiffuseTexture { get; set; }

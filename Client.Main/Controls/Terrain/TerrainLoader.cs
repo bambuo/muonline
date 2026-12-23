@@ -3,7 +3,8 @@ using Client.Data.MAP;
 using Client.Data.OBJS;
 using Client.Data.OZB;
 using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -111,7 +112,7 @@ namespace Client.Main.Controls.Terrain
             }
             else
             {
-                _terrainData.LightData = Enumerable.Repeat(Microsoft.Xna.Framework.Color.White, Constants.TERRAIN_SIZE * Constants.TERRAIN_SIZE).ToArray();
+                _terrainData.LightData = Enumerable.Repeat(Client.Main.MathTypes.Color.White, Constants.TERRAIN_SIZE * Constants.TERRAIN_SIZE).ToArray();
             }
 
             await Task.WhenAll(tasks);

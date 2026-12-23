@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Client.Main.Controls.UI;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 
 namespace Client.Main.Scenes
@@ -10,7 +11,8 @@ namespace Client.Main.Scenes
     {
         private readonly Controls.UI.NotificationManager _notificationManager;
         private readonly ChatLogWindow _chatLog;
-        private readonly List<(ServerMessage.MessageType Type, string Message)> _pendingNotifications = new();
+        // Engine-agnostic pending-message queue shared with the Godot head (Client.Core/Scenes).
+        private readonly PendingServerMessageQueue _pendingQueue = new();
         private static readonly Dictionary<ServerMessage.MessageType, Color> NotificationColors = new()
         {
             { ServerMessage.MessageType.GoldenCenter, Color.Goldenrod },
@@ -26,24 +28,12 @@ namespace Client.Main.Scenes
 
         public void AddPending(IEnumerable<(ServerMessage.MessageType Type, string Message)> messages)
         {
-            if (messages == null)
-                return;
-
-            lock (_pendingNotifications)
-            {
-                _pendingNotifications.AddRange(messages);
-            }
+            _pendingQueue.Add(messages);
         }
 
         public void Enqueue(ServerMessage.MessageType messageType, string message)
         {
-            MuGame.ScheduleOnMainThread(() =>
-            {
-                lock (_pendingNotifications)
-                {
-                    _pendingNotifications.Add((messageType, message));
-                }
-            });
+            _pendingQueue.Enqueue(messageType, message);
         }
 
         public void ProcessPending()
@@ -51,15 +41,9 @@ namespace Client.Main.Scenes
             if (_notificationManager == null)
                 return;
 
-            List<(ServerMessage.MessageType Type, string Message)> currentBatch;
-            lock (_pendingNotifications)
-            {
-                if (_pendingNotifications.Count == 0)
-                    return;
-
-                currentBatch = new List<(ServerMessage.MessageType Type, string Message)>(_pendingNotifications);
-                _pendingNotifications.Clear();
-            }
+            var currentBatch = _pendingQueue.TakeAll();
+            if (currentBatch == null)
+                return;
 
             foreach (var pending in currentBatch)
             {

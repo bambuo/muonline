@@ -9,7 +9,9 @@ using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -191,7 +193,7 @@ namespace Client.Main.Objects.Effects
             {
                 Vector3 angleDeg = new Vector3(0f, 0f, i * 45f);
                 Vector3 p = new Vector3(0f, -RingRadius, 0f);
-                Matrix matrix = MathUtils.AngleMatrix(angleDeg);
+                Matrix4x4 matrix = MathUtils.AngleMatrix(angleDeg);
                 Vector3 rotated = MathUtils.VectorRotate(p, matrix);
                 Vector3 pos = _center + rotated;
 
@@ -379,7 +381,7 @@ namespace Client.Main.Objects.Effects
                 return;
 
             var viewport = GraphicsDevice.Viewport;
-            Vector3 projected = viewport.Project(worldPos, Camera.Instance.Projection, Camera.Instance.View, Matrix.Identity);
+            Vector3 projected = viewport.Project(worldPos.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
             if (projected.Z < 0f || projected.Z > 1f)
                 return;
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main;
 using Client.Main.Content;
@@ -449,12 +451,12 @@ namespace Client.Main.Controls.UI.Game.Inventory
                 gd.RasterizerState = RasterizerState.CullNone;
                 gd.SamplerStates[0] = GraphicsManager.GetQualityLinearSamplerState();
 
-                Matrix view = Matrix.CreateLookAt(new Vector3(0, 0, 40f), Vector3.Zero, Vector3.Up);
-                Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(30f), (float)width / height, 1f, 100f);
+                Matrix4x4 view = Matrix4x4.CreateLookAt(new Vector3(0, 0, 40f), Vector3.Zero, Vectors.Up);
+                Matrix4x4 projection = Matrix4x4.CreatePerspectiveFieldOfView(MathHelper.ToRadians(30f), (float)width / height, 1f, 100f);
 
-                Matrix baseRotation = ItemOrientationHelper.GetInventoryBaseRotation(def);
+                Matrix4x4 baseRotation = ItemOrientationHelper.GetInventoryBaseRotation(def);
 
-                Matrix mouseRotation = Matrix.CreateRotationY(MathHelper.ToRadians(rotationAngle));
+                Matrix4x4 mouseRotation = Matrix4x4.CreateRotationY(MathHelper.ToRadians(rotationAngle));
 
                 Vector3[] originalCorners = originalBounds.GetCorners();
                 Vector3 rotatedMin = new Vector3(float.MaxValue);
@@ -474,9 +476,9 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
                 Vector3 originalCenter = (originalBounds.Min + originalBounds.Max) * 0.5f;
 
-                Matrix finalRotation = rotationAngle != 0f ? baseRotation * mouseRotation : baseRotation;
+                Matrix4x4 finalRotation = rotationAngle != 0f ? baseRotation * mouseRotation : baseRotation;
 
-                Matrix worldBase = Matrix.CreateScale(scale) * finalRotation * Matrix.CreateTranslation(-originalCenter * scale);
+                Matrix4x4 worldBase = Matrix4x4.CreateScale(scale) * finalRotation * Matrix4x4.CreateTranslation(-originalCenter * scale);
 
                 var transformedCorners = _transformedCornersBuffer;
                 for (int i = 0; i < originalCorners.Length; i++)
@@ -502,8 +504,8 @@ namespace Client.Main.Controls.UI.Game.Inventory
                 float yOffset = -(minY + maxY) * 0.5f;
                 float zOffset = -(minZ + maxZ) * 0.5f;
 
-                Matrix world = worldBase * Matrix.CreateTranslation(xOffset, yOffset, zOffset);
-                Matrix worldViewProjection = world * view * projection;
+                Matrix4x4 world = worldBase * Matrix4x4.CreateTranslation(xOffset, yOffset, zOffset);
+                Matrix4x4 worldViewProjection = world * view * projection;
                 Vector3 eyePosition = new Vector3(0f, 0f, 40f);
 
                 bool useItemMaterial = props.ShouldUseItemMaterial &&
@@ -515,9 +517,9 @@ namespace Client.Main.Controls.UI.Game.Inventory
                 if (!useItemMaterial)
                 {
                     var effect = GraphicsManager.Instance.BasicEffect3D;
-                    Matrix oldV = effect.View;
-                    Matrix oldP = effect.Projection;
-                    Matrix oldW = effect.World;
+                    Matrix4x4 oldV = effect.View.ToNumerics();
+                    Matrix4x4 oldP = effect.Projection.ToNumerics();
+                    Matrix4x4 oldW = effect.World.ToNumerics();
 
                     effect.View = view;
                     effect.Projection = projection;
@@ -600,7 +602,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
         private static void RenderMeshWithBlendState(GraphicsDevice gd, BasicEffect effect,
                                                    Client.Data.BMD.BMD bmd, int meshIdx,
-                                                   Matrix[] bones)
+                                                   Matrix4x4[] bones)
         {
             var mesh = bmd.Meshes[meshIdx];
 
@@ -662,11 +664,11 @@ namespace Client.Main.Controls.UI.Game.Inventory
         private static void RenderMeshWithItemMaterialPreview(GraphicsDevice gd,
                                                               Client.Data.BMD.BMD bmd,
                                                               int meshIdx,
-                                                              Matrix[] bones,
-                                                              Matrix world,
-                                                              Matrix view,
-                                                              Matrix projection,
-                                                              Matrix worldViewProjection,
+                                                              Matrix4x4[] bones,
+                                                              Matrix4x4 world,
+                                                              Matrix4x4 view,
+                                                              Matrix4x4 projection,
+                                                              Matrix4x4 worldViewProjection,
                                                               Vector3 eyePosition,
                                                               in ItemRenderProperties props,
                                                               float shaderTime)
@@ -777,10 +779,10 @@ namespace Client.Main.Controls.UI.Game.Inventory
             return null;
         }
 
-        private static Matrix[] BuildBoneMatrices(Client.Data.BMD.BMD bmd, ItemDefinition definition = null)
+        private static Matrix4x4[] BuildBoneMatrices(Client.Data.BMD.BMD bmd, ItemDefinition definition = null)
         {
             var bones = bmd.Bones;
-            var result = new Matrix[bones.Length];
+            var result = new Matrix4x4[bones.Length];
 
             int group = definition?.Group ?? -1;
             bool isArmor = group >= 7 && group <= 11;
@@ -811,9 +813,9 @@ namespace Client.Main.Controls.UI.Game.Inventory
             return result;
         }
 
-        private static Matrix BuildSingleBoneMatrix(Client.Data.BMD.BMDTextureBone bone, Matrix[] parentResults)
+        private static Matrix4x4 BuildSingleBoneMatrix(Client.Data.BMD.BMDTextureBone bone, Matrix4x4[] parentResults)
         {
-            Matrix local = Matrix.Identity;
+            Matrix4x4 local = Matrix4x4.Identity;
 
             if (bone?.Matrixes != null && bone.Matrixes.Length > 0)
             {
@@ -821,7 +823,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
                 if (bm.Position?.Length > 0 && bm.Quaternion?.Length > 0)
                 {
                     var q = bm.Quaternion[0];
-                    local = Matrix.CreateFromQuaternion(new Microsoft.Xna.Framework.Quaternion(q.X, q.Y, q.Z, q.W));
+                    local = Matrix4x4.CreateFromQuaternion(new Quaternion(q.X, q.Y, q.Z, q.W));
                     var p = bm.Position[0];
                     local.Translation = new Vector3(p.X, p.Y, p.Z);
                 }
@@ -833,7 +835,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             return local;
         }
 
-        private static BoundingBox ComputeBounds(Client.Data.BMD.BMD bmd, Matrix[] bones)
+        private static BoundingBox ComputeBounds(Client.Data.BMD.BMD bmd, Matrix4x4[] bones)
         {
             Vector3 min = new(float.MaxValue);
             Vector3 max = new(float.MinValue);
@@ -841,7 +843,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             {
                 foreach (var vert in mesh.Vertices)
                 {
-                    Matrix m = vert.Node < bones.Length ? bones[vert.Node] : Matrix.Identity;
+                    Matrix4x4 m = vert.Node < bones.Length ? bones[vert.Node] : Matrix4x4.Identity;
                     Vector3 pos = Vector3.Transform(new Vector3(vert.Position.X, vert.Position.Y, vert.Position.Z), m);
                     min = Vector3.Min(min, pos);
                     max = Vector3.Max(max, pos);
@@ -855,7 +857,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
     {
         private const float MinAxisLengthSq = 1e-6f;
 
-        public static Matrix GetInventoryBaseRotation(ItemDefinition definition)
+        public static Matrix4x4 GetInventoryBaseRotation(ItemDefinition definition)
         {
             if (definition == null)
             {
@@ -883,7 +885,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
         public static Quaternion GetInventoryOrientation(ItemDefinition definition)
         {
-            Matrix rotation = GetInventoryBaseRotation(definition);
+            Matrix4x4 rotation = GetInventoryBaseRotation(definition);
             return Quaternion.CreateFromRotationMatrix(rotation);
         }
 
@@ -978,7 +980,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
         /// <param name="muY">MU Online Y rotation in degrees</param>
         /// <param name="muZ">MU Online Z rotation in degrees</param>
         /// <returns>MonoGame rotation matrix</returns>
-        public static Matrix ConvertToMonoGame(float muX, float muY, float muZ)
+        public static Matrix4x4 ConvertToMonoGame(float muX, float muY, float muZ)
         {
             // Rule: If any angle >= 180°, don't add Z flip. Otherwise, add Z+180°
             bool hasLargeAngle = (Math.Abs(muX) >= 180f || Math.Abs(muY) >= 180f || Math.Abs(muZ) >= 180f);
@@ -990,7 +992,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             var m = CreateRotationMatrix(monoX, monoY, monoZ);
 
             if (muX >= 180f && muY >= 180f && Math.Abs(muZ) < 1f)
-                m *= Matrix.CreateRotationY(MathHelper.Pi);
+                m *= Matrix4x4.CreateRotationY(MathHelper.Pi);
 
             return m;
         }
@@ -998,7 +1000,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
         /// <summary>
         /// Converts with explicit control over corrections
         /// </summary>
-        public static Matrix ConvertToMonoGame(float muX, float muY, float muZ,
+        public static Matrix4x4 ConvertToMonoGame(float muX, float muY, float muZ,
                                              float xCorrection = 0f,
                                              float yCorrection = 0f,
                                              float zCorrection = float.NaN) // NaN = auto-detect
@@ -1024,11 +1026,11 @@ namespace Client.Main.Controls.UI.Game.Inventory
         /// <summary>
         /// Creates rotation matrix in correct order
         /// </summary>
-        private static Matrix CreateRotationMatrix(float x, float y, float z)
+        private static Matrix4x4 CreateRotationMatrix(float x, float y, float z)
         {
-            return Matrix.CreateRotationX(MathHelper.ToRadians(x)) *
-                   Matrix.CreateRotationY(MathHelper.ToRadians(y)) *
-                   Matrix.CreateRotationZ(MathHelper.ToRadians(z));
+            return Matrix4x4.CreateRotationX(MathHelper.ToRadians(x)) *
+                   Matrix4x4.CreateRotationY(MathHelper.ToRadians(y)) *
+                   Matrix4x4.CreateRotationZ(MathHelper.ToRadians(z));
         }
 
         /// <summary>
@@ -1039,22 +1041,22 @@ namespace Client.Main.Controls.UI.Game.Inventory
             /// <summary>
             /// Default MU rotation (0, 0, 0) → MonoGame (0°, 0°, 180°)
             /// </summary>
-            public static Matrix Default => ConvertToMonoGame(0f, 0f, 0f);
+            public static Matrix4x4 Default => ConvertToMonoGame(0f, 0f, 0f);
 
             /// <summary>
             /// Small Axe (25, 45, 0) → MonoGame (25°, -45°, 180°) ✅ VERIFIED
             /// </summary>
-            public static Matrix SmallAxe => ConvertToMonoGame(25f, 45f, 0f);
+            public static Matrix4x4 SmallAxe => ConvertToMonoGame(25f, 45f, 0f);
 
             /// <summary>
             /// Shield (270, 270, 0) → MonoGame (270°, -270°, 0°) ✅ VERIFIED
             /// </summary>
-            public static Matrix Shield => ConvertToMonoGame(270f, 270f, 0f);
+            public static Matrix4x4 Shield => ConvertToMonoGame(270f, 270f, 0f);
 
             /// <summary>
             /// Common sword rotation (0, 90, 0) → MonoGame (0°, -90°, 180°)
             /// </summary>
-            public static Matrix Sword => ConvertToMonoGame(0f, 90f, 0f);
+            public static Matrix4x4 Sword => ConvertToMonoGame(0f, 90f, 0f);
         }
 
         /// <summary>
@@ -1111,7 +1113,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
         /// <summary>
         /// Convert Vector3 MU rotation to MonoGame matrix
         /// </summary>
-        public static Matrix ToMonoGameRotation(this Vector3 muRotation)
+        public static Matrix4x4 ToMonoGameRotation(this Vector3 muRotation)
         {
             return MuRotationConverter.ConvertToMonoGame(muRotation.X, muRotation.Y, muRotation.Z);
         }
@@ -1135,7 +1137,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
         /// <summary>
         /// Convert this config to MonoGame rotation matrix
         /// </summary>
-        public Matrix ToMonoGameMatrix()
+        public Matrix4x4 ToMonoGameMatrix()
         {
             return MuRotationConverter.ConvertToMonoGame(MuX, MuY, MuZ);
         }

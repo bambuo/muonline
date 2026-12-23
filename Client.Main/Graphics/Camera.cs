@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System;
 using System.Diagnostics;
 
@@ -16,7 +17,7 @@ namespace Client.Main.Graphics
         private float _viewFar = 1800f;
         private Vector3 _position = Vector3.Zero;
         private Vector3 _target = Vector3.Zero;
-        private readonly BoundingFrustum _frustum = new(Matrix.Identity);
+        private readonly BoundingFrustum _frustum = new(Matrix4x4.Identity);
 
         // Throttle CameraMoved events to avoid flooding subscribers during rapid camera updates
         private long _lastCameraMovedTimeMs = 0;
@@ -67,8 +68,8 @@ namespace Client.Main.Graphics
             set { if (_target != value) { _target = value; UpdateView(); } }
         }
 
-        public Matrix View { get; private set; }
-        public Matrix Projection { get; private set; }
+        public Matrix4x4 View { get; private set; }
+        public Matrix4x4 Projection { get; private set; }
         public BoundingFrustum Frustum => _frustum;
 
         // Events
@@ -126,7 +127,7 @@ namespace Client.Main.Graphics
         // Private Methods
         private void UpdateProjection()
         {
-            Projection = Matrix.CreatePerspectiveFieldOfView(
+            Projection = Matrix4x4.CreatePerspectiveFieldOfView(
                 MathHelper.ToRadians(_fov),
                 _aspectRatio,
                 _viewNear,
@@ -159,7 +160,7 @@ namespace Client.Main.Graphics
             Vector3 cameraRight = Vector3.Cross(cameraDirection, Vector3.UnitZ);
             var cameraUp = Vector3.Cross(cameraRight, cameraDirection);
 
-            View = Matrix.CreateLookAt(pos, tgt, cameraUp);
+            View = Matrix4x4.CreateLookAt(pos, tgt, cameraUp);
 
             UpdateFrustum();
             RaiseCameraMovedThrottled();
@@ -167,7 +168,7 @@ namespace Client.Main.Graphics
 
         private void UpdateFrustum()
         {
-            _frustum.Matrix = View * Projection;
+            _frustum.Matrix4x4 = View * Projection;
         }
 
         /// <summary>

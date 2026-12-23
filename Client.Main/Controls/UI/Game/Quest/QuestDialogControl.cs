@@ -10,7 +10,9 @@ using Client.Main.Controls.UI.Common;
 using Client.Main.Helpers;
 using Client.Main.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -477,7 +479,7 @@ namespace Client.Main.Controls.UI.Game.Quest
             if (pixel == null || _font == null) return;
 
             float scale = FONT_SCALE_HEADER;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             int textX = x + (width - (int)size.X) / 2;
 
             var left = new Rectangle(x + 8, y + 10, textX - x - 12, 1);
@@ -505,7 +507,7 @@ namespace Client.Main.Controls.UI.Game.Quest
             {
                 string title = _questData.Title ?? "QUEST";
                 float scale = FONT_SCALE_TITLE;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((ControlSize.X - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 3);
 
                 sb.Draw(pixel, new Rectangle((int)pos.X - 18, (int)pos.Y - 4, (int)size.X + 36, (int)size.Y + 8), Theme.AccentGlow * 0.28f);
@@ -677,7 +679,7 @@ namespace Client.Main.Controls.UI.Game.Quest
             if (_font == null) return;
 
             float scale = FONT_SCALE_BUTTON;
-            Vector2 size = _font.MeasureString(text) * scale;
+            Vector2 size = _font.MeasureString(text).ToNumerics() * scale;
             Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
             if (hovered)
@@ -862,7 +864,7 @@ namespace Client.Main.Controls.UI.Game.Quest
                 foreach (var word in words)
                 {
                     string test = currentLine.Length == 0 ? word : currentLine + " " + word;
-                    float width = _font.MeasureString(test).X * scale;
+                    float width = _font.MeasureString(test).ToNumerics().X * scale;
 
                     if (width <= maxWidth)
                     {

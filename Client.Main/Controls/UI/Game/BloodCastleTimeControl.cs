@@ -4,7 +4,9 @@ using Client.Main.Controllers;
 using Client.Main.Core.Client;
 using Client.Main.Controls.UI;
 using Client.Main.Helpers;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Client.Main.Models;
 
@@ -105,7 +107,7 @@ namespace Client.Main.Controls.UI.Game
             if (_maxMonsters != 65535)
             {
                 string monsterText = $"Monsters: {_killedMonsters} / {_maxMonsters}";
-                Vector2 monsterSize = _font.MeasureString(monsterText) * scale;
+                Vector2 monsterSize = _font.MeasureString(monsterText).ToNumerics() * scale;
                 float monsterX = rect.X + (rect.Width - monsterSize.X) / 2f;
                 DrawTextWithShadow(sb, _font, monsterText, monsterX, y, scale, Theme.TextNormal);
                 y += _font.LineSpacing * scale + 4;
@@ -113,14 +115,14 @@ namespace Client.Main.Controls.UI.Game
 
             // "Remaining Time" label
             string label = "Remaining Time";
-            Vector2 labelSize = _font.MeasureString(label) * scale;
+            Vector2 labelSize = _font.MeasureString(label).ToNumerics() * scale;
             float labelX = rect.X + (rect.Width - labelSize.X) / 2f;
             DrawTextWithShadow(sb, _font, label, labelX, y, scale, Theme.TextWhite);
             y += _font.LineSpacing * scale + 6;
 
             // Time display (use bigger scale for time)
             Color timeColor = _timeState == TIME_STATE_URGENT ? Theme.TextUrgent : Theme.TextNormal;
-            Vector2 timeSize = _font.MeasureString(_timeText) * scaleBig;
+            Vector2 timeSize = _font.MeasureString(_timeText).ToNumerics() * scaleBig;
             float timeX = rect.X + (rect.Width - timeSize.X) / 2f;
             DrawTextWithShadow(sb, _font, _timeText, timeX, y, scaleBig, timeColor);
         }

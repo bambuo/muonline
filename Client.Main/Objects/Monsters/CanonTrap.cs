@@ -1,5 +1,6 @@
 using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System;
 using System.Threading.Tasks;
 

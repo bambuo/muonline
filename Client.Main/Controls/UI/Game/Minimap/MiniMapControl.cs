@@ -8,7 +8,9 @@ using Client.Main.Controllers;
 using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Client.Main.Scenes;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -492,7 +494,7 @@ namespace Client.Main.Controls.UI.Game
                 Vector2 relativeScreenPos = new Vector2(relativeTexPos.X * scaleX, relativeTexPos.Y * scaleY);
 
                 // 5. Rotate relative screen position (if mapRotationRadians != 0)
-                Matrix rotationMatrix = Matrix.CreateRotationZ(-mapRotationRadians);
+                Matrix4x4 rotationMatrix = Matrix4x4.CreateRotationZ(-mapRotationRadians);
                 Vector2 rotatedRelativeScreenPos = Vector2.Transform(relativeScreenPos, rotationMatrix);
 
                 // 6. Final screen position

@@ -4,7 +4,9 @@ using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -149,7 +151,7 @@ namespace Client.Main.Objects.Effects
             var previousSampler = gd.SamplerStates[0];
             var previousDepthState = gd.DepthStencilState;
             var previousRasterizer = gd.RasterizerState;
-            var previousDiffuse = effect.DiffuseColor;
+            var previousDiffuse = effect.DiffuseColor.ToNumerics();
             var previousAlpha = effect.Alpha;
             var previousVertexColor = effect.VertexColorEnabled;
             var previousTexture = effect.Texture;
@@ -163,15 +165,15 @@ namespace Client.Main.Objects.Effects
 
                 float size = BaseSize * Scale;
 
-                effect.World = Matrix.CreateScale(size)
-                              * Matrix.CreateRotationX(-MathHelper.PiOver2)
-                              * Matrix.CreateRotationZ(TotalAngle.Z)
-                              * Matrix.CreateTranslation(Position);
+                effect.World = Matrix4x4.CreateScale(size)
+                              * Matrix4x4.CreateRotationX(-MathHelper.PiOver2)
+                              * Matrix4x4.CreateRotationZ(TotalAngle.Z)
+                              * Matrix4x4.CreateTranslation(Position);
                 effect.View = Camera.Instance.View;
                 effect.Projection = Camera.Instance.Projection;
                 effect.Texture = _texture;
                 effect.VertexColorEnabled = false;
-                effect.DiffuseColor = Color.White.ToVector3();
+                effect.DiffuseColor = Color.White.ToVector3().ToXna();
                 effect.Alpha = TotalAlpha;
 
                 foreach (var pass in effect.CurrentTechnique.Passes)
@@ -187,7 +189,7 @@ namespace Client.Main.Objects.Effects
             {
                 effect.Texture = previousTexture;
                 effect.VertexColorEnabled = previousVertexColor;
-                effect.DiffuseColor = previousDiffuse;
+                effect.DiffuseColor = previousDiffuse.ToXna();
                 effect.Alpha = previousAlpha;
                 gd.BlendState = previousBlendState;
                 gd.SamplerStates[0] = previousSampler;

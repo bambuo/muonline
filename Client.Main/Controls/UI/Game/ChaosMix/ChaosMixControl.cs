@@ -17,7 +17,9 @@ using Client.Main.Helpers;
 using Client.Main.Networking;
 using Client.Main.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -436,7 +438,7 @@ namespace Client.Main.Controls.UI.Game
             if (pixel == null || _font == null) return;
 
             float scale = 0.32f;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             int textX = x + (width - (int)size.X) / 2;
 
             var left = new Rectangle(x + 8, y + 10, textX - x - 12, 1);
@@ -464,7 +466,7 @@ namespace Client.Main.Controls.UI.Game
             {
                 string title = "CHAOS MIX";
                 float scale = 0.52f;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((ControlSize.X - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 3);
 
                 sb.Draw(pixel, new Rectangle((int)pos.X - 18, (int)pos.Y - 4, (int)size.X + 36, (int)size.Y + 8), Theme.AccentGlow * 0.28f);
@@ -567,7 +569,7 @@ namespace Client.Main.Controls.UI.Game
             if (!string.IsNullOrWhiteSpace(warn))
             {
                 float warnScale = 0.30f;
-                Vector2 warnSize = _font.MeasureString(warn) * warnScale;
+                Vector2 warnSize = _font.MeasureString(warn).ToNumerics() * warnScale;
                 Vector2 warnPos = new(
                     DisplayRectangle.X + _infoRect.X + (_infoRect.Width - warnSize.X) / 2,
                     DisplayRectangle.Y + _infoRect.Bottom - warnSize.Y - 10);
@@ -591,7 +593,7 @@ namespace Client.Main.Controls.UI.Game
 
             string text = _mixInProgress ? "MIXING..." : "MIX";
             float scale = 0.45f;
-            Vector2 size = _font.MeasureString(text) * scale;
+            Vector2 size = _font.MeasureString(text).ToNumerics() * scale;
             Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
             sb.Draw(pixel, new Rectangle((int)pos.X - 18, (int)pos.Y - 4, (int)size.X + 36, (int)size.Y + 8), Theme.AccentGlow * (_mixHovered ? 0.35f : 0.22f));

@@ -3,7 +3,9 @@ using Client.Main.Controls;
 using Client.Main.Graphics;
 using Client.Main.Objects.Player;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -292,7 +294,7 @@ namespace Client.Main.Objects
 
             // Pre-calculate shadow and highlight states at object level
             bool doShadow = false;
-            Matrix shadowMatrix = Matrix.Identity;
+            Matrix4x4 shadowMatrix = Matrix4x4.Identity;
             bool useShadowMap = Constants.ENABLE_DYNAMIC_LIGHTING_SHADER &&
                                 GraphicsManager.Instance.ShadowMapRenderer?.IsReady == true;
             // Skip blob shadows at night when day-night cycle is active
@@ -310,15 +312,15 @@ namespace Client.Main.Objects
 
             bool highlightAllowed = !isAfterDraw && !LowQuality && IsMouseHover &&
                                    !(this is MonsterObject m && m.IsDead);
-            Matrix highlightMatrix = Matrix.Identity;
+            Matrix4x4 highlightMatrix = Matrix4x4.Identity;
             Vector3 highlightColor = Vector3.One;
 
             if (highlightAllowed)
             {
                 const float scaleHighlight = 0.015f;
                 const float scaleFactor = 1f + scaleHighlight;
-                highlightMatrix = Matrix.CreateScale(scaleFactor) *
-                    Matrix.CreateTranslation(-scaleHighlight, -scaleHighlight, -scaleHighlight) *
+                highlightMatrix = Matrix4x4.CreateScale(scaleFactor) *
+                    Matrix4x4.CreateTranslation(-scaleHighlight, -scaleHighlight, -scaleHighlight) *
                     worldPos;
                 highlightColor = this is MonsterObject ? _redHighlight : _greenHighlight;
             }
@@ -479,13 +481,13 @@ namespace Client.Main.Objects
             }
         }
 
-        private void DrawMeshesShadow(List<int> meshIndices, Matrix shadowMatrix, Matrix view, Matrix projection, float shadowOpacity)
+        private void DrawMeshesShadow(List<int> meshIndices, Matrix4x4 shadowMatrix, Matrix4x4 view, Matrix4x4 projection, float shadowOpacity)
         {
             for (int n = 0; n < meshIndices.Count; n++)
                 DrawShadowMesh(meshIndices[n], view, projection, shadowMatrix, shadowOpacity);
         }
 
-        private void DrawMeshesHighlight(List<int> meshIndices, Matrix highlightMatrix, Vector3 highlightColor)
+        private void DrawMeshesHighlight(List<int> meshIndices, Matrix4x4 highlightMatrix, Vector3 highlightColor)
         {
             for (int n = 0; n < meshIndices.Count; n++)
             {
@@ -693,7 +695,7 @@ namespace Client.Main.Objects
                     bool sunEnabled = Constants.SUN_ENABLED && worldAllowsSun && UseSunLight && !HasWalkerAncestor();
 
                     // Set world view projection matrix
-                    Matrix worldViewProjection = WorldPosition * Camera.Instance.View * Camera.Instance.Projection;
+                    Matrix4x4 worldViewProjection = WorldPosition * Camera.Instance.View * Camera.Instance.Projection;
                     effect.Parameters["WorldViewProjection"]?.SetValue(worldViewProjection);
                     effect.Parameters["World"]?.SetValue(WorldPosition);
                     effect.Parameters["View"]?.SetValue(Camera.Instance.View);
@@ -931,7 +933,7 @@ namespace Client.Main.Objects
             }
         }
 
-        public virtual void DrawMeshHighlight(int mesh, Matrix highlightMatrix, Vector3 highlightColor)
+        public virtual void DrawMeshHighlight(int mesh, Matrix4x4 highlightMatrix, Vector3 highlightColor)
         {
             if (IsHiddenMesh(mesh) || _boneVertexBuffers == null || _boneIndexBuffers == null || _boneTextures == null)
                 return;
@@ -964,7 +966,7 @@ namespace Client.Main.Objects
 
             alphaTestEffect.World = highlightMatrix;
             alphaTestEffect.Texture = _boneTextures[mesh];
-            alphaTestEffect.DiffuseColor = highlightColor;
+            alphaTestEffect.DiffuseColor = highlightColor.ToXna();
             alphaTestEffect.Alpha = 1f;
 
             // Configure depth and blend states for drawing the highlight
@@ -987,7 +989,7 @@ namespace Client.Main.Objects
             GraphicsDevice.BlendState = previousBlendState;
 
             alphaTestEffect.World = WorldPosition;
-            alphaTestEffect.DiffuseColor = Vector3.One;
+            alphaTestEffect.DiffuseColor = Vector3.One.ToXna();
         }
 
         public override void DrawAfter(GameTime gameTime)

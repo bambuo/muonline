@@ -9,7 +9,9 @@ using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Client.Main.Scenes;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Diagnostics;
@@ -25,7 +27,7 @@ namespace Client.Main.Objects
         private float _scale = 1f;
         private BoundingBox _boundingBoxLocal = new(new Vector3(-40, -40, 0), new Vector3(40, 40, 80));
         private WorldObject _parent;
-        private Matrix _worldPosition;
+        private Matrix4x4 _worldPosition;
         private WorldControl _world;
         private bool _interactive;
         private bool _isTransformDirty = true;
@@ -105,7 +107,7 @@ namespace Client.Main.Objects
 
         public float Scale { get => _scale; set { if (_scale != value) { if (_scale != value) { _scale = value; OnScaleChanged(); } } } }
         public float TotalScale { get => (Parent?.Scale ?? 1f) * Scale; }
-        public Matrix WorldPosition { get => _worldPosition; set { if (_worldPosition != value) { _worldPosition = value; OnWorldPositionChanged(); } } }
+        public Matrix4x4 WorldPosition { get => _worldPosition; set { if (_worldPosition != value) { _worldPosition = value; OnWorldPositionChanged(); } } }
         public bool Interactive { get => _interactive; set { _interactive = value; } }
         public Vector3 Light { get; set; } = new Vector3(0f, 0f, 0f);
         public bool LightEnabled { get; set; } = true;
@@ -328,11 +330,7 @@ namespace Client.Main.Objects
                 (BoundingBoxWorld.Min.Y + BoundingBoxWorld.Max.Y) * 0.5f,
                 BoundingBoxWorld.Max.Z + 20f);
 
-            Vector3 screen = GraphicsDevice.Viewport.Project(
-                anchor,
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+            Vector3 screen = GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             if (screen.Z < 0f || screen.Z > 1f)
                 return;
@@ -340,7 +338,7 @@ namespace Client.Main.Objects
             // Apply render scale to font scale to maintain consistent size
             const float baseScale = 0.4f; // 2x smaller than default
             float scale = baseScale * Constants.RENDER_SCALE;
-            Vector2 size = _font.MeasureString(name) * scale;
+            Vector2 size = _font.MeasureString(name).ToNumerics() * scale;
             var sb = GraphicsManager.Instance.Sprite;
 
             Vector2 textPos = new Vector2(screen.X - size.X * 0.5f, screen.Y - size.Y);
@@ -472,14 +470,14 @@ namespace Client.Main.Objects
                 return;
             }
 
-            Matrix localMatrix = Matrix.CreateScale(Scale)
-                * Matrix.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle))
-                * Matrix.CreateTranslation(Position);
+            Matrix4x4 localMatrix = Matrix4x4.CreateScale(Scale)
+                * Matrix4x4.CreateFromQuaternion(MathUtils.AngleQuaternion(Angle))
+                * Matrix4x4.CreateTranslation(Position);
 
             _isTransformDirty = false;
             if (Parent != null)
             {
-                Matrix worldMatrix = localMatrix * Parent.WorldPosition;
+                Matrix4x4 worldMatrix = localMatrix * Parent.WorldPosition;
                 if (_worldPosition != worldMatrix)
                 {
                     WorldPosition = worldMatrix;
@@ -514,7 +512,7 @@ namespace Client.Main.Objects
 
             GraphicsManager.Instance.BoundingBoxEffect3D.View = Camera.Instance.View;
             GraphicsManager.Instance.BoundingBoxEffect3D.Projection = Camera.Instance.Projection;
-            GraphicsManager.Instance.BoundingBoxEffect3D.World = Matrix.Identity;
+            GraphicsManager.Instance.BoundingBoxEffect3D.World = Matrix4x4.Identity;
 
             foreach (var pass in GraphicsManager.Instance.BoundingBoxEffect3D.CurrentTechnique.Passes)
             {
@@ -546,16 +544,12 @@ namespace Client.Main.Objects
             string objectInfo = _bboxInfoBuilder.ToString();
 
             float scaleFactor = DebugFontSize / Constants.BASE_FONT_SIZE * Constants.RENDER_SCALE;
-            Vector2 textSize = _font.MeasureString(objectInfo) * scaleFactor;
+            Vector2 textSize = _font.MeasureString(objectInfo).ToNumerics() * scaleFactor;
 
-            Vector3 projectedPos = GraphicsDevice.Viewport.Project(
-                new Vector3(
+            Vector3 projectedPos = GraphicsDevice.Viewport.Project(new Vector3(
                     (BoundingBoxWorld.Min.X + BoundingBoxWorld.Max.X) / 2,
                     BoundingBoxWorld.Max.Y + 0.5f,
-                    (BoundingBoxWorld.Min.Z + BoundingBoxWorld.Max.Z) / 2),
-                Camera.Instance.Projection,
-                Camera.Instance.View,
-                Matrix.Identity);
+                    (BoundingBoxWorld.Min.Z + BoundingBoxWorld.Max.Z) / 2).ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             // Projected coordinates are already in the correct space
 
@@ -578,7 +572,7 @@ namespace Client.Main.Objects
                 DepthStencilState.None,
                 RasterizerState.CullNone,
                 effect: null,
-                transform: Matrix.Identity))
+                transform: Matrix4x4.Identity))
             {
                 // Background
                 var bgColor = new Color(0, 0, 0, 180);
@@ -643,7 +637,7 @@ namespace Client.Main.Objects
 
         protected virtual void UpdateWorldBoundingBox()
         {
-            Matrix worldPos = WorldPosition;
+            Matrix4x4 worldPos = WorldPosition;
             var min = BoundingBoxLocal.Min;
             var max = BoundingBoxLocal.Max;
 

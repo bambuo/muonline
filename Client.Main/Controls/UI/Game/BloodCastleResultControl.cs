@@ -5,7 +5,9 @@ using Client.Main.Controls.UI;
 using Client.Main.Controls.UI.Common;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -193,7 +195,7 @@ namespace Client.Main.Controls.UI.Game
 
             // Title
             string title = "BLOOD CASTLE RESULT";
-            Vector2 titleSize = _font.MeasureString(title) * FONT_SCALE_TITLE;
+            Vector2 titleSize = _font.MeasureString(title).ToNumerics() * FONT_SCALE_TITLE;
             float titleX = rect.X + (rect.Width - titleSize.X) / 2f;
             DrawTextWithShadow(sb, _font, title, titleX, y, FONT_SCALE_TITLE, Theme.TextWhite);
             y += titleSize.Y + 20;
@@ -203,19 +205,19 @@ namespace Client.Main.Controls.UI.Game
             string line1 = _success ? "Mission Complete!" : "Mission Failed!";
             string line2 = _success ? "You have successfully protected the Saint." : "The Saint has been slain.";
 
-            Vector2 line1Size = _font.MeasureString(line1) * FONT_SCALE_BODY;
+            Vector2 line1Size = _font.MeasureString(line1).ToNumerics() * FONT_SCALE_BODY;
             float line1X = rect.X + (rect.Width - line1Size.X) / 2f;
             DrawTextWithShadow(sb, _font, line1, line1X, y, FONT_SCALE_BODY, resultColor);
             y += line1Size.Y + 4;
 
-            Vector2 line2Size = _font.MeasureString(line2) * FONT_SCALE_BODY;
+            Vector2 line2Size = _font.MeasureString(line2).ToNumerics() * FONT_SCALE_BODY;
             float line2X = rect.X + (rect.Width - line2Size.X) / 2f;
             DrawTextWithShadow(sb, _font, line2, line2X, y, FONT_SCALE_BODY, resultColor);
             y += line2Size.Y + 20;
 
             // Experience
             string expText = $"Experience Gained: {_experience:N0}";
-            Vector2 expSize = _font.MeasureString(expText) * FONT_SCALE_BODY;
+            Vector2 expSize = _font.MeasureString(expText).ToNumerics() * FONT_SCALE_BODY;
             float expX = rect.X + (rect.Width - expSize.X) / 2f;
             DrawTextWithShadow(sb, _font, expText, expX, y, FONT_SCALE_BODY, Theme.ExpColor);
             y += expSize.Y + 10;
@@ -224,7 +226,7 @@ namespace Client.Main.Controls.UI.Game
             if (_success)
             {
                 string zenText = $"Zen Gained: {_zen:N0}";
-                Vector2 zenSize = _font.MeasureString(zenText) * FONT_SCALE_BODY;
+                Vector2 zenSize = _font.MeasureString(zenText).ToNumerics() * FONT_SCALE_BODY;
                 float zenX = rect.X + (rect.Width - zenSize.X) / 2f;
                 DrawTextWithShadow(sb, _font, zenText, zenX, y, FONT_SCALE_BODY, Theme.ZenColor);
                 y += zenSize.Y + 10;
@@ -232,7 +234,7 @@ namespace Client.Main.Controls.UI.Game
 
             // Score
             string scoreText = $"Score: {_score:N0}";
-            Vector2 scoreSize = _font.MeasureString(scoreText) * FONT_SCALE_BODY;
+            Vector2 scoreSize = _font.MeasureString(scoreText).ToNumerics() * FONT_SCALE_BODY;
             float scoreX = rect.X + (rect.Width - scoreSize.X) / 2f;
             DrawTextWithShadow(sb, _font, scoreText, scoreX, y, FONT_SCALE_BODY, Theme.ScoreColor);
 
@@ -255,7 +257,7 @@ namespace Client.Main.Controls.UI.Game
 
             string label = "X";
             float scale = 0.40f;
-            Vector2 size = _font.MeasureString(label) * scale;
+            Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
             Vector2 pos = new(
                 rect.X + (rect.Width - size.X) / 2f,
                 rect.Y + (rect.Height - size.Y) / 2f);

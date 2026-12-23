@@ -12,8 +12,9 @@ using Client.Main.Objects;
 using Client.Main.Objects.Effects;
 using Client.Main.Scenes;
 using Client.Main;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>

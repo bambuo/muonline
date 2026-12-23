@@ -6,7 +6,8 @@ using Client.Main.Objects.Effects;
 using Client.Main.Objects.Player;
 using Client.Main.Objects.Worlds.Lorencia;
 using Client.Main.Worlds;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 

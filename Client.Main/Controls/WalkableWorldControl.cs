@@ -1,10 +1,12 @@
-﻿using Client.Main.Controllers;
+using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Models;
 using Client.Main.Objects;
 using Client.Main.Objects.Monsters;
 using Client.Main.Objects.Player;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using System;
@@ -205,14 +207,8 @@ namespace Client.Main.Controls
             var proj = cam.Projection;
             var view = cam.View;
 
-            var near = viewport.Unproject(new Vector3(currentMousePos, 0f),
-                                          proj,
-                                          view,
-                                          Matrix.Identity);
-            var far = viewport.Unproject(new Vector3(currentMousePos, 1f),
-                                          proj,
-                                          view,
-                                          Matrix.Identity);
+            var near = viewport.Unproject(new Vector3(currentMousePos, 0f).ToXna(), proj.ToXna(), view.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
+            var far = viewport.Unproject(new Vector3(currentMousePos, 1f).ToXna(), proj.ToXna(), view.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
             var ray = new Ray(near, Vector3.Normalize(far - near));
 

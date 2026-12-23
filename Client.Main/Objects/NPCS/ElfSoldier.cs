@@ -5,7 +5,8 @@ using Client.Main.Objects.Player;
 using Client.Main.Objects.Wings;
 using System.Threading.Tasks;
 using Client.Main.Objects.Effects;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Extensions.Logging;
 using System;
 

@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Client.Main.Controls.UI;
 using Client.Main.Controls.UI.Common;
 using Client.Main.Controls.UI.Login;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Extensions.Logging;
 using Client.Main.Controllers;
 using Client.Main.Models;
@@ -76,20 +78,19 @@ namespace Client.Main.Scenes
         {
             _dialog.ClearError();
 
-            var host = _dialog.Host?.Trim() ?? string.Empty;
-            var portText = _dialog.PortText?.Trim();
-
-            if (string.IsNullOrWhiteSpace(host))
+            // Validation logic lives in the engine-agnostic ConnectServerEndpoint (Client.Core/Scenes).
+            if (!ConnectServerEndpoint.TryValidate(_dialog.Host, _dialog.PortText, out var host, out var port, out var error))
             {
-                _dialog.SetError("Please enter a valid host.");
-                _dialog.FocusHost();
-                return;
-            }
-
-            if (!int.TryParse(portText, out var port) || port <= 0 || port > 65535)
-            {
-                _dialog.SetError("Please enter a port between 1 and 65535.");
-                _dialog.FocusPort();
+                if (error == "Please enter a valid host.")
+                {
+                    _dialog.SetError(error);
+                    _dialog.FocusHost();
+                }
+                else
+                {
+                    _dialog.SetError(error);
+                    _dialog.FocusPort();
+                }
                 return;
             }
 

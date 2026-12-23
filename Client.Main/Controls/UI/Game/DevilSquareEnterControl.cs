@@ -9,7 +9,9 @@ using Client.Main.Controls.UI.Common;
 using Client.Main.Controls.UI.Game.Inventory;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -346,7 +348,7 @@ namespace Client.Main.Controls.UI.Game
         {
             string title = "DEVIL SQUARE";
             float scale = FONT_SCALE_TITLE;
-            Vector2 size = _font.MeasureString(title) * scale;
+            Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
             Vector2 pos = new((ControlSize.X - size.X) / 2f, (_headerRect.Height - size.Y) / 2f + 4);
             pos = Translate(pos);
 
@@ -367,7 +369,7 @@ namespace Client.Main.Controls.UI.Game
 
             string label = "X";
             float scale = FONT_SCALE_BODY;
-            Vector2 size = _font.MeasureString(label) * scale;
+            Vector2 size = _font.MeasureString(label).ToNumerics() * scale;
             Vector2 pos = new(
                 rect.X + (rect.Width - size.X) / 2f,
                 rect.Y + (rect.Height - size.Y) / 2f);
@@ -419,8 +421,8 @@ namespace Client.Main.Controls.UI.Game
                 }
 
                 float scale = FONT_SCALE_BODY;
-                Vector2 leftSize = _font.MeasureString(leftText) * scale;
-                Vector2 rightSize = _font.MeasureString(rightText) * scale;
+                Vector2 leftSize = _font.MeasureString(leftText).ToNumerics() * scale;
+                Vector2 rightSize = _font.MeasureString(rightText).ToNumerics() * scale;
 
                 float leftX = rowRect.X + 12;
                 float leftY = rowRect.Y + (rowRect.Height - leftSize.Y) / 2f;
@@ -435,7 +437,7 @@ namespace Client.Main.Controls.UI.Game
                 {
                     string actionText = _hasMatchingInvitation ? "ENTER" : "INVITATION";
                     Color actionColor = _hasMatchingInvitation ? Theme.Success : Theme.Warning;
-                    Vector2 actionSize = _font.MeasureString(actionText) * FONT_SCALE_SMALL;
+                    Vector2 actionSize = _font.MeasureString(actionText).ToNumerics() * FONT_SCALE_SMALL;
                     float actionX = rowRect.Right - actionSize.X - 12;
                     float actionY = rowRect.Bottom - actionSize.Y - 4;
                     DrawTextWithShadow(sb, actionText, actionX, actionY, FONT_SCALE_SMALL, actionColor);

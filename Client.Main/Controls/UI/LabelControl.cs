@@ -1,6 +1,8 @@
 ﻿using Client.Main.Controllers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -9,10 +11,10 @@ namespace Client.Main.Controls.UI
     public static class MatrixExtensions
     {
         // Methods
-        public static Matrix CreateSkew(float skewX, float skewY)
+        public static Matrix4x4 CreateSkew(float skewX, float skewY)
         {
             // Creates a 2D skew matrix.
-            return new Matrix(
+            return new Matrix4x4(
                 1, skewY, 0, 0,
                 skewX, 1, 0, 0,
                 0, 0, 1, 0,
@@ -113,7 +115,7 @@ namespace Client.Main.Controls.UI
 
             Vector2 textPosition = DisplayRectangle.Location.ToVector2();
 
-            var baseTextSize = font.MeasureString(_renderedText) * _scaleFactor;
+            var baseTextSize = font.MeasureString(_renderedText).ToNumerics() * _scaleFactor;
             var totalTextWidth = (int)Math.Ceiling(baseTextSize.X);
             var totalTextHeight = (int)Math.Ceiling(baseTextSize.Y);
 
@@ -149,13 +151,13 @@ namespace Client.Main.Controls.UI
                 sb.Draw(GraphicsManager.Instance.Pixel, backgroundRect, BackgroundColor * Alpha);
             }
 
-            Matrix italicTransform = Matrix.Identity;
+            Matrix4x4 italicTransform = Matrix4x4.Identity;
             if (IsItalic)
             {
                 const float skew = 0.2f;
-                italicTransform = Matrix.CreateTranslation(-textPosition.X, -textPosition.Y, 0f) *
+                italicTransform = Matrix4x4.CreateTranslation(-textPosition.X, -textPosition.Y, 0f) *
                                   MatrixExtensions.CreateSkew(-skew, 0f) *
-                                  Matrix.CreateTranslation(textPosition.X, textPosition.Y, 0f);
+                                  Matrix4x4.CreateTranslation(textPosition.X, textPosition.Y, 0f);
             }
 
             sb.End();
@@ -214,7 +216,7 @@ namespace Client.Main.Controls.UI
             _renderedText = SafeFormat(Text, TextArgs);
             _scaleFactor = FontSize / Constants.BASE_FONT_SIZE;
 
-            var baseTextSize = GraphicsManager.Instance.Font.MeasureString(_renderedText) * _scaleFactor;
+            var baseTextSize = GraphicsManager.Instance.Font.MeasureString(_renderedText).ToNumerics() * _scaleFactor;
             var totalWidth = baseTextSize.X;
             var totalHeight = baseTextSize.Y;
 

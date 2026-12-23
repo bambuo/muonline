@@ -3,7 +3,9 @@ using Client.Main.Controllers;
 using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Scenes;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -219,9 +221,9 @@ namespace Client.Main.Objects.Worlds.Icarus
             {
                 VertexColorEnabled = true,
                 TextureEnabled = true,
-                World = Matrix.Identity,
-                View = Matrix.Identity,
-                Projection = Matrix.Identity
+                World = Matrix4x4.Identity,
+                View = Matrix4x4.Identity,
+                Projection = Matrix4x4.Identity
             };
 
             // Create multiple emission points across the map for uniform coverage
@@ -466,7 +468,7 @@ namespace Client.Main.Objects.Worlds.Icarus
             graphicsDevice.DepthStencilState = DepthStencilState.DepthRead; // Same as CloudObject
 
             // Update effect matrices
-            _effect.World = Matrix.Identity;
+            _effect.World = Matrix4x4.Identity;
             _effect.View = camera.View;
             _effect.Projection = camera.Projection;
             _effect.Texture = _cloudTexture;

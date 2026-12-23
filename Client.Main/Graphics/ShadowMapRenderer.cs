@@ -5,7 +5,8 @@ using Client.Main.Controls;
 using Client.Main.Models;
 using Client.Main.Objects;
 using Client.Main.Objects.Player;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Graphics
@@ -20,15 +21,15 @@ namespace Client.Main.Graphics
         private RenderTarget2D _shadowMap;
         private int _frameCounter = 0;
         private readonly List<(ModelObject model, float distSq)> _casterCandidates = new(64);
-        private readonly BoundingFrustum _lightFrustum = new BoundingFrustum(Matrix.Identity);
+        private readonly BoundingFrustum _lightFrustum = new BoundingFrustum(Matrix4x4.Identity);
         private Vector3 _lastCameraPosition = new(float.NaN, float.NaN, float.NaN);
         private Vector3 _lastCameraTarget = new(float.NaN, float.NaN, float.NaN);
         private float _lastShadowDistance = float.NaN;
         private bool _forceRender = true;
 
-        public Matrix LightView { get; private set; } = Matrix.Identity;
-        public Matrix LightProjection { get; private set; } = Matrix.Identity;
-        public Matrix LightViewProjection { get; private set; } = Matrix.Identity;
+        public Matrix4x4 LightView { get; private set; } = Matrix4x4.Identity;
+        public Matrix4x4 LightProjection { get; private set; } = Matrix4x4.Identity;
+        public Matrix4x4 LightViewProjection { get; private set; } = Matrix4x4.Identity;
         // Direction from light toward the world (used both for shading and the shadow-map camera forward)
         public Vector3 LightDirection { get; private set; } = Vector3.Normalize(Constants.SUN_DIRECTION);
 
@@ -116,7 +117,7 @@ namespace Client.Main.Graphics
             _lastCameraPosition = camera.Position;
             _lastCameraTarget = camera.Target;
             _forceRender = false;
-            _lightFrustum.Matrix = LightViewProjection;
+            _lightFrustum.Matrix4x4 = LightViewProjection;
             var lightFrustum = _lightFrustum;
 
             var shadowEffect = GraphicsManager.Instance.DynamicLightingEffect;
@@ -259,7 +260,7 @@ namespace Client.Main.Graphics
 
             // Build initial light view matrix to get the light space axes
             Vector3 lightPos = focus - LightDirection * shadowDistance;
-            Matrix tempLightView = Matrix.CreateLookAt(lightPos, focus, up);
+            Matrix4x4 tempLightView = Matrix4x4.CreateLookAt(lightPos, focus, up);
 
             // Stabilize shadow map: snap focus point to shadow map texel grid
             // This prevents "swimming" artifacts when the camera moves
@@ -274,14 +275,14 @@ namespace Client.Main.Graphics
             focusLightSpace.Y = MathF.Floor(focusLightSpace.Y / texelSize) * texelSize;
 
             // Transform back to world space
-            Matrix invTempLightView = Matrix.Invert(tempLightView);
+            Matrix4x4.Invert(tempLightView, out Matrix4x4 invTempLightView);
             Vector3 snappedFocus = Vector3.Transform(focusLightSpace, invTempLightView);
 
             // Rebuild light matrices with snapped focus
             lightPos = snappedFocus - LightDirection * shadowDistance;
 
-            LightView = Matrix.CreateLookAt(lightPos, snappedFocus, up);
-            LightProjection = Matrix.CreateOrthographic(orthoSize, orthoSize, nearPlane, farPlane);
+            LightView = Matrix4x4.CreateLookAt(lightPos, snappedFocus, up);
+            LightProjection = Matrix4x4.CreateOrthographic(orthoSize, orthoSize, nearPlane, farPlane);
             LightViewProjection = LightView * LightProjection;
 
             _lastShadowDistance = shadowDistance;

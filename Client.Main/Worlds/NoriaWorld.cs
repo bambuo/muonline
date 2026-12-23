@@ -4,7 +4,9 @@ using Client.Main.Core.Utilities;
 using Client.Main.Objects.Monsters;
 using Client.Main.Objects.NPCS;
 using Client.Main.Objects.Worlds.Noria;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System.Threading.Tasks;
 
 namespace Client.Main.Worlds

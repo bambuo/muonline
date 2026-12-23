@@ -7,7 +7,9 @@ using Client.Main.Controls;
 using Client.Main.Graphics;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -812,7 +814,7 @@ namespace Client.Main.Objects.Effects
                 return;
 
             var viewport = GraphicsDevice.Viewport;
-            Vector3 projected = viewport.Project(worldPos, Camera.Instance.Projection, Camera.Instance.View, Matrix.Identity);
+            Vector3 projected = viewport.Project(worldPos.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
             if (projected.Z < 0f || projected.Z > 1f)
                 return;
 

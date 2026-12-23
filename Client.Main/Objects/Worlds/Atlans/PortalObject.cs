@@ -1,7 +1,9 @@
 using Client.Main.Content;
 using Client.Main.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 

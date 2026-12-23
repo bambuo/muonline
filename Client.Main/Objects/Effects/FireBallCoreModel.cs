@@ -1,7 +1,8 @@
 #nullable enable
 using System.Threading.Tasks;
 using Client.Main.Content;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects

@@ -1,6 +1,7 @@
 using Client.Main.Controllers;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -278,7 +279,7 @@ namespace Client.Main.Controls.Terrain
 
             // Don't block rendering thread with .GetResult() - only draw when _texReady
 
-            _grassEffect.World = Matrix.Identity;
+            _grassEffect.World = Matrix4x4.Identity;
             _grassEffect.View = Camera.Instance.View;
             _grassEffect.Projection = Camera.Instance.Projection;
             _grassEffect.Texture = _grassSpriteTexture;

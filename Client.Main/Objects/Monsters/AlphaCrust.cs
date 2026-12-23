@@ -6,8 +6,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Client.Main.Objects.Player;
 using Client.Main.Core.Utilities;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Objects.Monsters
 {
     [NpcInfo(74, "Alpha Crust")]
@@ -24,7 +24,7 @@ namespace Client.Main.Objects.Monsters
             // Enable simple color mode for cool blue-cyan tint (corresponding to BITMAP_ROBE + 5)
             EnableCustomShader = true;
             SimpleColorMode = true;
-            GlowColor = new Microsoft.Xna.Framework.Vector3(1.0f, 1.4f, 1.6f); // Cool blue-cyan tint (brighter)
+            GlowColor = new Vector3(1.0f, 1.4f, 1.6f); // Cool blue-cyan tint (brighter)
             GlowIntensity = 8.0f; // Test with brighter GlowColor
             _rightHandWeapon = new WeaponObject
             {

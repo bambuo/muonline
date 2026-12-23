@@ -2,7 +2,9 @@
 using Client.Main.Controllers;
 using Client.Main.Helpers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using System;
@@ -146,7 +148,7 @@ namespace Client.Main.Controls.UI
 
             float scaleFactor = FontSize / Constants.BASE_FONT_SIZE;
             var textToDisplay = MaskValue ? new string('*', _inputText.Length) : _inputText.ToString();
-            var textWidth = GraphicsManager.Instance.Font.MeasureString(textToDisplay).X * scaleFactor;
+            var textWidth = GraphicsManager.Instance.Font.MeasureString(textToDisplay).ToNumerics().X * scaleFactor;
             float maxVisibleWidth = DisplayRectangle.Width - TextMargin * 2;
 
             _scrollOffset = textWidth > maxVisibleWidth ? textWidth - maxVisibleWidth : 0;
@@ -400,13 +402,13 @@ namespace Client.Main.Controls.UI
             float scale = FontSize / Constants.BASE_FONT_SIZE;
             string text = MaskValue ? new string('*', _inputText.Length) : _inputText.ToString();
             Vector2 textPos = new Vector2(DisplayRectangle.X + TextMargin - _scrollOffset,
-                                          DisplayRectangle.Y + (DisplayRectangle.Height - font.MeasureString("A").Y * scale) / 2f);
+                                          DisplayRectangle.Y + (DisplayRectangle.Height - font.MeasureString("A").ToNumerics().Y * scale) / 2f);
 
             spriteBatch.DrawString(font, text, textPos, TextColor, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 
             if (IsFocused && _showCursor)
             {
-                float w = font.MeasureString(text).X * scale;
+                float w = font.MeasureString(text).ToNumerics().X * scale;
                 var cursorPos = textPos + new Vector2(w, 0);
                 if (cursorPos.X >= area.Left && cursorPos.X <= area.Right)
                 {

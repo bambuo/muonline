@@ -5,7 +5,8 @@ using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Client.Main.Core.Utilities;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using System.Threading.Tasks;
 
 namespace Client.Main.Objects.Monsters

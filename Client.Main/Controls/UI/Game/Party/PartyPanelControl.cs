@@ -3,8 +3,9 @@ using System.Threading.Tasks;
 using Client.Main.Core.Client;
 using Client.Main.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Controls.UI.Game.Party
 {
     public class PartyPanelControl : UIControl

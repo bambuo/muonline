@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Helpers
@@ -32,7 +33,7 @@ namespace Client.Main.Helpers
             DepthStencilState depth = null,
             RasterizerState raster = null,
             Effect effect = null,
-            Matrix? transform = null)
+            Matrix4x4? transform = null)
         {
             _batch = batch ?? throw new ArgumentNullException(nameof(batch));
 
@@ -89,7 +90,7 @@ namespace Client.Main.Helpers
             public readonly DepthStencilState Depth;
             public readonly RasterizerState Raster;
             public readonly Effect Effect;
-            public readonly Matrix? Transform;
+            public readonly Matrix4x4? Transform;
 
             public SavedState(
                 SpriteSortMode sort,
@@ -98,7 +99,7 @@ namespace Client.Main.Helpers
                 DepthStencilState depth,
                 RasterizerState raster,
                 Effect effect,
-                Matrix? transform)
+                Matrix4x4? transform)
             {
                 Sort = sort;
                 Blend = blend;

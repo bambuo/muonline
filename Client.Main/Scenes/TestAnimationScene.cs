@@ -7,7 +7,9 @@ using Client.Main.Models;
 using Client.Main.Objects.Vehicle;
 using Client.Main.Worlds;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using MUnique.OpenMU.Network.Packets;
 
 

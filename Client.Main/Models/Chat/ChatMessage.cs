@@ -1,4 +1,5 @@
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 
@@ -38,7 +39,7 @@ namespace Client.Main.Models
         {
             if (font != null && !string.IsNullOrEmpty(DisplayText))
             {
-                return font.MeasureString(DisplayText) * scale;
+                return font.MeasureString(DisplayText).ToNumerics() * scale;
             }
             return Vector2.Zero;
         }

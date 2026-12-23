@@ -3,7 +3,9 @@ using Client.Main;
 using Client.Main.Content;
 using Client.Main.Objects.Effects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Client.Data.BMD;
 using System;
 using System.Threading.Tasks;
@@ -163,7 +165,7 @@ namespace Client.Main.Objects.Player
             if (model?.Meshes == null || model.Meshes.Length == 0)
                 return;
 
-            Matrix[] restBones = BuildRestPose(model);
+            Matrix4x4[] restBones = BuildRestPose(model);
             if (restBones == null)
                 return;
 
@@ -213,7 +215,7 @@ namespace Client.Main.Objects.Player
             }
         }
 
-        private static bool SelectTipVertex(BMD model, Matrix[] restBones, Vector3 centroid, Vector3 axisVec, Vector3 refPoint, bool preferSkinned, out Vector3 tipLocal, out int tipBone)
+        private static bool SelectTipVertex(BMD model, Matrix4x4[] restBones, Vector3 centroid, Vector3 axisVec, Vector3 refPoint, bool preferSkinned, out Vector3 tipLocal, out int tipBone)
         {
             bool hasMin = false, hasMax = false;
             Vector3 minLocal = Vector3.Zero, maxLocal = Vector3.Zero;
@@ -302,18 +304,18 @@ namespace Client.Main.Objects.Player
             return true;
         }
 
-        private static Matrix[] BuildRestPose(BMD model)
+        private static Matrix4x4[] BuildRestPose(BMD model)
         {
             if (model?.Bones == null || model.Bones.Length == 0)
                 return null;
 
             var bones = model.Bones;
-            var result = new Matrix[bones.Length];
+            var result = new Matrix4x4[bones.Length];
 
             for (int i = 0; i < bones.Length; i++)
             {
                 var bone = bones[i];
-                Matrix local = Matrix.Identity;
+                Matrix4x4 local = Matrix4x4.Identity;
 
                 if (bone != BMDTextureBone.Dummy &&
                     bone.Matrixes != null &&
@@ -322,7 +324,7 @@ namespace Client.Main.Objects.Player
                     bone.Matrixes[0].Position?.Length > 0)
                 {
                     var bm = bone.Matrixes[0];
-                    local = Matrix.CreateFromQuaternion(ToXna(bm.Quaternion[0]));
+                    local = Matrix4x4.CreateFromQuaternion(ToXna(bm.Quaternion[0]));
                     local.Translation = ToXna(bm.Position[0]);
                 }
 
@@ -335,7 +337,7 @@ namespace Client.Main.Objects.Player
             return result;
         }
 
-        private static Vector3 TransformVertex(Matrix[] bones, Client.Data.BMD.BMDTextureVertex vert)
+        private static Vector3 TransformVertex(Matrix4x4[] bones, Client.Data.BMD.BMDTextureVertex vert)
         {
             Vector3 local = ToXna(vert.Position);
             if (vert.Node >= 0 && bones != null && vert.Node < bones.Length)

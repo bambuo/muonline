@@ -2,8 +2,8 @@
 using Client.Main.Controls;
 using Client.Main.Core.Utilities;
 using Client.Main.Objects.Player;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Objects.Effects.Skills
 {
     /// <summary>

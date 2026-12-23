@@ -1,7 +1,8 @@
 ﻿using Client.Main.Models;
 using Client.Main.Worlds;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Controls.UI.Game.Map
 {
     public class MapListControl : UIControl

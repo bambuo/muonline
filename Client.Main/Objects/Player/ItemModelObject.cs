@@ -2,7 +2,9 @@
 using Client.Main.Content;
 using Client.Main.Controls.UI.Game.Inventory;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using System;
 using System.Threading.Tasks;
 

@@ -1,8 +1,9 @@
 ﻿using Client.Data.CWS;
 using Client.Main.Controls;
 using Client.Main.Graphics;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Controllers
 {
     public class CameraTourController
@@ -44,7 +45,7 @@ namespace Client.Main.Controllers
                 }
                 else
                 {
-                    Camera.Instance.Target = Camera.Instance.Position + Vector3.Forward;
+                    Camera.Instance.Target = Camera.Instance.Position + Vectors.Forward;
                 }
 
                 PrepareNextMove();

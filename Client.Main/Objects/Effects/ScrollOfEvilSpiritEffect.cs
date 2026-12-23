@@ -6,7 +6,9 @@ using Client.Main.Controllers;
 using Client.Main.Controls;
 using Client.Main.Graphics;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Client.Main.Objects.Effects
@@ -354,8 +356,8 @@ namespace Client.Main.Objects.Effects
             float halfScale = spirit.Scale * 0.5f;
 
             // Build rotation matrix from angles
-            Matrix rotation = Matrix.CreateRotationX(MathHelper.ToRadians(spirit.Angle.X)) *
-                             Matrix.CreateRotationZ(MathHelper.ToRadians(spirit.Angle.Z));
+            Matrix4x4 rotation = Matrix4x4.CreateRotationX(MathHelper.ToRadians(spirit.Angle.X)) *
+                             Matrix4x4.CreateRotationZ(MathHelper.ToRadians(spirit.Angle.Z));
 
             // Create 4 offset vectors forming a cross
             Vector3 left = Vector3.Transform(new Vector3(-halfScale, 0, 0), rotation);
@@ -448,7 +450,7 @@ namespace Client.Main.Objects.Effects
 
             _effect.View = camera.View;
             _effect.Projection = camera.Projection;
-            _effect.World = Matrix.Identity;
+            _effect.World = Matrix4x4.Identity;
             _effect.Texture = _spiritTexture;
 
             foreach (var pass in _effect.CurrentTechnique.Passes)

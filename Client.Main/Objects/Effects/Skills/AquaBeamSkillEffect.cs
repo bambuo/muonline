@@ -1,7 +1,7 @@
 #nullable enable
 using Client.Main.Core.Utilities;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Objects.Effects.Skills
 {
     /// <summary>

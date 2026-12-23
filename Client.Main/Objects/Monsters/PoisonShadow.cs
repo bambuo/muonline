@@ -1,7 +1,8 @@
 using Client.Main.Content;
 using Client.Main.Controllers;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using System.Threading.Tasks;
 

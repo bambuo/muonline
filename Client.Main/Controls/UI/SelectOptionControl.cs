@@ -1,7 +1,7 @@
 using Client.Main.Graphics;
 using Client.Main.Models;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Controls.UI;
 
 public class SelectOptionControl : UIControl

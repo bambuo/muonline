@@ -16,7 +16,9 @@ using Client.Main.Models;
 using Client.Main.Networking;
 using Client.Main.Helpers;
 using Microsoft.Extensions.Logging;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
+using GameTime = Microsoft.Xna.Framework.GameTime;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MUnique.OpenMU.Network.Packets;
@@ -545,7 +547,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             if (_pickedItemRenderer.Item != null && !_itemDragMoved)
             {
                 var current = MuGame.Instance.UiMouseState.Position;
-                if (Vector2.Distance(current.ToVector2(), _pickedAtMousePos.ToVector2()) > 2f)
+                if (Vector2.Distance(current.ToVector2().ToNumerics(), _pickedAtMousePos.ToVector2()) > 2f)
                 {
                     _itemDragMoved = true;
                 }
@@ -889,7 +891,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             if (pixel == null || _font == null) return;
 
             float scale = 0.36f;
-            Vector2 textSize = _font.MeasureString(title) * scale;
+            Vector2 textSize = _font.MeasureString(title).ToNumerics() * scale;
 
             // Decorative lines on sides
             int lineY = y + (int)(textSize.Y / 2);
@@ -976,7 +978,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             {
                 string title = "INVENTORY";
                 float scale = 0.55f;
-                Vector2 size = _font.MeasureString(title) * scale;
+                Vector2 size = _font.MeasureString(title).ToNumerics() * scale;
                 Vector2 pos = new((WINDOW_WIDTH - size.X) / 2, (HEADER_HEIGHT - size.Y) / 2 + 2);
 
                 // Glow behind text
@@ -1077,7 +1079,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             if (_font == null || string.IsNullOrEmpty(layout.Label)) return;
 
             const float scale = 0.26f;
-            Vector2 size = _font.MeasureString(layout.Label) * scale;
+            Vector2 size = _font.MeasureString(layout.Label).ToNumerics() * scale;
             Vector2 center = new(layout.Rect.X + layout.Rect.Width / 2f, layout.Rect.Y + layout.Rect.Height / 2f);
             Vector2 pos = center - size / 2f;
 
@@ -2412,7 +2414,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
                 float textScale = entry.FontScale * Scale;
                 Vector2 pos = basePosition + entry.BasePosition * Scale;
-                Vector2 size = _font.MeasureString(entry.Text) * textScale;
+                Vector2 size = _font.MeasureString(entry.Text).ToNumerics() * textScale;
 
                 switch (entry.Alignment)
                 {
@@ -2473,7 +2475,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             {
                 string text = "X";
                 float scale = 0.5f;
-                Vector2 size = _font.MeasureString(text) * scale;
+                Vector2 size = _font.MeasureString(text).ToNumerics() * scale;
                 Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
                 spriteBatch.DrawString(_font, text, pos + Vector2.One, Color.Black * 0.5f,
@@ -2518,7 +2520,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
             if (_font != null)
             {
                 float scale = 0.55f;
-                Vector2 size = _font.MeasureString(text) * scale;
+                Vector2 size = _font.MeasureString(text).ToNumerics() * scale;
                 Vector2 pos = new(rect.X + (rect.Width - size.X) / 2, rect.Y + (rect.Height - size.Y) / 2);
 
                 spriteBatch.DrawString(_font, text, pos + new Vector2(1, 1), Color.Black * 0.6f,
@@ -2568,7 +2570,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
             foreach (var (text, _) in lines)
             {
-                Vector2 sz = _font.MeasureString(text) * scale;
+                Vector2 sz = _font.MeasureString(text).ToNumerics() * scale;
                 maxWidth = Math.Max(maxWidth, (int)MathF.Ceiling(sz.X));
                 totalHeight += (int)MathF.Ceiling(sz.Y) + lineSpacing;
             }
@@ -2667,7 +2669,7 @@ namespace Client.Main.Controls.UI.Game.Inventory
 
             foreach (var (text, color) in lines)
             {
-                Vector2 textSize = _font.MeasureString(text) * scale;
+                Vector2 textSize = _font.MeasureString(text).ToNumerics() * scale;
                 int textX = tooltipRect.X + (tooltipRect.Width - (int)textSize.X) / 2;
 
                 // Shadow

@@ -1,4 +1,5 @@
 using Client.Main.Content;
+using System.Numerics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,7 @@ namespace Client.Main.Objects.Monsters
         {
             Model = await BMDLoader.Instance.Prepare($"NPC/to3gate.bmd");
             await base.Load();
-            Position = new Microsoft.Xna.Framework.Vector3(Position.X - 20, Position.Y - 200, Position.Z);
+            Position = new Vector3(Position.X - 20, Position.Y - 200, Position.Z);
         }
 
         protected override void HandleClick()

@@ -5,8 +5,8 @@ using Client.Main.Models;
 using Client.Main.Objects.Player;
 using Client.Main.Scenes;
 using Client.Main.Objects;
-using Microsoft.Xna.Framework;
-
+using Client.Main.MathTypes;
+using System.Numerics;
 namespace Client.Main.Objects.Effects
 {
     /// <summary>

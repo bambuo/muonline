@@ -7,7 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Client.Data;
 using Client.Data.Texture;
-using Microsoft.Xna.Framework;
+using Client.Main.MathTypes;
+using System.Numerics;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Extensions.Logging;
 
