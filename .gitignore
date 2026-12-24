@@ -306,6 +306,7 @@ doc/*.htm
 
 # Data
 .data/
+/GodotClient/Data/
 /out/
 
 # Mac OS filesystem files

@@ -30,17 +30,31 @@ namespace MuGodotClient
     {
         public static async Task RunAsync()
         {
-            // Live-connection mode: exercise the full stack against a real
-            // OpenMU server (MU_SPIKE_LIVE=1) instead of the local stubs.
-            if (OS.GetEnvironment("MU_SPIKE_LIVE") == "1")
+            bool success = false;
+            try
             {
-                await RunLiveTestAsync();
-                if (Engine.GetMainLoop() is SceneTree liveTree)
-                    liveTree.Quit();
-                return;
+                success = OS.GetEnvironment("MU_SPIKE_LIVE") == "1"
+                    ? await RunLiveTestAsync()
+                    : await RunStubTestAsync();
             }
+            catch (Exception ex)
+            {
+                GD.PushError($"network smoke failed: {ex}");
+            }
+            finally
+            {
+                Net.GameSession.Reset();
+                if (Engine.GetMainLoop() is SceneTree tree)
+                    tree.Quit(success ? 0 : 1);
+            }
+        }
 
-            var stub = RunConnectServerStub(CancellationToken.None);
+        private static async Task<bool> RunStubTestAsync()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            var stub = RunConnectServerStub(timeout.Token);
+            if (stub.IsFaulted)
+                await stub;
 
             // Client side now exercises the real ported components:
             // MuNetworkClient -> MuConnectionManager + MuPacketRouter.
@@ -63,14 +77,14 @@ namespace MuGodotClient
             if (!ok)
             {
                 GD.PushError("net smoke: connect failed");
-                return;
+                return false;
             }
 
             var servers = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
             if (servers.Length == 0)
             {
                 GD.PushError("net smoke: no server list received");
-                return;
+                return false;
             }
 
             await stub;
@@ -87,29 +101,29 @@ namespace MuGodotClient
             GD.Print("net smoke: connect-server PASS");
 
             // ── GameServer login smoke: encrypted pipeline end-to-end ──
-            bool gsOk = await RunGameServerLoginSmokeAsync();
-            if (!gsOk)
-            {
-                if (Engine.GetMainLoop() is SceneTree failTree)
-                    failTree.Quit();
-                return;
-            }
+            if (!await RunGameServerLoginSmokeAsync(timeout.Token))
+                return false;
 
             // ── Audio smoke: a synthesized sine WAV decodes and plays through
             //     the pipeline; a missing file degrades to a log line.
-            MuAudio.PlayBgm("/tmp/mu_migrate/definitely-missing.mp3");
-            string tonePath = "/tmp/mu_migrate/audio_smoke.wav";
-            WriteSineWav(tonePath, 440, 0.1);
-            MuAudio.PlaySfx(tonePath);
+            string tonePath = System.IO.Path.ChangeExtension(
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString()), ".wav");
+            MuAudio.PlayBgm(System.IO.Path.ChangeExtension(tonePath, ".mp3"));
+            try
+            {
+                WriteSineWav(tonePath, 440, 0.1);
+                MuAudio.PlaySfx(tonePath);
+            }
+            finally
+            {
+                System.IO.File.Delete(tonePath);
+            }
             await Task.Delay(300);
             GD.Print("audio smoke: sine played, missing bgm skipped");
 
             GD.Print("net smoke: PASS");
 
-            // Unattended runs (CI / shell smoke) should not keep the engine
-            // alive — quit on success and failure alike.
-            if (Engine.GetMainLoop() is SceneTree tree)
-                tree.Quit();
+            return true;
         }
 
         // Synthesizes a 16-bit mono PCM sine WAV for the audio smoke.
@@ -142,9 +156,11 @@ namespace MuGodotClient
             System.IO.File.WriteAllBytes(path, data);
         }
 
-        private static async Task<bool> RunGameServerLoginSmokeAsync()
+        private static async Task<bool> RunGameServerLoginSmokeAsync(CancellationToken ct)
         {
-            var stub = RunGameServerStub(CancellationToken.None);
+            var stub = RunGameServerStub(ct);
+            if (stub.IsFaulted)
+                await stub;
 
             await using var client = new Net.MuNetworkClient();
             var loginReceived = new TaskCompletionSource<MUnique.OpenMU.Network.Packets.ServerToClient.LoginResponse.LoginResult>(
@@ -156,10 +172,9 @@ namespace MuGodotClient
 
             // In-world handlers drive a real CharacterState + ScopeManager,
             // exactly like the game scene does after entering the world.
-            var loggerFactory = Client.Main.CoreRuntime.AppLoggerFactory ?? NullLoggerFactory.Instance;
-            var worldState = new Client.Main.Core.Client.CharacterState(loggerFactory);
-            var worldScope = new Client.Main.Core.Client.ScopeManager(loggerFactory, worldState);
-            Net.GameSession.AttachInGameHandlers(client, worldState, worldScope);
+            Net.GameSession.BindClient(client, 1);
+            var worldState = Net.GameSession.State;
+            var worldScope = Net.GameSession.Scope;
 
             if (!await client.ConnectGameServerAsync("127.0.0.1", 55901))
             {
@@ -187,20 +202,13 @@ namespace MuGodotClient
             }
             GD.Print($"gs: roster parsed: {string.Join(", ", roster.Select(r => $"{r.Name}({r.Class} Lv{r.Level})"))}");
 
-            // Enter the world: the stub answers with GameServerEntered +
-            // CharacterInformation; the handlers must land both in the state
-            // (the deferred marshalling runs while we poll).
+            // The stub greets on connect and sends the spawn only after selection.
             await client.SendSelectCharacterAsync("StubKnight");
-            var deadline = System.Environment.TickCount64 + 3000;
-            while (System.Environment.TickCount64 < deadline
-                   && (worldState.Id != 0x1122 || worldState.CurrentHealth != 888))
-            {
-                await Task.Delay(100);
-            }
+            await Net.GameSession.WaitForWorldAsync(TimeSpan.FromSeconds(3));
             if (worldState.Id != 0x1122 || worldState.CurrentHealth != 888
                 || worldState.MaximumHealth != 999 || worldState.CurrentMana != 333 || worldState.MaximumMana != 444
                 || worldState.Experience != 12_345_678 || worldState.ExperienceForNextLevel != 20_000_000
-                || worldState.MapId != 0)
+                || worldState.MapId != 2 || worldState.PositionX != 0 || worldState.PositionY != 0)
             {
                 GD.PushError($"gs smoke: in-world state mismatch: id={worldState.Id:X4} hp={worldState.CurrentHealth}/{worldState.MaximumHealth} mp={worldState.CurrentMana}/{worldState.MaximumMana} exp={worldState.Experience}/{worldState.ExperienceForNextLevel} map={worldState.MapId}");
                 return false;
@@ -281,8 +289,6 @@ namespace MuGodotClient
             // Subscribe for the skill list and the store list BEFORE
             // triggering the item move: the stub sends confirmation, skills
             // and wares in one burst, before this coroutine resumes.
-            Net.GameSession.SkillListEntry[]? decodedSkills = null;
-            Net.GameSession.SkillListReceived += list => decodedSkills = list.ToArray();
             Net.GameSession.StoreItem[]? storeWares = null;
             Net.GameSession.StoreListReceived += wares => storeWares = wares.ToArray();
 
@@ -306,18 +312,17 @@ namespace MuGodotClient
             }
             GD.Print("gs: item move confirmed by server: sword now in slot 13");
 
-            // Skill list must arrive decoded (subscription happened above,
-            // before the move burst).
+            // The session must retain the skills even without a scene subscriber.
             var skillDeadline = System.Environment.TickCount64 + 3000;
-            while (System.Environment.TickCount64 < skillDeadline && decodedSkills == null)
+            while (System.Environment.TickCount64 < skillDeadline && Net.GameSession.Skills.Count == 0)
                 await Task.Delay(100);
-            if (decodedSkills == null || decodedSkills.Length != 2
+            var decodedSkills = Net.GameSession.Skills;
+            if (decodedSkills.Count != 2
                 || decodedSkills[0].SkillNumber != 1 || decodedSkills[0].Level != 0
                 || decodedSkills[1].SkillNumber != 6 || decodedSkills[1].Level != 2
                 || decodedSkills[1].QuickSlotIndex != 1)
             {
-                GD.PushError($"gs smoke: skill list mismatch: count={decodedSkills?.Length.ToString() ?? "null"}"
-                    + (decodedSkills == null ? "" : $" data={string.Join(",", System.Linq.Enumerable.Select(decodedSkills, s => $"{s.QuickSlotIndex}/{s.SkillNumber}/L{s.Level}"))}"));
+                GD.PushError($"gs smoke: skill list mismatch: {string.Join(",", decodedSkills.Select(s => $"{s.QuickSlotIndex}/{s.SkillNumber}/L{s.Level}"))}");
                 return false;
             }
             GD.Print($"gs: skills decoded: #{decodedSkills[0].SkillNumber} Lv{decodedSkills[0].Level}, #{decodedSkills[1].SkillNumber} Lv{decodedSkills[1].Level}");
@@ -352,59 +357,67 @@ namespace MuGodotClient
             GD.Print($"gs: buy confirmed: sword #2 in slot 30, zen={worldState.InventoryZen}");
 
             await stub;
+            if (worldScope.GetScopeObjectByMaskedId(0x0002) != null)
+                throw new InvalidOperationException("The NPC should leave scope after MapObjectOutOfScope.");
             return true;
         }
 
 
         /// <summary>
         /// Full live round trip against a real OpenMU: ConnectServer list →
-        /// connection info → encrypted GameServer login (test0/test0) →
+        /// connection info → encrypted GameServer login →
         /// real character list → enter the world → server-driven state/scope.
         /// </summary>
-        private static async Task RunLiveTestAsync()
+        private static async Task<bool> RunLiveTestAsync()
         {
-            var loggerFactory = Client.Main.CoreRuntime.AppLoggerFactory ?? NullLoggerFactory.Instance;
-            var state = new Client.Main.Core.Client.CharacterState(loggerFactory);
-            var scope = new Client.Main.Core.Client.ScopeManager(loggerFactory, state);
+            string username = OS.GetEnvironment("MU_LOGIN_USERNAME");
+            string password = OS.GetEnvironment("MU_LOGIN_PASSWORD");
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+                throw new InvalidOperationException("The live smoke needs MU_LOGIN_USERNAME and MU_LOGIN_PASSWORD.");
+            string host = OS.GetEnvironment("MU_CONNECT_HOST");
+            if (string.IsNullOrWhiteSpace(host))
+                host = "127.0.0.1";
+            int port = int.TryParse(OS.GetEnvironment("MU_CONNECT_PORT"), out int configuredPort) ? configuredPort : 44405;
+
             await using var client = new Net.MuNetworkClient();
-            Net.GameSession.AttachInGameHandlers(client, state, scope);
 
             client.Log += msg => GD.Print($"net: {msg}");
 
             // 1. ConnectServer: list of game servers.
             var listReceived = new TaskCompletionSource<Net.ServerEntry[]>(TaskCreationOptions.RunContinuationsAsynchronously);
             client.ServerListReceived += entries => listReceived.TrySetResult(entries.ToArray());
-            if (!await client.ConnectConnectServerAsync("127.0.0.1", 44405))
+            if (!await client.ConnectConnectServerAsync(host, port))
             {
                 GD.PushError("live: connect-server unreachable");
-                return;
+                return false;
             }
             var servers = await listReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            if (servers.Length == 0)
+                throw new InvalidOperationException("The ConnectServer returned an empty game server list.");
             GD.Print($"live: {servers.Length} game servers listed (first: {servers[0].ServerId}, load {servers[0].LoadPercentage}%)");
 
             // 2. Connection info for the first game server.
-            var infoReceived = new TaskCompletionSource<Net.GameServerConnectionInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
-            client.ConnectionInfoReceived += info => infoReceived.TrySetResult(info);
+            Net.GameSession.BindClient(client, servers[0].ServerId);
             await client.RequestGameServerConnectionAsync(servers[0].ServerId);
-            var endpoint = await infoReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            GD.Print($"live: game server at {endpoint.Host}:{endpoint.Port}");
+            if (!await Net.GameSession.WaitForGameServerInfoAsync(10000))
+                throw new TimeoutException("No GameServer endpoint from the ConnectServer.");
 
-            // 3. Encrypted GameServer login with the seeded test account.
+            // 3. Encrypted GameServer login.
             var loginReceived = new TaskCompletionSource<MUnique.OpenMU.Network.Packets.ServerToClient.LoginResponse.LoginResult>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             client.LoginResultReceived += result => loginReceived.TrySetResult(result);
-            if (!await client.ConnectGameServerAsync(endpoint.Host, endpoint.Port))
+            if (!await client.ConnectGameServerAsync(Net.GameSession.GameServerHost, Net.GameSession.GameServerPort))
             {
                 GD.PushError("live: game server unreachable");
-                return;
+                return false;
             }
-            await client.SendGameServerLoginAsync("test0", "test0");
+            await client.SendGameServerLoginAsync(username, password);
             var login = await loginReceived.Task.WaitAsync(TimeSpan.FromSeconds(15));
             GD.Print($"live: login result = {login}");
             if (login != MUnique.OpenMU.Network.Packets.ServerToClient.LoginResponse.LoginResult.Okay)
             {
                 GD.PushError("live: login failed — check credentials/version");
-                return;
+                return false;
             }
 
             // 4. The account's real character list.
@@ -415,28 +428,21 @@ namespace MuGodotClient
             if (roster.Length == 0)
             {
                 GD.PushError("live: account has no characters — pick another test account");
-                return;
+                return false;
             }
             GD.Print($"live: roster: {string.Join(", ", roster.Select(r => $"{r.Name}({r.Class} Lv{r.Level})"))}");
 
             // 5. Enter the world; the server then drives the shared state.
             await client.SendSelectCharacterAsync(roster[0].Name);
-            var worldDeadline = System.Environment.TickCount64 + 20_000;
-            while (System.Environment.TickCount64 < worldDeadline
-                   && (state.Id == 0xFFFF || state.MaximumHealth <= 1))
-            {
-                await Task.Delay(200);
-            }
-            if (state.Id == 0xFFFF || state.MaximumHealth <= 1)
-            {
-                GD.PushError($"live: no character data after select (id={state.Id:X4}, hp={state.CurrentHealth}/{state.MaximumHealth})");
-                return;
-            }
+            await Net.GameSession.WaitForWorldAsync(TimeSpan.FromSeconds(20));
+            var state = Net.GameSession.State;
+            var scope = Net.GameSession.Scope;
             GD.Print($"live: IN WORLD — id={state.Id:X4} hp={state.CurrentHealth}/{state.MaximumHealth} mp={state.CurrentMana}/{state.MaximumMana} map={state.MapId} zen={state.InventoryZen}");
             int scopeCount = scope.GetScopeItems(Client.Main.Core.Models.ScopeObjectType.Npc).Count()
                 + scope.GetScopeItems(Client.Main.Core.Models.ScopeObjectType.Player).Count();
             GD.Print($"live: scope objects: {scopeCount}");
             GD.Print("live smoke: PASS");
+            return true;
         }
 
         // -- server side stub: raw TCP speaking the ConnectServer protocol --
@@ -496,11 +502,13 @@ namespace MuGodotClient
             var decryptor = new PipelinedDecryptor(PipeReader.Create(stream, new StreamPipeReaderOptions(leaveOpen: true)));
             var encryptor = new PipelinedEncryptor(PipeWriter.Create(stream, new StreamPipeWriterOptions(leaveOpen: true)));
 
-            // 1. Hello (C1 00): version + serial, sent in the clear.
-            var hello = new byte[12];
-            hello[0] = 0xC1; hello[1] = 12; hello[2] = 0x00;
-            Encoding.ASCII.GetBytes("2.04d").CopyTo(hello, 3);
-            await WritePacketAsync(encryptor, hello, ct);
+            // 1. GameServerEntered (C1 F1 00): success, id, version.
+            var entered = new byte[12];
+            entered[0] = 0xC1; entered[1] = 12; entered[2] = 0xF1;
+            entered[4] = 0x01;
+            entered[5] = 0x11; entered[6] = 0x22;
+            Encoding.ASCII.GetBytes("2.04d").CopyTo(entered, 7);
+            await WritePacketAsync(encryptor, entered, ct);
 
             // 2. Login (C3 F1 01) — arrives decrypted through the pipeline.
             var login = await ReadPacketAsync(decryptor.Reader, ct);
@@ -530,26 +538,18 @@ namespace MuGodotClient
             response[0] = 0xC1; response[1] = (byte)response.Length;
             response[2] = 0xF3; response[3] = 0x00;
             response[6] = 2;
-            WriteCharacter(response, 8, 0, "StubKnight", 42, 1);  // DarkKnight
-            WriteCharacter(response, 8 + entrySize, 1, "StubElf", 7, 2); // FairyElf
+            WriteCharacter(response, 8, 0, "StubKnight", 42, 4);  // DarkKnight
+            WriteCharacter(response, 8 + entrySize, 1, "StubElf", 7, 8); // FairyElf
             await WritePacketAsync(encryptor, response, ct);
             GD.Print("gs stub: character list sent");
 
-            // 6. Select (C1 F3 03) → GameServerEntered + CharacterInformation,
-            //    exactly what an OpenMU server sends when the world is entered.
+            // 6. Select → CharacterInformation.
             var select = await ReadPacketAsync(decryptor.Reader, ct);
             GD.Print($"gs stub: select packet {Convert.ToHexString(select[..Math.Min(16, select.Length)])}");
 
-            var entered = new byte[12];
-            entered[0] = 0xC1; entered[1] = 12; entered[2] = 0xF1; entered[3] = 0x00;
-            entered[4] = 0x01;                        // success
-            entered[5] = 0x11; entered[6] = 0x22;     // player id 0x1122 (BE)
-            Encoding.ASCII.GetBytes("2.04d").CopyTo(entered, 7);
-            await WritePacketAsync(encryptor, entered, ct);
-
             var info = new byte[72];                   // CharacterInformation (C3 F3 03)
             info[0] = 0xC3; info[1] = 72; info[2] = 0xF3; info[3] = 0x03;
-            info[4] = 100; info[5] = 120; info[6] = 0; info[7] = 0; // x, y, map, direction
+            info[6] = 2; // Devias, with a valid spawn of (0, 0)
             BinaryPrimitives.WriteUInt64BigEndian(info.AsSpan(8, 8), 12_345_678);
             BinaryPrimitives.WriteUInt64BigEndian(info.AsSpan(16, 8), 20_000_000);
             BinaryPrimitives.WriteUInt16LittleEndian(info.AsSpan(34, 2), 888);  // hp
@@ -688,6 +688,7 @@ namespace MuGodotClient
             await WritePacketAsync(encryptor, money, ct);
             GD.Print("gs stub: item bought + zen update sent");
 
+            await WritePacketAsync(encryptor, [0xC1, 0x06, 0x14, 0x01, 0x80, 0x02], ct);
             await Task.Delay(500, ct);
         }
 

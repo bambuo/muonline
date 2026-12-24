@@ -144,6 +144,47 @@ namespace MuGodotClient.Net
             Log($"character '{characterName}' selected");
         }
 
+        public async Task SendClientReadyAfterMapChangeAsync()
+        {
+            if (!ConnectionManager.IsConnected)
+                throw new InvalidOperationException("GameServer 连接已断开");
+            await ConnectionManager.Connection.SendAsync(() =>
+                PacketBuilder.BuildClientReadyAfterMapChangePacket(ConnectionManager.Connection.Output));
+        }
+
+        public async Task SendPublicChatMessageAsync(string characterName, string message)
+        {
+            if (!ConnectionManager.IsConnected)
+                throw new InvalidOperationException("GameServer 连接已断开");
+            await ConnectionManager.Connection.SendAsync(() =>
+                PacketBuilder.BuildPublicChatMessagePacket(ConnectionManager.Connection.Output, characterName, message));
+        }
+
+        public async Task SendHitRequestAsync(ushort targetId, byte animation, byte direction)
+        {
+            if (!ConnectionManager.IsConnected)
+                throw new InvalidOperationException("GameServer 连接已断开");
+            await MUnique.OpenMU.Network.Packets.ClientToServer.ConnectionExtensions.SendHitRequestAsync(
+                ConnectionManager.Connection, targetId, animation, direction);
+        }
+
+        public async Task SendSkillRequestAsync(ushort skillId, ushort targetId)
+        {
+            if (!ConnectionManager.IsConnected)
+                throw new InvalidOperationException("GameServer 连接已断开");
+            await ConnectionManager.Connection.SendAsync(() =>
+                PacketBuilder.BuildSkillRequestPacket(ConnectionManager.Connection.Output, skillId, targetId));
+        }
+
+        public async Task SendAreaSkillRequestAsync(ushort skillId, byte targetX, byte targetY,
+            byte rotation, ushort extraTargetId = 0, byte animationCounter = 0)
+        {
+            if (!ConnectionManager.IsConnected)
+                throw new InvalidOperationException("GameServer 连接已断开");
+            await MUnique.OpenMU.Network.Packets.ClientToServer.ConnectionExtensions.SendAreaSkillAsync(
+                ConnectionManager.Connection, skillId, targetX, targetY, rotation, extraTargetId, animationCounter);
+        }
+
         /// <summary>Reports hero movement to the server (C3 0xD4 WalkRequest).</summary>
         public async Task SendWalkRequestAsync(byte startX, byte startY, byte[] path)
         {
@@ -246,8 +287,8 @@ namespace MuGodotClient.Net
         /// <summary>
         /// Parses the Season 6 character list. Entry layout (34 bytes, OpenMU
         /// default): [1..10] Name, [12..13] Level LE, [14] status flags,
-        /// [15..32] appearance (first byte encodes the class). The 42/44-byte
-        /// extended layouts carry an explicit class byte at [14]/[15].
+        /// [15..32] classic appearance. OpenMU's 44-byte layout stores a
+        /// direct class number in its extended appearance at offset 15.
         /// </summary>
         private static List<RosterEntry> ParseCharacterList(ReadOnlySequence<byte> packet)
         {
@@ -271,66 +312,34 @@ namespace MuGodotClient.Net
                 var entry = span.Slice(pos, size);
 
                 string name = System.Text.Encoding.UTF8.GetString(entry.Slice(1, 10)).TrimEnd('\0');
-                ushort level = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(12, 2));
+                ushort level = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(size == 42 ? 11 : 12, 2));
 
                 CharacterClassNumber cls;
                 byte[] appearance;
-                if (size is 42 or 44)
+                if (size == 42)
                 {
-                    // Extended layouts: explicit class byte right after the status byte.
                     cls = DecodeClass(entry[14]);
-                    appearance = entry.Slice(15, Math.Min(25, size - 15)).ToArray();
+                    appearance = entry.Slice(16, 25).ToArray();
+                }
+                else if (size == 44)
+                {
+                    cls = DecodeClass(entry[15]);
+                    appearance = entry.Slice(15, 27).ToArray();
                 }
                 else
                 {
                     appearance = entry.Slice(15, 18).ToArray();
-                    cls = DecodeClassFromAppearance(appearance);
+                    cls = DecodeClass((byte)(appearance[0] >> 3));
                 }
                 result.Add(new RosterEntry(name, cls, level, appearance));
             }
             return result;
         }
 
-        private static CharacterClassNumber DecodeClass(byte raw) => raw switch
+        private static CharacterClassNumber DecodeClass(byte raw)
         {
-            0 => CharacterClassNumber.DarkWizard,
-            1 => CharacterClassNumber.DarkKnight,
-            2 => CharacterClassNumber.FairyElf,
-            3 => CharacterClassNumber.MagicGladiator,
-            4 => CharacterClassNumber.DarkLord,
-            5 => CharacterClassNumber.Summoner,
-            6 => CharacterClassNumber.RageFighter,
-            _ => CharacterClassNumber.DarkWizard,
-        };
-
-        /// <summary>
-        /// Class from the appearance head byte: shifted server value first,
-        /// then direct value, then the rendered 4-bit form (see
-        /// MiscGamePacketHandler.DecodeClassFromAppearance).
-        /// </summary>
-        private static CharacterClassNumber DecodeClassFromAppearance(ReadOnlySpan<byte> appearance)
-        {
-            if (appearance.IsEmpty)
-                return CharacterClassNumber.DarkWizard;
-            byte raw = appearance[0];
-
-            int raw5 = (raw >> 3) & 0b1_1111;
-            if (raw5 is >= 0 and <= 6)
-                return DecodeClass((byte)raw5);
-            if (raw is >= 0 and <= 6)
-                return DecodeClass(raw);
-
-            int rendered = (raw >> 4) & 0x0F;
-            return rendered switch
-            {
-                8 => CharacterClassNumber.SoulMaster,
-                9 => CharacterClassNumber.BladeKnight,
-                10 => CharacterClassNumber.MuseElf,
-                12 => CharacterClassNumber.LordEmperor,
-                13 => CharacterClassNumber.BloodySummoner,
-                15 => CharacterClassNumber.GrandMaster,
-                _ => DecodeClass((byte)(raw & 0x07)),
-            };
+            var characterClass = (CharacterClassNumber)raw;
+            return System.Enum.IsDefined(characterClass) ? characterClass : CharacterClassNumber.DarkWizard;
         }
 
         public async ValueTask DisposeAsync() => await ConnectionManager.DisposeAsync();

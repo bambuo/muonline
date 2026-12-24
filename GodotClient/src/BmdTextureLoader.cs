@@ -4,6 +4,7 @@
 // spike so multi-part characters can reuse it without touching that file.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Client.Data.Texture;
@@ -14,6 +15,8 @@ namespace MuGodotClient
     internal static class BmdTextureLoader
     {
         private static Texture2D _fallbackTexture;
+        private static readonly Dictionary<string, Dictionary<string, string>> FolderFiles =
+            new(StringComparer.Ordinal);
 
         public static Texture2D FallbackTexture
         {
@@ -30,27 +33,43 @@ namespace MuGodotClient
         // BMDs usually reference "xxx.jpg" while the packed file is "xxx.ozt"/"xxx.ozj".
         private static readonly string[] Extensions = [".ozt", ".ozj", ".ozd", ".tga", ".jpg", ".bmp", ".png"];
 
-        public static async Task<Texture2D> LoadAsync(string texturePath, string bmdDir, string dataRoot)
+        public static async Task<Texture2D> LoadAsync(string texturePath, string bmdDir, string dataRoot,
+            IReadOnlyDictionary<string, string> siblingFiles = null)
         {
             string raw = texturePath.Replace('\\', '/');
             string stem = Path.GetFileNameWithoutExtension(raw);
             string dir = Path.GetDirectoryName(raw);
 
+            if (!string.IsNullOrEmpty(dir))
+            {
+                foreach (string ext in Extensions)
+                {
+                    var tex = await TryLoadFileAsync(Path.Combine(dataRoot, dir, stem + ext));
+                    if (tex != null)
+                        return tex;
+                }
+            }
+
             foreach (string ext in Extensions)
             {
                 string name = stem + ext;
-                string tryPath = string.IsNullOrEmpty(dir)
-                    ? Path.Combine(bmdDir, name)
-                    : Path.Combine(dataRoot, dir, name);
-                var tex = await TryLoadFileAsync(tryPath);
+                string path;
+                if (siblingFiles == null)
+                    path = Path.Combine(bmdDir, name);
+                else if (!siblingFiles.TryGetValue(name, out path))
+                    continue;
+
+                var tex = await TryLoadFileAsync(path);
                 if (tex != null)
                     return tex;
             }
 
-            // Also try a sibling of the model itself.
-            foreach (string ext in Extensions)
+            // 道具图标常引用 Item/texture 下的贴图，头盔等旧模型也可能引用
+            // Player 贴图。逐个常见素材目录回退，避免真实图标退化成灰白底模。
+            foreach (string folder in new[] { "Item/texture", "Item", "Player", "NPC", "Monster" })
             {
-                var tex = await TryLoadFileAsync(Path.Combine(bmdDir, stem + ext));
+                string normalizedFolder = folder.Replace('/', Path.DirectorySeparatorChar);
+                var tex = await TryLoadFromFolderAsync(Path.Combine(dataRoot, normalizedFolder), stem);
                 if (tex != null)
                     return tex;
             }
@@ -59,7 +78,36 @@ namespace MuGodotClient
             return FallbackTexture;
         }
 
-        private static async Task<Texture2D> TryLoadFileAsync(string path)
+        private static async Task<Texture2D> TryLoadFromFolderAsync(string folder, string stem)
+        {
+            if (!Directory.Exists(folder))
+                return null;
+
+            Dictionary<string, string> files;
+            lock (FolderFiles)
+            {
+                if (!FolderFiles.TryGetValue(folder, out files))
+                {
+                    files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string file in Directory.EnumerateFiles(folder))
+                        files.TryAdd(Path.GetFileName(file), file);
+                    FolderFiles.Add(folder, files);
+                }
+            }
+
+            foreach (string ext in Extensions)
+            {
+                if (files.TryGetValue(stem + ext, out string path))
+                {
+                    var texture = await TryLoadFileAsync(path);
+                    if (texture != null)
+                        return texture;
+                }
+            }
+            return null;
+        }
+
+        internal static async Task<Texture2D> TryLoadFileAsync(string path)
         {
             if (!File.Exists(path))
                 return null;

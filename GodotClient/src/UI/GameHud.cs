@@ -216,34 +216,68 @@ namespace MuGodotClient.UI
 
             var keyLabel = new Label
             {
+                Name = "KeyLabel",
                 Text = key,
                 Position = new Vector2(3, 1),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             keyLabel.AddThemeFontSizeOverride("font_size", 10);
             keyLabel.AddThemeColorOverride("font_color", new Color(Gold.R, Gold.G, Gold.B, 0.9f));
+            keyLabel.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
+            keyLabel.AddThemeConstantOverride("shadow_offset_x", 1);
+            keyLabel.AddThemeConstantOverride("shadow_offset_y", 1);
             slot.AddChild(keyLabel);
             return slot;
         }
 
-        /// <summary>Quick-bar placeholder: shows a skill caption in slot
-        /// index 0..7 (the Q slot is 0) — real icons land with the icon atlas.</summary>
-        public void SetQuickSkill(int slotIndex, string caption)
+        /// <summary>Quick-bar slot: draws the original skill icon when available
+        /// (slot index 0..7, the Q slot is 0), otherwise a text caption.</summary>
+        public void SetQuickSkill(int slotIndex, string caption, Texture2D icon = null)
         {
             if (slotIndex < 0 || slotIndex >= _skillBar.GetChildCount())
                 return;
-            if (_skillBar.GetChild(slotIndex) is Panel panel && caption.Length > 0)
+            if (_skillBar.GetChild(slotIndex) is Panel panel)
             {
-                var skillLabel = new Label
+                var iconRect = panel.GetNodeOrNull<TextureRect>("SkillIcon");
+                if (iconRect == null)
                 {
-                    Text = caption.Length > 8 ? caption[..8] : caption,
-                    Position = new Vector2(3, 16),
-                    MouseFilter = Control.MouseFilterEnum.Ignore,
-                };
-                skillLabel.AddThemeFontSizeOverride("font_size", 8);
-                skillLabel.AddThemeColorOverride("font_color", Colors.White);
-                skillLabel.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
-                panel.AddChild(skillLabel);
+                    iconRect = new TextureRect
+                    {
+                        Name = "SkillIcon",
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                        MouseFilter = MouseFilterEnum.Ignore,
+                    };
+                    iconRect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                    iconRect.OffsetLeft = 3;
+                    iconRect.OffsetTop = 3;
+                    iconRect.OffsetRight = -3;
+                    iconRect.OffsetBottom = -3;
+                    panel.AddChild(iconRect);
+                }
+                iconRect.Texture = icon;
+                iconRect.Visible = icon != null;
+
+                var skillLabel = panel.GetNodeOrNull<Label>("SkillLabel");
+                if (skillLabel == null)
+                {
+                    skillLabel = new Label
+                    {
+                        Name = "SkillLabel",
+                        Position = new Vector2(3, 16),
+                        MouseFilter = MouseFilterEnum.Ignore,
+                    };
+                    skillLabel.AddThemeFontSizeOverride("font_size", 8);
+                    skillLabel.AddThemeColorOverride("font_color", Colors.White);
+                    skillLabel.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
+                    panel.AddChild(skillLabel);
+                }
+                skillLabel.Visible = icon == null && caption.Length > 0;
+                skillLabel.Text = caption.Length > 8 ? caption[..8] : caption;
+                // 图标是后加的节点，默认会盖住先创建的快捷键字母；把按键标签
+                // 移回最上层，和原版一样始终显示在图标左上角。
+                if (panel.GetNodeOrNull<Label>("KeyLabel") is { } keyLabel)
+                    panel.MoveChild(keyLabel, panel.GetChildCount() - 1);
             }
         }
     }

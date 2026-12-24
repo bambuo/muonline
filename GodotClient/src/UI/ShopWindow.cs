@@ -16,6 +16,8 @@ namespace MuGodotClient.UI
 
         private VBoxContainer _list;
         private Label _zenLabel;
+        public string DataRoot { get; set; } = "";
+        internal ItemIconViewport IconRenderer { get; set; }
 
         public override void _Ready()
         {
@@ -74,7 +76,19 @@ namespace MuGodotClient.UI
                 byte slot = ware.ShopSlot;
                 row.Pressed += () => BuyRequested?.Invoke(slot);
                 _list.AddChild(row);
+                LoadIconAsync(row, group, number);
             }
+        }
+
+        private async void LoadIconAsync(Button row, byte group, byte number)
+        {
+            var texture = await ItemIconLoader.LoadIconAsync(DataRoot, group, number, IconRenderer);
+            if (!GodotObject.IsInstanceValid(row) || texture == null)
+                return;
+            row.Icon = texture;
+            row.ExpandIcon = true;
+            row.IconAlignment = HorizontalAlignment.Left;
+            row.CustomMinimumSize = new Vector2(0, 38);
         }
 
         /// <summary>Zen balance caption (from CharacterState.InventoryZen).</summary>

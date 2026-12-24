@@ -8,11 +8,10 @@
 // sidesteps any matrix-convention mismatch with Godot's scene graph.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Client.Data.BMD;
-using Client.Data.Texture;
 using Godot;
 // Bare Vector2/Vector3/Quaternion below refer to Godot types; numeric math uses SNu.*.
 using SNu = System.Numerics;
@@ -25,6 +24,9 @@ namespace MuGodotClient
         [Export] public string SkeletonBmdPath { get; set; } = "";
         [Export] public string DataRoot { get; set; } = "";
         [Export] public int ActionIndex { get; set; } = 0;
+        /// <summary>用于 helper01/02 等黑底发光贴图：加法混合并忽略暗部。</summary>
+        public bool ForceAdditiveBlend { get; set; }
+        public bool ForceAlphaBlend { get; set; }
 
         private BMD _bmd;
         // MU renders characters as part meshes (armor/weapon) driven by a shared
@@ -32,7 +34,6 @@ namespace MuGodotClient
         private BMD _skeleton;
         private SNu.Matrix4x4[] _boneWorld;
         private float _animTime;
-        private int _meshVertexCount;
         private bool _flipV = true;
 
         public override async void _Ready()
@@ -41,62 +42,142 @@ namespace MuGodotClient
                 await LoadAsync(BmdPath);
         }
 
+        private readonly Dictionary<string, StandardMaterial3D> _materials = new(StringComparer.OrdinalIgnoreCase);
+
         public async Task LoadAsync(string bmdPath)
         {
+            await LoadModelAsync(bmdPath, _materials);
+            GD.Print($"BMD loaded: {_bmd.Name}, surfaces={Mesh.GetSurfaceCount()}, aabb={GetAabb()}");
+        }
+
+        internal static async Task<Mesh> BakeStaticAsync(string path, string dataRoot,
+            Dictionary<string, StandardMaterial3D> materials, IReadOnlyDictionary<string, string> siblingFiles)
+        {
+            // The node is only a mesh builder. Repeated scenery instances share the baked resource.
+            var model = new BmdModel { DataRoot = dataRoot };
+            try
+            {
+                await model.LoadModelAsync(path, materials, siblingFiles);
+                return model.Mesh;
+            }
+            finally
+            {
+                model.Free();
+            }
+        }
+
+        internal static async Task<BmdModel> LoadSceneryAnimatorAsync(string path, string dataRoot,
+            Dictionary<string, StandardMaterial3D> materials, IReadOnlyDictionary<string, string> siblingFiles)
+        {
+            var model = new BmdModel { DataRoot = dataRoot };
+            await model.LoadModelAsync(path, materials, siblingFiles);
+            return model;
+        }
+
+        /// <summary>
+        /// 技能特效使用：一次性烘焙一个 BMD 的全部主行动帧，并把材质切到
+        /// 无光照混合模式。缓存出的 ArrayMesh 可以被同一技能的多份特效共享。
+        /// </summary>
+        internal static async Task<BakedBmdEffect> BakeEffectFramesAsync(string path, string dataRoot,
+            bool additive, Color tint)
+        {
+            var materials = new Dictionary<string, StandardMaterial3D>(StringComparer.OrdinalIgnoreCase);
+            var model = new BmdModel { DataRoot = dataRoot };
+            try
+            {
+                await model.LoadModelAsync(path, materials);
+                int frameCount = model._bmd.Actions.Length > 0
+                    ? Math.Max(1, model._bmd.Actions[0].NumAnimationKeys)
+                    : 1;
+                var frames = new Mesh[frameCount];
+                for (int frame = 0; frame < frameCount; frame++)
+                {
+                    model.BuildMeshSurfaces(frame);
+                    frames[frame] = model.Mesh;
+                }
+
+                foreach (var material in materials.Values)
+                {
+                    material.AlbedoColor = tint;
+                    material.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+                    material.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
+                    material.BlendMode = additive
+                        ? BaseMaterial3D.BlendModeEnum.Add
+                        : BaseMaterial3D.BlendModeEnum.Mix;
+                    material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+                }
+                return new BakedBmdEffect(frames);
+            }
+            finally
+            {
+                model.Free();
+            }
+        }
+
+        internal void AdvanceSceneryAnimation(float delta, float animationSpeed)
+        {
+            if (_bmd == null || _bmd.Actions.Length == 0)
+                return;
+            var action = _bmd.Actions[0];
+            if (action.NumAnimationKeys <= 1)
+                return;
+
+            _animTime += delta * animationSpeed * (action.PlaySpeed == 0f ? 1f : action.PlaySpeed);
+            float frame = _animTime % action.NumAnimationKeys;
+            int frame0 = (int)frame;
+            int frame1 = (frame0 + 1) % action.NumAnimationKeys;
+            BuildMeshSurfaces(frame0, frame1, frame - frame0);
+        }
+
+        private async Task LoadModelAsync(string bmdPath, Dictionary<string, StandardMaterial3D> sharedMaterials,
+            IReadOnlyDictionary<string, string> siblingFiles = null)
+        {
             var reader = new BMDReader();
-            _bmd = await reader.Load(bmdPath);
-            _boneWorld = new SNu.Matrix4x4[_bmd.Bones.Length];
-
+            BMD bmd = await reader.Load(bmdPath);
+            BMD skeleton = null;
             if (!string.IsNullOrEmpty(SkeletonBmdPath))
+                skeleton = await reader.Load(SkeletonBmdPath);
+
+            var actions = (skeleton ?? bmd).Actions;
+            if (actions.Length > 0)
+                ActionIndex = Math.Clamp(ActionIndex, 0, actions.Length - 1);
+
+            string directory = Path.GetDirectoryName(bmdPath) ?? "";
+            foreach (var mesh in bmd.Meshes)
             {
-                _skeleton = await reader.Load(SkeletonBmdPath);
-                GD.Print($"skeleton: {_skeleton.Name}, bones={_skeleton.Bones.Length}, actions={_skeleton.Actions.Length}");
+                string name = mesh.TexturePath;
+                if (!sharedMaterials.TryGetValue(name, out var material))
+                {
+                    var texture = string.IsNullOrEmpty(name)
+                        ? BmdTextureLoader.FallbackTexture
+                        : await BmdTextureLoader.LoadAsync(name, directory, DataRoot, siblingFiles);
+                    using var image = texture.GetImage();
+                    material = new StandardMaterial3D
+                    {
+                        AlbedoTexture = texture,
+                        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                        Transparency = ForceAdditiveBlend || ForceAlphaBlend
+                            ? BaseMaterial3D.TransparencyEnum.Alpha
+                            : image != null && image.DetectAlpha() != Image.AlphaMode.None
+                                ? BaseMaterial3D.TransparencyEnum.AlphaScissor
+                                : BaseMaterial3D.TransparencyEnum.Disabled,
+                        BlendMode = ForceAdditiveBlend ? BaseMaterial3D.BlendModeEnum.Add : BaseMaterial3D.BlendModeEnum.Mix,
+                        ShadingMode = ForceAdditiveBlend ? BaseMaterial3D.ShadingModeEnum.Unshaded : BaseMaterial3D.ShadingModeEnum.PerPixel,
+                        DisableReceiveShadows = ForceAdditiveBlend,
+                        Roughness = 0.9f,
+                    };
+                    sharedMaterials.Add(name, material);
+                }
+                _materials[name] = material;
             }
 
-            // Part models (armor, weapons) carry a single bind-pose action:
-            // the shared skeleton provides the animation set instead.
-            var animationSource = _skeleton ?? _bmd;
-            if (animationSource.Actions.Length > 0)
-                ActionIndex = Math.Clamp(ActionIndex, 0, animationSource.Actions.Length - 1);
-
-            // Preload all textures asynchronously: sync-waiting async IO on the
-            // Godot main thread deadlocks (continuation needs the blocked thread).
-            foreach (var mesh in _bmd.Meshes)
-            {
-                if (string.IsNullOrEmpty(mesh.TexturePath) || _textureCache.ContainsKey(mesh.TexturePath))
-                    continue;
-                var tex = await LoadTextureUncachedAsync(mesh);
-                _textureCache[mesh.TexturePath] = tex;
-                GD.Print($"  texture '{mesh.TexturePath}' -> {(tex == _fallbackTexture ? "FALLBACK" : "ok")} size={tex?.GetWidth()}x{tex?.GetHeight()}");
-            }
-
+            // 材质贴图逐个 await 期间节点可能已经在场景树里。此前先给 _bmd
+            // 赋值会让 _Process 在 _materials 尚未补齐时重建网格并抛出
+            // KeyNotFoundException，这里等全部资源就绪后再一次性启用渲染。
+            _bmd = bmd;
+            _skeleton = skeleton;
+            _boneWorld = new SNu.Matrix4x4[_bmd.Bones.Length];
             BuildMeshSurfaces(0);
-            var aabb = GetAabb();
-            GD.Print($"BMD loaded: {_bmd.Name}, meshes={_bmd.Meshes.Length}, bones={_bmd.Bones.Length}, actions={_bmd.Actions.Length}, aabb={aabb}");
-            foreach (var m in _bmd.Meshes)
-            {
-                var hist = new System.Collections.Generic.Dictionary<int, int>();
-                foreach (var t in m.Triangles)
-                {
-                    hist.TryGetValue(t.Polygon, out int c);
-                    hist[t.Polygon] = c + 1;
-                }
-                GD.Print($"  mesh tex={m.TexturePath} tris={m.Triangles.Length} hist=[{string.Join(",", hist.Select(kv => $"{kv.Key}x{kv.Value}"))}] verts={m.Vertices.Length}");
-                var t0 = m.Triangles[0];
-                GD.Print($"  tri0 poly={t0.Polygon} vi=[{string.Join(",", t0.VertexIndex)}] ti=[{string.Join(",", t0.TexCoordIndex)}]");
-                for (int i = 0; i < 6 && i < m.Vertices.Length; i++)
-                {
-                    var bv = m.Vertices[i];
-                    var world = bv.Node >= 0 && bv.Node < _boneWorld.Length ? FastTransform(_boneWorld[bv.Node], bv.Position) : bv.Position;
-                    GD.Print($"  v[{i}] node={bv.Node} local={bv.Position} world={world}");
-                }
-                for (int i = 0; i < 5 && i < _bmd.Bones.Length; i++)
-                {
-                    var b = _bmd.Bones[i];
-                    var hasData = b.Matrixes != null && b.Matrixes.Length > 0;
-                    GD.Print($"  bone[{i}] '{b.Name}' parent={b.Parent} actions={b.Matrixes?.Length ?? 0} pos0={(hasData ? b.Matrixes[0].Position?[0].ToString() : "-")} quat0={(hasData ? b.Matrixes[0].Quaternion?[0].ToString() : "-")}");
-                }
-            }
         }
 
         public bool HasActionInfo => _bmd?.Actions.Length > 0;
@@ -245,213 +326,80 @@ namespace MuGodotClient
             return result;
         }
 
-        // Per-texture surfaces: one surface per unique texture so each gets a material.
         public void BuildMeshSurfaces(int frame0, int frame1 = -1, float t = 0f)
         {
-            if (frame1 < 0) { frame1 = frame0; t = 0f; }
+            if (frame1 < 0)
+                frame1 = frame0;
             UpdateBoneWorld(frame0, frame1, t);
 
-            var arrMesh = new ArrayMesh();
+            var result = new ArrayMesh();
             foreach (var mesh in _bmd.Meshes)
             {
-                int count = 0;
-                foreach (var tri in mesh.Triangles)
-                    count += tri.Polygon;
-                if (count == 0) continue;
-
-                var positions = new Vector3[count];
-                var normals = new Vector3[count];
-                var uvs = new Vector2[count];
-                var indices = new int[count];
-
-                int v = 0;
-                foreach (var tri in mesh.Triangles)
+                var vertices = new List<Vector3>(mesh.Triangles.Length * 3);
+                var normals = new List<Vector3>(vertices.Capacity);
+                var uvs = new List<Vector2>(vertices.Capacity);
+                foreach (var face in mesh.Triangles)
                 {
-                    for (int j = 0; j < tri.Polygon; j++)
+                    if (face.Polygon < 3 || face.Polygon > face.VertexIndex.Length)
+                        continue;
+
+                    for (int corner = 1; corner + 1 < face.Polygon; corner++)
                     {
-                        int vi = tri.VertexIndex[j];
-                        var vert = mesh.Vertices[vi];
-                        var pos = vert.Node >= 0 && vert.Node < _boneWorld.Length
-                            ? FastTransform(_boneWorld[vert.Node], vert.Position)
-                            : vert.Position;
-                        // MU world is Z-up; Godot is Y-up. Remap (x, y, z) -> (x, z, y).
-                        positions[v] = new Vector3(pos.X, pos.Z, pos.Y);
-
-                        int ni = tri.NormalIndex[j];
-                        var nrm = mesh.Normals[ni].Normal;
-                        normals[v] = new Vector3(nrm.X, nrm.Z, nrm.Y).Normalized();
-
-                        var tc = mesh.TexCoords[tri.TexCoordIndex[j]];
-                        uvs[v] = _flipV ? new Vector2(tc.U, 1f - tc.V) : new Vector2(tc.U, tc.V);
-                        indices[v] = v;
-                        v++;
+                        AddCorner(face, 0);
+                        AddCorner(face, corner);
+                        AddCorner(face, corner + 1);
                     }
                 }
 
-                var surface = new Godot.Collections.Array();
+                if (vertices.Count == 0)
+                    continue;
+                using var surface = new Godot.Collections.Array();
                 surface.Resize((int)Mesh.ArrayType.Max);
-                surface[(int)Mesh.ArrayType.Vertex] = positions;
-                surface[(int)Mesh.ArrayType.Normal] = normals;
-                surface[(int)Mesh.ArrayType.TexUV] = uvs;
-                surface[(int)Mesh.ArrayType.Index] = indices;
-                arrMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surface);
+                surface[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+                surface[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+                surface[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
+                result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surface);
+                result.SurfaceSetMaterial(result.GetSurfaceCount() - 1, _materials[mesh.TexturePath]);
 
-                if (!_materialCache.TryGetValue(mesh.TexturePath, out var mat))
+                void AddCorner(BMDTriangle face, int corner)
                 {
-                    mat = new StandardMaterial3D
-                    {
-                        AlbedoTexture = LoadTextureFor(mesh),
-                        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-                        ShadingMode = BaseMaterial3D.ShadingModeEnum.PerPixel,
-                    };
-                    _materialCache[mesh.TexturePath] = mat;
+                    var vertex = mesh.Vertices[face.VertexIndex[corner]];
+                    var position = vertex.Node >= 0 && vertex.Node < _boneWorld.Length
+                        ? SNu.Vector3.Transform(vertex.Position, _boneWorld[vertex.Node])
+                        : vertex.Position;
+                    vertices.Add(ToGodotAxes(position));
+
+                    var faceNormal = mesh.Normals[face.NormalIndex[corner]];
+                    var normal = faceNormal.Node >= 0 && faceNormal.Node < _boneWorld.Length
+                        ? SNu.Vector3.TransformNormal(faceNormal.Normal, _boneWorld[faceNormal.Node])
+                        : faceNormal.Normal;
+                    normals.Add(ToGodotAxes(normal).Normalized());
+                    var uv = mesh.TexCoords[face.TexCoordIndex[corner]];
+                    uvs.Add(new Vector2(uv.U, _flipV ? 1f - uv.V : uv.V));
                 }
-                arrMesh.SurfaceSetMaterial(arrMesh.GetSurfaceCount() - 1, mat);
             }
-            Mesh = arrMesh;
+            Mesh = result;
         }
 
-        private static SNu.Vector3 FastTransform(in SNu.Matrix4x4 m, in SNu.Vector3 p)
+        internal static Vector3 ToGodotAxes(SNu.Vector3 vector) => new(vector.X, vector.Z, vector.Y);
+    }
+
+    /// <summary>烘焙后的技能模型帧集合。</summary>
+    internal sealed class BakedBmdEffect
+    {
+        public BakedBmdEffect(Mesh[] frames)
         {
-            return new SNu.Vector3(
-                p.X * m.M11 + p.Y * m.M21 + p.Z * m.M31 + m.M41,
-                p.X * m.M12 + p.Y * m.M22 + p.Z * m.M32 + m.M42,
-                p.X * m.M13 + p.Y * m.M23 + p.Z * m.M33 + m.M43);
+            Frames = frames;
         }
 
-        private Texture2D _fallbackTexture;
+        public Mesh[] Frames { get; }
 
-        private readonly System.Collections.Generic.Dictionary<string, Texture2D> _textureCache = new();
-        private readonly System.Collections.Generic.Dictionary<string, StandardMaterial3D> _materialCache = new();
-
-        private Texture2D LoadTextureFor(BMDTextureMesh mesh)
+        public Mesh FrameAt(float elapsed, float framesPerSecond)
         {
-            if (string.IsNullOrEmpty(mesh.TexturePath))
-                return GetFallbackTexture();
-
-            // Preloaded by LoadAsync; per-frame access is cache-only.
-            return _textureCache.TryGetValue(mesh.TexturePath, out var cached)
-                ? cached
-                : GetFallbackTexture();
-        }
-
-        private async System.Threading.Tasks.Task<Texture2D> LoadTextureUncachedAsync(BMDTextureMesh mesh)
-        {
-            string baseDir = Path.GetDirectoryName(BmdPath) ?? "";
-            string raw = mesh.TexturePath.Replace('\\', '/');
-
-            // BMDs often reference "xxx.jpg" while the packed file is "xxx.ozt"/"xxx.ozj".
-            string stem = Path.GetFileNameWithoutExtension(raw);
-            string dir = Path.GetDirectoryName(raw);
-            string[] extensions = [".ozt", ".ozj", ".ozd", ".tga", ".jpg", ".bmp", ".png"];
-
-            foreach (string ext in extensions)
-            {
-                string name = stem + ext;
-                string tryPath = string.IsNullOrEmpty(dir)
-                    ? Path.Combine(baseDir, name)
-                    : Path.Combine(DataRoot, dir, name);
-                var tex = await TryLoadTextureFileAsync(tryPath);
-                if (tex != null)
-                    return tex;
-            }
-
-            // Also try sibling of the model itself.
-            string sibling = Path.Combine(baseDir, stem);
-            foreach (string ext in extensions)
-            {
-                var tex = await TryLoadTextureFileAsync(sibling + ext);
-                if (tex != null)
-                    return tex;
-            }
-
-            return GetFallbackTexture();
-        }
-
-        private async System.Threading.Tasks.Task<Texture2D> TryLoadTextureFileAsync(string path)
-        {
-            if (!File.Exists(path))
-                return null;
-            try
-            {
-                TextureData data;
-                string ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext == ".ozt") data = await new OZTReader().Load(path);
-                else if (ext == ".ozj") data = await new OZJReader().Load(path);
-                else if (ext == ".ozd") data = await new OZDReader().Load(path);
-                else
-                {
-                    // Raw image fallback through Godot's own loader.
-                    var image = Image.LoadFromFile(path);
-                    if (image == null) return null;
-                    return ImageTexture.CreateFromImage(image);
-                }
-
-                if (data.IsCompressed)
-                {
-                    GD.Print($"    tex {Path.GetFileName(path)}: compressed {data.Format} {data.Width}x{data.Height} bytes[0..8]={BitConverter.ToString(data.Data, 0, Math.Min(8, data.Data.Length))}");
-                    return DecodeCompressed(data);
-                }
-
-                GD.Print($"    tex {Path.GetFileName(path)}: raw {data.Width}x{data.Height} comp={data.Components} bytes[0..8]={BitConverter.ToString(data.Data, 0, Math.Min(8, data.Data.Length))}");
-                // OZJ readers emit tightly packed RGB24; convert to RGBA8 for Godot.
-                byte[] rgba = data.Components == 3
-                    ? Rgb24ToRgba(data.Data, data.Width * data.Height)
-                    : PadToSize(data.Data, data.Width * data.Height * 4);
-                var img = Image.CreateFromData(data.Width, data.Height, false, Image.Format.Rgba8, rgba);
-                return ImageTexture.CreateFromImage(img);
-            }
-            catch (Exception e)
-            {
-                GD.PrintErr($"texture load failed {path}: {e.Message}");
-                return null;
-            }
-        }
-
-        private static byte[] Rgb24ToRgba(byte[] rgb, int pixelCount)
-        {
-            var rgba = new byte[pixelCount * 4];
-            for (int i = 0; i < pixelCount; i++)
-            {
-                rgba[i * 4 + 0] = rgb[i * 3 + 0];
-                rgba[i * 4 + 1] = rgb[i * 3 + 1];
-                rgba[i * 4 + 2] = rgb[i * 3 + 2];
-                rgba[i * 4 + 3] = 255;
-            }
-            return rgba;
-        }
-
-        // OZT pads dimensions up to power-of-two but may keep the raw pixel count;
-        // Godot requires the buffer to match width*height*4 exactly.
-        private static byte[] PadToSize(byte[] src, int required)
-        {
-            if (src.Length == required)
-                return src;
-            var dst = new byte[required];
-            System.Array.Copy(src, dst, System.Math.Min(src.Length, required));
-            return dst;
-        }
-
-        private Texture2D DecodeCompressed(TextureData data)
-        {
-            // Same software DXT decoder the MonoGame client uses (DxtDecoder copy).
-            byte[] rgba = data.Format switch
-            {
-                TextureSurfaceFormat.Dxt1 => DxtDecoder.DecompressDXT1(data.Data, data.Width, data.Height),
-                TextureSurfaceFormat.Dxt3 => DxtDecoder.DecompressDXT3(data.Data, data.Width, data.Height),
-                _ => DxtDecoder.DecompressDXT5(data.Data, data.Width, data.Height),
-            };
-            var img = Image.CreateFromData(data.Width, data.Height, false, Image.Format.Rgba8, rgba);
-            return ImageTexture.CreateFromImage(img);
-        }
-
-        private Texture2D GetFallbackTexture()
-        {
-            if (_fallbackTexture != null) return _fallbackTexture;
-            var img = Image.CreateEmpty(4, 4, false, Image.Format.Rgba8);
-            img.Fill(new Color(0.7f, 0.7f, 0.7f, 1f));
-            _fallbackTexture = ImageTexture.CreateFromImage(img);
-            return _fallbackTexture;
+            if (Frames.Length == 1)
+                return Frames[0];
+            int index = Mathf.FloorToInt(elapsed * framesPerSecond);
+            return Frames[Mathf.PosMod(index, Frames.Length)];
         }
     }
 }

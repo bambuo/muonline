@@ -4,6 +4,7 @@
 // seconds after arrival; the message color follows the wire message type
 // (golden center notices, blue normal chat, green guild notices).
 
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -18,6 +19,9 @@ namespace MuGodotClient.UI
         private const float FadeDurationSeconds = 2f;
 
         private readonly List<Label> _messages = new();
+        private LineEdit _input;
+        public bool IsTyping => _input.HasFocus();
+        public event Action<string> MessageSubmitted;
 
         public override void _Ready()
         {
@@ -40,10 +44,42 @@ namespace MuGodotClient.UI
             _list.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _list.AddThemeConstantOverride("separation", 2);
             _list.MouseFilter = MouseFilterEnum.Ignore;
-            panel.AddChild(_list);
+            _list.SizeFlagsVertical = SizeFlags.ExpandFill;
+            var layout = new VBoxContainer();
+            panel.AddChild(layout);
+            layout.AddChild(_list);
+
+            _input = new LineEdit
+            {
+                Name = "ChatInput",
+                PlaceholderText = "聊天或输入 /move 地图名",
+                MaxLength = 200,
+                Visible = false,
+            };
+            MuTheme.StyleField(_input);
+            _input.TextSubmitted += text =>
+            {
+                CloseInput();
+                if (!string.IsNullOrWhiteSpace(text))
+                    MessageSubmitted?.Invoke(text.Trim());
+            };
+            layout.AddChild(_input);
         }
 
         private VBoxContainer _list;
+
+        public void OpenInput()
+        {
+            _input.Show();
+            _input.GrabFocus();
+        }
+
+        public void CloseInput()
+        {
+            _input.ReleaseFocus();
+            _input.Clear();
+            _input.Hide();
+        }
 
         /// <summary>Adds one chat line (main thread only).</summary>
         public void AddMessage(string text, MessageType type)

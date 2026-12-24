@@ -1,17 +1,30 @@
 ; Engine configuration file.
-; Godot 4.8 spike project for the MuOnline client migration.
+; Godot 4.8 .NET client.
 
 config_version=5
 
 [application]
 
 config/name="MuGodotClient"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/login.tscn"
 config/features=PackedStringArray("4.8", "C#")
 
 [dotnet]
 
 project/assembly_name="GodotClient"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/stretch/scale=1.0
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true
 
 [rendering]
 

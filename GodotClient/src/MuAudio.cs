@@ -6,23 +6,33 @@
 // decoded by the small RIFF/PCM reader below into an AudioStreamWav.
 
 using System.IO;
+using System.Collections.Generic;
 using Godot;
 
 namespace MuGodotClient
 {
     public static class MuAudio
     {
+        private const int SfxVoiceCount = 8;
         private static AudioStreamPlayer _bgm;
-        private static AudioStreamPlayer _sfx;
+        private static readonly List<AudioStreamPlayer> _sfxPlayers = new(SfxVoiceCount);
+        private static readonly Dictionary<string, AudioStreamWav> _wavCache = new(System.StringComparer.OrdinalIgnoreCase);
+        private static int _nextSfxVoice;
         private static Node _host;
 
         public static void Init(Node host)
         {
             _host = host;
             _bgm = new AudioStreamPlayer { Bus = "Master" };
-            _sfx = new AudioStreamPlayer { Bus = "Master" };
             host.AddChild(_bgm);
-            host.AddChild(_sfx);
+            _sfxPlayers.Clear();
+            for (int i = 0; i < SfxVoiceCount; i++)
+            {
+                var player = new AudioStreamPlayer { Bus = "Master", Name = $"SfxVoice{i}" };
+                host.AddChild(player);
+                _sfxPlayers.Add(player);
+            }
+            _nextSfxVoice = 0;
         }
 
         /// <summary>Starts (or switches) the background music; loops forever.</summary>
@@ -49,21 +59,50 @@ namespace MuGodotClient
             GD.Print($"audio: bgm playing ({Path.GetFileName(path)})");
         }
 
-        /// <summary>Plays a one-shot sound effect.</summary>
-        public static void PlaySfx(string path)
+        /// <summary>播放一次性音效，使用多声道池避免挥砍声与命中声互相截断。</summary>
+        public static void PlaySfx(string path, float volumeDb = -3f)
         {
-            if (!EnsurePlayer(ref _sfx) || !File.Exists(path))
+            if (!File.Exists(path) || _host == null || !GodotObject.IsInstanceValid(_host))
                 return;
 
-            var stream = LoadWav(path);
-            if (stream == null)
+            if (!_wavCache.TryGetValue(path, out AudioStreamWav stream))
             {
-                GD.Print($"audio: sfx skipped ({Path.GetFileName(path)})");
-                return;
+                stream = LoadWav(path);
+                if (stream == null)
+                {
+                    GD.Print($"audio: sfx skipped ({Path.GetFileName(path)})");
+                    return;
+                }
+                _wavCache[path] = stream;
             }
-            _sfx.Stream = stream;
-            _sfx.VolumeDb = -3f;
-            _sfx.Play();
+
+            var player = SelectSfxVoice();
+            if (player == null)
+                return;
+            player.Stream = stream;
+            player.VolumeDb = volumeDb;
+            player.Play();
+        }
+
+        private static AudioStreamPlayer SelectSfxVoice()
+        {
+            if (_sfxPlayers.Count == 0)
+                return null;
+            for (int i = 0; i < _sfxPlayers.Count; i++)
+            {
+                int index = (_nextSfxVoice + i) % _sfxPlayers.Count;
+                var candidate = _sfxPlayers[index];
+                if (!GodotObject.IsInstanceValid(candidate))
+                    continue;
+                if (!candidate.Playing)
+                {
+                    _nextSfxVoice = (index + 1) % _sfxPlayers.Count;
+                    return candidate;
+                }
+            }
+            var fallback = _sfxPlayers[_nextSfxVoice % _sfxPlayers.Count];
+            _nextSfxVoice = (_nextSfxVoice + 1) % _sfxPlayers.Count;
+            return GodotObject.IsInstanceValid(fallback) ? fallback : null;
         }
 
         private static bool EnsurePlayer(ref AudioStreamPlayer player)

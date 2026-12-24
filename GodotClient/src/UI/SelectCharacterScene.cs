@@ -30,18 +30,26 @@ namespace MuGodotClient.UI
         // Online login handshake (socket-thread events land in these TCSes).
         private TaskCompletionSource<LoginResponse.LoginResult> _loginTcs;
         private TaskCompletionSource<IReadOnlyList<RosterEntry>> _rosterTcs;
+        private IReadOnlyList<RosterEntry> _onlineRoster;
+        private string _dataRoot;
         private bool _onlineReady;
+        private bool _enteringWorld;
+        private bool _offline;
 
         public override void _Ready()
         {
+            // Entry scene: inject the engine-agnostic runtime (the login scene
+            // usually did it already; keep it idempotent for direct starts).
+            Client.Main.CoreRuntime.AppLoggerFactory ??= Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
+            Client.Main.CoreRuntime.ScheduleOnMainThread = action => Callable.From(action).CallDeferred();
+            _dataRoot = GameData.Configure();
+
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             BuildUi();
 
-            if (GameSession.Client != null)
-            {
-                LoadDemoRoster(); // placeholders behind the "logging in…" status
+            _offline = GameSession.Client == null;
+            if (!_offline)
                 _ = RunOnlineLoginAsync();
-            }
             else
             {
                 LoadDemoRoster();
@@ -54,11 +62,16 @@ namespace MuGodotClient.UI
         private async Task RunOnlineLoginAsync()
         {
             var client = GameSession.Client;
-            void SetStatus(string text) => Callable.From(() => _status.Text = text).CallDeferred();
-            void ShowRoster(IReadOnlyList<RosterEntry> roster) => Callable.From(() => ApplyRoster(roster)).CallDeferred();
+            void SetStatus(string text)
+            {
+                if (IsInstanceValid(this) && IsInsideTree())
+                    _status.Text = text;
+            }
+            void ReceiveLogin(LoginResponse.LoginResult result) => _loginTcs?.TrySetResult(result);
+            void ReceiveRoster(IReadOnlyList<RosterEntry> roster) => _rosterTcs?.TrySetResult(roster);
 
-            client.LoginResultReceived += result => _loginTcs?.TrySetResult(result);
-            client.CharacterListReceived += roster => _rosterTcs?.TrySetResult(roster);
+            client.LoginResultReceived += ReceiveLogin;
+            client.CharacterListReceived += ReceiveRoster;
 
             try
             {
@@ -76,9 +89,17 @@ namespace MuGodotClient.UI
                     return;
                 }
 
+                if (GameSession.Client != client)
+                {
+                    await client.DisposeAsync();
+                    return;
+                }
+
                 SetStatus($"正在登录账号 {GameSession.Username}…");
                 _loginTcs = new TaskCompletionSource<LoginResponse.LoginResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-                await client.SendGameServerLoginAsync(GameSession.Username, GameSession.Password);
+                string password = GameSession.Password;
+                GameSession.Password = string.Empty;
+                await client.SendGameServerLoginAsync(GameSession.Username, password);
                 var loginDone = await Task.WhenAny(_loginTcs.Task, Task.Delay(8000));
                 if (loginDone != _loginTcs.Task)
                 {
@@ -103,7 +124,9 @@ namespace MuGodotClient.UI
 
                 _onlineReady = true;
                 var entries = _rosterTcs.Task.Result;
-                ShowRoster(entries);
+                if (!IsInstanceValid(this) || !IsInsideTree())
+                    return;
+                ApplyRoster(entries);
                 SetStatus(entries.Count > 0
                     ? $"已接收 {entries.Count} 个角色（双击直接进入）"
                     : "账号下没有角色 · 请先在服务端创建");
@@ -112,16 +135,32 @@ namespace MuGodotClient.UI
             {
                 SetStatus($"在线流程异常：{ex.Message}");
             }
+            finally
+            {
+                client.LoginResultReceived -= ReceiveLogin;
+                client.CharacterListReceived -= ReceiveRoster;
+                if (!_onlineReady && GameSession.Client == client)
+                    GameSession.Reset();
+            }
         }
 
         private void ApplyRoster(IReadOnlyList<RosterEntry> roster)
         {
+            _onlineRoster = roster;
             var entries = new List<Client.Main.Scenes.SelectCharacter.CharacterListEntry>(roster.Count);
             foreach (var entry in roster)
                 entries.Add(new Client.Main.Scenes.SelectCharacter.CharacterListEntry(
                     entry.Name, entry.Class, entry.Level, entry.Appearance));
             _state.Reset(entries);
             RebuildCards();
+
+            // Unattended live demo: pick the first character and enter.
+            if (OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") == "1" && entries.Count > 0)
+            {
+                _state.TryActivate(0, out _);
+                RefreshHighlights();
+                Callable.From(EnterWorld).CallDeferred();
+            }
         }
 
         private static string LoginFailText(LoginResponse.LoginResult result) => result switch
@@ -139,7 +178,8 @@ namespace MuGodotClient.UI
 
         private double _captureTimer;
         private int _captures;
-        private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1";
+        private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1"
+            && OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") != "1";
 
         public override void _Process(double delta)
         {
@@ -292,6 +332,10 @@ namespace MuGodotClient.UI
                 placeholder.AddThemeFontSizeOverride("font_size", 34);
                 placeholder.AddThemeColorOverride("font_color", MuTheme.GoldDim);
                 portrait.AddChild(placeholder);
+                var preview = new CharacterPreview();
+                portrait.AddChild(preview);
+                preview.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                preview.Configure(entry, _dataRoot, placeholder);
                 box.AddChild(portrait);
 
                 var name = new Label
@@ -321,7 +365,7 @@ namespace MuGodotClient.UI
 
         private void OnCardGuiInput(InputEvent @event, int index, string name)
         {
-            if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (_enteringWorld || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 return;
 
             if (_state.TryActivate(index, out _))
@@ -345,23 +389,61 @@ namespace MuGodotClient.UI
                 }
                 _cards[i].AddThemeStyleboxOverride("panel", style);
             }
-            _enterButton.Disabled = _state.ActiveIndex < 0;
+            _enterButton.Disabled = _enteringWorld || (!_offline && !_onlineReady) || _state.ActiveIndex < 0;
             if (_state.ActiveEntry is { } active)
                 _status.Text = $"已选择 {active.Name}（{ClassDisplayName(active.Class)} Lv {active.Level}）";
         }
 
         private async void EnterWorld()
         {
-            if (_state.ActiveIndex < 0)
+            if (!IsInsideTree() || _enteringWorld || _state.ActiveEntry is not { } entry)
                 return;
-            var entry = _state.ActiveEntry.GetValueOrDefault();
-            if (GameSession.Client is { } client && _onlineReady)
+            _enteringWorld = true;
+            _enterButton.Disabled = true;
+
+            try
             {
-                // Tell the server which character we play before switching scenes.
-                _status.Text = $"正在进入世界（{entry.Name}）…";
-                await client.SendSelectCharacterAsync(entry.Name);
+                if (!_offline)
+                {
+                    if (!_onlineReady || GameSession.Client is not { ConnectionManager.IsConnected: true } client)
+                        throw new InvalidOperationException("GameServer 连接已断开");
+
+                    _status.Text = $"正在进入世界（{entry.Name}）…";
+                    GameSession.State.Name = entry.Name;
+                    if (_onlineRoster != null)
+                    {
+                        foreach (var rosterEntry in _onlineRoster)
+                        {
+                            if (rosterEntry.Name != entry.Name)
+                                continue;
+                            GameSession.SelectCharacter(rosterEntry);
+                            break;
+                        }
+                    }
+                    await client.SendSelectCharacterAsync(entry.Name);
+                    await GameSession.WaitForWorldAsync(TimeSpan.FromSeconds(8));
+                    GD.Print($"Entering world with {entry.Name}");
+                }
+
+                if (IsInstanceValid(this) && IsInsideTree()
+                    && GetTree().ChangeSceneToFile("res://scenes/main.tscn") != Error.Ok)
+                    throw new InvalidOperationException("无法加载游戏场景");
             }
-            GetTree().ChangeSceneToFile("res://scenes/main.tscn");
+            catch (Exception ex)
+            {
+                if (!IsInstanceValid(this) || !IsInsideTree())
+                    return;
+                if (!_offline)
+                {
+                    _onlineReady = false;
+                    GameSession.Reset();
+                }
+                _enteringWorld = false;
+                RefreshHighlights();
+                _status.Text = ex is TimeoutException
+                    ? "进入世界超时，请返回登录后重试"
+                    : $"进入世界失败：{ex.Message}";
+            }
         }
 
         private static string ClassDisplayName(CharacterClassNumber @class) => @class switch

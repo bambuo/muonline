@@ -4,6 +4,7 @@
 // returned game servers, and hands off to the game scene. A "play offline"
 // path keeps the demo runnable without a local server.
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
@@ -22,13 +23,31 @@ namespace MuGodotClient.UI
         private ItemList _serverList;
         private Label _status;
         private MuNetworkClient _client;
+        private bool _transitioning;
 
         // Wire-protocol stub mode (MU_SPIKE_LOGIN_STUB=1): spins up the local
         // ConnectServer stub so the full list flow can be verified offline.
         private readonly bool _stubMode = OS.GetEnvironment("MU_SPIKE_LOGIN_STUB") == "1";
 
-        public override void _Ready()
+        // Unattended live demo (MU_SPIKE_AUTOLOGIN=1): fills the seeded test
+        // account and walks the whole flow into the game scene.
+        private readonly bool _autoLogin = OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") == "1";
+
+        public override async void _Ready()
         {
+            // Entry scene: inject the engine-agnostic runtime before any
+            // shared-library code (logging + main-thread marshalling) runs.
+            Client.Main.CoreRuntime.AppLoggerFactory ??= Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
+            Client.Main.CoreRuntime.ScheduleOnMainThread = action => Callable.From(action).CallDeferred();
+            GameData.Configure();
+
+            if (OS.GetEnvironment("MU_SPIKE_NET") == "1" || OS.GetEnvironment("MU_SPIKE_LIVE") == "1")
+            {
+                MuAudio.Init(this);
+                await NetSmoke.RunAsync();
+                return;
+            }
+
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             BuildUi();
 
@@ -38,12 +57,20 @@ namespace MuGodotClient.UI
                 // Give the stub listener a moment, then run the flow unattended.
                 _ = Task.Delay(800).ContinueWith(_ => Callable.From(OnConnectPressed).CallDeferred());
             }
+            else if (_autoLogin)
+            {
+                _userField.Text = OS.GetEnvironment("MU_LOGIN_USERNAME");
+                _passField.Text = OS.GetEnvironment("MU_LOGIN_PASSWORD");
+                if (_userField.Text.Length > 0)
+                    OnConnectPressed();
+            }
         }
 
         // Self-capture for visual verification (same env switch as the game scene).
         private double _captureTimer;
         private int _captures;
-        private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1";
+        private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1"
+            && OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") != "1";
 
         public override void _Process(double delta)
         {
@@ -67,7 +94,9 @@ namespace MuGodotClient.UI
 
         public override void _ExitTree()
         {
-            _ = _client?.DisposeAsync();
+            var client = _client;
+            _client = null;
+            _ = client?.DisposeAsync();
         }
 
         private void BuildUi()
@@ -135,11 +164,13 @@ namespace MuGodotClient.UI
 
             box.AddChild(MakeCaption("CONNECT SERVER", MuTheme.Gold));
 
-            _hostField = new LineEdit { Text = "127.0.0.1", PlaceholderText = "host" };
+            string host = OS.GetEnvironment("MU_CONNECT_HOST");
+            _hostField = new LineEdit { Text = string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host, PlaceholderText = "host" };
             MuTheme.StyleField(_hostField);
             box.AddChild(_hostField);
 
-            _portField = new LineEdit { Text = "44405", PlaceholderText = "port" };
+            string port = OS.GetEnvironment("MU_CONNECT_PORT");
+            _portField = new LineEdit { Text = string.IsNullOrWhiteSpace(port) ? "44405" : port, PlaceholderText = "port" };
             MuTheme.StyleField(_portField);
             box.AddChild(_portField);
 
@@ -170,6 +201,8 @@ namespace MuGodotClient.UI
             MuTheme.StyleButton(offline);
             offline.Pressed += () =>
             {
+                if (_transitioning)
+                    return;
                 GameSession.Reset();
                 GetTree().ChangeSceneToFile("res://scenes/select_character.tscn");
             };
@@ -183,49 +216,98 @@ namespace MuGodotClient.UI
 
         private async void OnConnectPressed()
         {
+            if (!IsInsideTree() || _transitioning || _connectButton.Disabled)
+                return;
+
+            string host = string.IsNullOrWhiteSpace(_hostField.Text) ? "127.0.0.1" : _hostField.Text.Trim();
+            if (!int.TryParse(_portField.Text.Trim(), out int port) || port is < 1 or > 65535)
+            {
+                _status.Text = "请输入 1 到 65535 之间的端口";
+                return;
+            }
+
             _connectButton.Disabled = true;
             _status.Text = "连接中…";
             _serverList.Clear();
             _enterButton.Disabled = true;
 
-            _client = new MuNetworkClient();
-            // Packet handlers run on the socket thread: marshal to the main thread.
-            _client.Log += msg => Callable.From(() => _status.Text = msg).CallDeferred();
-            _client.ServerListReceived += entries =>
-                Callable.From(() => FillServerList(entries)).CallDeferred();
+            var previousClient = _client;
+            var client = new MuNetworkClient();
+            _client = client;
+            client.ServerListReceived += entries =>
+                Callable.From(() =>
+                {
+                    if (_client == client)
+                        FillServerList(entries);
+                }).CallDeferred();
 
-            string host = string.IsNullOrWhiteSpace(_hostField.Text) ? "127.0.0.1" : _hostField.Text.Trim();
-            if (!int.TryParse(_portField.Text?.Trim(), out int port) || port <= 0)
-                port = 44405;
-
-            bool ok = await _client.ConnectConnectServerAsync(host, port);
-            _status.Text = ok
-                ? "已连接，正在请求服务器列表…"
-                : $"无法连接 {host}:{port}（本机没有 OpenMU？可用离线演示）";
-            _connectButton.Disabled = false;
+            try
+            {
+                if (previousClient != null)
+                    await previousClient.DisposeAsync();
+                bool ok = await client.ConnectConnectServerAsync(host, port);
+                if (_client == client && !ok)
+                    _status.Text = $"无法连接 {host}:{port}，可重试或进入离线演示";
+            }
+            catch (Exception ex)
+            {
+                if (_client == client)
+                    _status.Text = $"连接服务器失败：{ex.Message}";
+            }
+            finally
+            {
+                if (_client == client)
+                    _connectButton.Disabled = false;
+                else
+                    await client.DisposeAsync();
+            }
         }
 
         private async void OnEnterPressed()
         {
+            if (!IsInsideTree() || _transitioning)
+                return;
             int[] selected = _serverList.GetSelectedItems();
-            if (selected.Length == 0 || _client == null)
+            if (selected.Length == 0 || _client is not { ConnectionManager.IsConnected: true } client)
                 return;
 
             // Resolve the game-server endpoint via the ConnectServer
             // (ConnectionInfo handshake) before handing off to the roster.
             var entry = _lastServers[selected[0]];
-            GameSession.Username = _userField.Text?.Trim() ?? string.Empty;
-            GameSession.Password = _passField.Text ?? string.Empty;
-            if (GameSession.Username.Length == 0)
+            string username = _userField.Text.Trim();
+            if (username.Length == 0)
             {
                 _status.Text = "请先输入账号（OpenMU 默认账号见服务端配置）";
                 return;
             }
-            GameSession.BindClient(_client, (byte)entry.ServerId);
-            _status.Text = $"正在解析 Server {entry.ServerId} 的网关地址…";
-            await _client.RequestGameServerConnectionAsync(entry.ServerId);
-            _client = null; // ownership moved to the session
-            GetTree().ChangeSceneToFile("res://scenes/select_character.tscn");
+            _transitioning = true;
+            _client = null;
+            _connectButton.Disabled = _enterButton.Disabled = true;
+            GameSession.BindClient(client, entry.ServerId);
+            GameSession.Username = username;
+            GameSession.Password = _passField.Text;
+
+            try
+            {
+                _status.Text = $"正在解析 Server {entry.ServerId} 的网关地址…";
+                await client.RequestGameServerConnectionAsync(entry.ServerId);
+                if (IsInstanceValid(this) && IsInsideTree()
+                    && GetTree().ChangeSceneToFile("res://scenes/select_character.tscn") == Error.Ok)
+                    return;
+                GameSession.Reset();
+            }
+            catch (Exception ex)
+            {
+                GameSession.Reset();
+                if (IsInstanceValid(this) && IsInsideTree())
+                    _status.Text = $"无法进入选角：{ex.Message}";
+            }
+            if (IsInstanceValid(this) && IsInsideTree())
+            {
+                _transitioning = false;
+                _connectButton.Disabled = false;
+                _serverList.Clear();
+            }
         }
 
         private System.Collections.Generic.IReadOnlyList<ServerEntry> _lastServers
@@ -238,6 +320,13 @@ namespace MuGodotClient.UI
             foreach (var entry in entries)
                 _serverList.AddItem($"Server {entry.ServerId}   —   负载 {entry.LoadPercentage}%");
             _status.Text = $"已获取 {entries.Count} 台游戏服务器";
+
+            if (_autoLogin && entries.Count > 0)
+            {
+                _serverList.Select(0);
+                _enterButton.Disabled = false;
+                _ = Task.Delay(500).ContinueWith(_ => Callable.From(OnEnterPressed).CallDeferred());
+            }
         }
 
         private static Label MakeCaption(string text, Color tint)

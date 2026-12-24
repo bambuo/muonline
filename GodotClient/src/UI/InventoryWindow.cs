@@ -1,8 +1,8 @@
 // GodotClient/src/UI/InventoryWindow.cs
 // MU-style inventory window: dark panel with the gold trim, 8×8 slot grid
-// (slots 12..75 in S6 numbering). Items are colored by item group with the
-// item number as caption — the drag & drop move flow is a placeholder for
-// the next increment (click highlights the slot).
+// (slots 12..75 in S6 numbering). Each occupied slot renders the item's real
+// BMD model as a cached 64×64 thumbnail; until it is ready (or when the data
+// pack has no icon model) the slot shows its group tint and item number.
 
 using System.Collections.Generic;
 using Godot;
@@ -22,6 +22,7 @@ namespace MuGodotClient.UI
         public event System.Action<byte, byte, byte[]>? ItemMoveRequested;
 
         private Client.Main.Core.Client.CharacterState _state;
+        internal ItemIconViewport IconRenderer { get; set; }
 
         public override void _Ready()
         {
@@ -110,11 +111,18 @@ namespace MuGodotClient.UI
                     style.BgColor = GroupColor(group);
                     style.BorderColor = MuTheme.GoldDim;
                     text = number.ToString();
+                    if (cell.GetChildOrNull<TextureRect>(0) is { } pendingIcon)
+                        pendingIcon.Texture = null;
+                    if (cell.GetChildOrNull<Label>(1) is { } pendingCaption)
+                        pendingCaption.Visible = true;
                     LoadIconAsync(cell, group, number);
                 }
-                else if (cell.GetChildOrNull<TextureRect>(0) is { } icon)
+                else
                 {
-                    icon.Texture = null;
+                    if (cell.GetChildOrNull<TextureRect>(0) is { } icon)
+                        icon.Texture = null;
+                    if (cell.GetChildOrNull<Label>(1) is { } emptyCaption)
+                        emptyCaption.Visible = true;
                 }
                 cell.AddThemeStyleboxOverride("panel", style);
                 if (cell.GetChildOrNull<Label>(1) is { } caption)
@@ -122,17 +130,29 @@ namespace MuGodotClient.UI
             }
         }
 
-        // Icon via the item model's own OZJ/OZT texture (cached); the group
-        // color stays behind it as a tinted fallback.
+        // 用 item.bmd 对应 BMD 模型渲染真实缩略图，加载前保留编号与分组色作为占位。
         private async void LoadIconAsync(Panel cell, byte group, byte number)
         {
             var icon = cell.GetChildOrNull<TextureRect>(0);
             if (icon == null)
                 return;
-            var model = ItemIconLoader.ResolveModelPath(_dataRoot, group, number);
-            var texture = model != null ? await ItemIconLoader.LoadAsync(model, _dataRoot) : null;
-            if (GodotObject.IsInstanceValid(icon))
+            string key = $"{group}:{number}";
+            cell.SetMeta("icon_key", key);
+            var texture = await ItemIconLoader.LoadIconAsync(_dataRoot, group, number, IconRenderer);
+            if (GodotObject.IsInstanceValid(cell) && cell.HasMeta("icon_key")
+                && cell.GetMeta("icon_key").AsString() == key && GodotObject.IsInstanceValid(icon))
+            {
                 icon.Texture = texture;
+                if (cell.GetChildOrNull<Label>(1) is { } caption)
+                    caption.Visible = texture == null;
+                if (texture != null)
+                {
+                    var style = MakeSlotStyle();
+                    style.BgColor = new Color(0.08f, 0.09f, 0.13f, 0.9f);
+                    style.BorderColor = MuTheme.GoldDim;
+                    cell.AddThemeStyleboxOverride("panel", style);
+                }
+            }
         }
 
         // ── drag & drop: Godot control drag protocol ──

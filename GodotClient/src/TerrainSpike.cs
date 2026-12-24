@@ -6,9 +6,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Client.Data.ATT;
 using Client.Data.MAP;
 using Client.Data.OZB;
-using Client.Data.Texture;
 using Godot;
 
 namespace MuGodotClient
@@ -16,7 +16,9 @@ namespace MuGodotClient
     public partial class TerrainSpike : MeshInstance3D
     {
         public const int Size = 256;
-        public const float Scale = 100f;
+        public const float TileSize = 100f;
+        private const float TerrainHeightScale = 1.5f;
+        private const float SpecialHeight = 1200f;
 
         private static readonly Dictionary<int, string> TileFiles = new()
         {
@@ -30,25 +32,111 @@ namespace MuGodotClient
         };
 
         private OZB _height;
+        private TerrainAttribute _attributes;
+        private TerrainMapping _mapping;
+
+        public bool IsWalkable(int x, int y) =>
+            x >= 0 && y >= 0 && x < Size && y < Size &&
+            ((_attributes?.TerrainWall[y * Size + x] ?? TWFlags.None) & (TWFlags.NoMove | TWFlags.NoGround)) == 0;
+
+        /// <summary>Terrain SafeZone flag (TWFlags.SafeZone) at a tile.</summary>
+        public bool IsSafeZone(int x, int y) =>
+            x >= 0 && y >= 0 && x < Size && y < Size &&
+            (_attributes != null && (_attributes.TerrainWall[y * Size + x] & TWFlags.SafeZone) != 0);
+
+        public bool IsSafeZoneAtWorld(float worldX, float worldZ) =>
+            IsSafeZone(Mathf.FloorToInt(worldX / TileSize), Mathf.FloorToInt(worldZ / TileSize));
+
+        internal bool IsSceneryGround(int x, int y)
+        {
+            int index = y * Size + x;
+            var flags = _attributes?.TerrainWall[index] ?? TWFlags.None;
+            return (flags & (TWFlags.NoGround | TWFlags.Water | TWFlags.Action)) == 0
+                && GetSurfaceTile(index) != 5;
+        }
+
+        internal bool IsGrass(int x, int y) => GetSurfaceTile(y * Size + x) is 0 or 1;
+
+        internal int GetHeroTile(int x, int y)
+        {
+            if (_mapping.Layer1 == null || x < 0 || y < 0 || x >= Size || y >= Size)
+                return -1;
+            return _mapping.Layer1[y * Size + x];
+        }
+
+        private int GetSurfaceTile(int index) =>
+            _mapping.Alpha[index] >= 128 ? _mapping.Layer2[index] : _mapping.Layer1[index];
 
         // Terrain height (MU z-up -> Godot y-up after the mesh remap) at a tile corner.
         public float SampleHeight(int x, int y)
         {
             if (_height?.Data == null || x < 0 || y < 0 || x >= Size || y >= Size)
                 return 0f;
-            return _height.Data[Math.Min(y, Size - 1) * Size + Math.Min(x, Size - 1)].R;
+            int index = y * Size + x;
+            float height = _height.Data[index].R * TerrainHeightScale;
+            if (_attributes != null && (_attributes.TerrainWall[index] & TWFlags.Height) != 0)
+                height += SpecialHeight;
+            return height;
         }
 
-        public async Task LoadAsync(string worldFolder)
+        /// <summary>
+        /// Interpolates within the same two triangles used by the terrain mesh.
+        /// </summary>
+        public float SampleHeight(float x, float y)
         {
-            var map = await new MapReader().Load(Path.Combine(worldFolder, "EncTerrain1.map"));
-            OZB height = null;
-            var heightPath = Path.Combine(worldFolder, "TerrainHeight.OZB");
-            if (File.Exists(heightPath))
-                height = await new OZBReader().Load(heightPath);
-            _height = height;
+            if (_height?.Data == null)
+                return 0f;
+            int x0 = Mathf.Clamp((int)Mathf.Floor(x), 0, Size - 1);
+            int y0 = Mathf.Clamp((int)Mathf.Floor(y), 0, Size - 1);
+            int x1 = Mathf.Min(x0 + 1, Size - 1);
+            int y1 = Mathf.Min(y0 + 1, Size - 1);
+            float fx = Mathf.Clamp(x - x0, 0f, 1f);
+            float fy = Mathf.Clamp(y - y0, 0f, 1f);
+            float h00 = SampleHeight(x0, y0);
+            float h11 = SampleHeight(x1, y1);
+            return fx >= fy
+                ? h00 + (SampleHeight(x1, y0) - h00) * (fx - fy) + (h11 - h00) * fy
+                : h00 + (SampleHeight(x0, y1) - h00) * (fy - fx) + (h11 - h00) * fx;
+        }
 
-            float HeightAt(int x, int y) => SampleHeight(x, y);
+        public async Task LoadAsync(string dataRoot, int worldIndex)
+        {
+            string worldFolder = Path.Combine(dataRoot, $"World{worldIndex}");
+            if (!Directory.Exists(worldFolder))
+                throw new DirectoryNotFoundException($"缺少 World{worldIndex} ({dataRoot})");
+
+            // The data packs use mixed-case extensions even on case-sensitive hosts.
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in Directory.EnumerateFiles(worldFolder))
+                files.TryAdd(Path.GetFileName(path), path);
+
+            string mapName = $"EncTerrain{worldIndex}.map";
+            if (!files.TryGetValue(mapName, out string mapPath))
+                throw new FileNotFoundException($"缺少 {mapName} ({worldFolder})");
+            var map = _mapping = await new MapReader().Load(mapPath);
+            if (files.TryGetValue("TerrainHeight.OZB", out string heightPath))
+                _height = await new OZBReader().Load(heightPath);
+            if (files.TryGetValue($"EncTerrain{worldIndex}.att", out string attributePath))
+                _attributes = await new ATTReader().Load(attributePath);
+            if (OS.GetEnvironment("MU_SPIKE_DEBUG_ZONE") == "1")
+            {
+                int safeCount = 0;
+                if (_attributes != null)
+                    foreach (var flag in _attributes.TerrainWall)
+                        if ((flag & TWFlags.SafeZone) != 0) safeCount++;
+                TWFlags heroFlags = _attributes?.TerrainWall[128 * Size + 128] ?? TWFlags.None;
+                GD.Print($"zone: safeTiles={safeCount} (128,128)={IsSafeZone(128,128)} flags=0x{(int)heroFlags:X}");
+                int shown = 0;
+                for (int y = 100; y < 160 && shown < 8; y++)
+                for (int x = 100; x < 160 && shown < 8; x++)
+                    if (IsSafeZone(x, y) && IsWalkable(x, y))
+                    {
+                        GD.Print($"zone sample: ({x},{y})");
+                        shown++;
+                    }
+            }
+
+            float HeightAt(int x, int y) => SampleHeight(Math.Min(x, Size - 1), Math.Min(y, Size - 1));
 
             // Dual-layer terrain, mirroring TerrainRenderer.RenderTile (Client.Main/
             // Controls/Terrain/TerrainRenderer.cs:911-933): sample the 4 tile-corner
@@ -110,10 +198,11 @@ namespace MuGodotClient
             foreach (var ((texIdx, alphaLayer), tiles) in groups)
             {
                 string file = TileFiles.TryGetValue(texIdx, out var f) ? f : $"ExtTile{texIdx - 13:00}.ozj";
-                string path = Path.Combine(worldFolder, file);
+                if (!files.TryGetValue(file, out string path))
+                    continue;
                 if (!textures.TryGetValue(file, out var texture))
                 {
-                    texture = await LoadTextureAsync(path);
+                    texture = await BmdTextureLoader.TryLoadFileAsync(path);
                     textures[file] = texture;
                 }
                 if (texture == null)
@@ -135,15 +224,15 @@ namespace MuGodotClient
                 foreach (var tile in tiles)
                 {
                     int x = tile.x, y = tile.y;
-                    float wx = x * Scale, wy = y * Scale;
-                    // MU ground plane is (x, y) with Z up -> remap to Godot (x, -z) with Y up.
+                    float wx = x * TileSize, wy = y * TileSize;
+                    // MU ground plane (x, y) maps to Godot (x, z).
                     Vector3 p0 = new(wx, HeightAt(x, y) + lift, wy);
-                    Vector3 p1 = new(wx + Scale, HeightAt(x + 1, y) + lift, wy);
-                    Vector3 p2 = new(wx + Scale, HeightAt(x + 1, y + 1) + lift, wy + Scale);
-                    Vector3 p3 = new(wx, HeightAt(x, y + 1) + lift, wy + Scale);
+                    Vector3 p1 = new(wx + TileSize, HeightAt(x + 1, y) + lift, wy);
+                    Vector3 p2 = new(wx + TileSize, HeightAt(x + 1, y + 1) + lift, wy + TileSize);
+                    Vector3 p3 = new(wx, HeightAt(x, y + 1) + lift, wy + TileSize);
 
                     positions[v] = p0; positions[v + 1] = p1; positions[v + 2] = p2; positions[v + 3] = p3;
-                    var n = (p1 - p0).Cross(p3 - p0).Normalized();
+                    var n = (p3 - p0).Cross(p1 - p0).Normalized();
                     normals[v] = n; normals[v + 1] = n; normals[v + 2] = n; normals[v + 3] = n;
 
                     uvs[v] = new Vector2(0, 0); uvs[v + 1] = new Vector2(1, 0);
@@ -183,44 +272,12 @@ namespace MuGodotClient
                 if (alphaLayer) alphaSurfaces++;
             }
 
-            Mesh = arrMesh;
+            if (surfaces == alphaSurfaces)
+                throw new InvalidDataException($"未找到可用的地表贴图 ({worldFolder})");
+            if (IsInstanceValid(this))
+                Mesh = arrMesh;
             GD.Print($"terrain loaded: {groups.Count} groups, {surfaces} surfaces ({alphaSurfaces} alpha-blended Layer2 overlays)");
         }
 
-        private static async Task<Texture2D> LoadTextureAsync(string path)
-        {
-            if (!File.Exists(path))
-            {
-                GD.PrintErr($"missing tile texture: {path}");
-                return null;
-            }
-            try
-            {
-                var data = await new OZJReader().Load(path);
-                byte[] rgba = data.Components == 3
-                    ? RgbToRgba(data.Data, data.Width * data.Height)
-                    : data.Data;
-                var img = Image.CreateFromData(data.Width, data.Height, false, Image.Format.Rgba8, rgba);
-                return ImageTexture.CreateFromImage(img);
-            }
-            catch (Exception e)
-            {
-                GD.PrintErr($"tile texture failed {path}: {e.Message}");
-                return null;
-            }
-        }
-
-        private static byte[] RgbToRgba(byte[] rgb, int pixels)
-        {
-            var rgba = new byte[pixels * 4];
-            for (int i = 0; i < pixels; i++)
-            {
-                rgba[i * 4 + 0] = rgb[i * 3 + 0];
-                rgba[i * 4 + 1] = rgb[i * 3 + 1];
-                rgba[i * 4 + 2] = rgb[i * 3 + 2];
-                rgba[i * 4 + 3] = 255;
-            }
-            return rgba;
-        }
     }
 }

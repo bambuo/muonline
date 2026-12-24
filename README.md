@@ -25,6 +25,41 @@
 
 https://youtu.be/_ekXCQI2byE
 
+## Godot client
+
+Open [GodotClient/project.godot](GodotClient/project.godot) in **Godot 4.8 .NET** with **.NET SDK 10** installed. Set `MU_DATA_ROOT` to your local Season 20 (1.20.61) `Data` directory, which contains `Player`, `Item`, `Local`, and the `WorldN` terrain folders. The default is `GodotClient/Data`.
+
+```sh
+dotnet build ./GodotClient/GodotClient.csproj -c Debug
+MU_DATA_ROOT=/path/to/Data godot --path ./GodotClient
+```
+
+Use your Season 6 OpenMU account and ConnectServer address in the login screen. The defaults are `127.0.0.1:44405`. The **离线演示** button opens a sample roster and Lorencia using the same local assets. Move with WASD or the arrow keys, hold Shift to run, and use I for inventory, K for skills, B for the shop window, and Esc to return to login.
+
+In an online game, press Enter and submit `/move Devias` or `/move Lorencia` to use OpenMU's warp command. The server checks the character's level and Zen. Keep the destination's terrain files in the data root, for example `World1` for Lorencia and `World3` for Devias. The HUD shows the new map and tile once the scene is ready.
+
+Press `Space` for a basic attack. Select a skill in the `K` skill window to bind it to `Q`, then press `Q` to cast it. Targeted skills use the nearest entity in range; area skills use the direction the hero is facing.
+
+Skills `2, 3, 4, 5, 8, 9, 10, 12, 14, 17, 39, 41, 42, 43` load their original Season 20 `Effect` textures and `Skill` BMD models, including animated frames and original sound effects. Other skills keep the colored procedural fallback.
+
+Skill icons are sliced from the original `Interface/newui_skill*.OZJ` and `newui_command.OZJ` atlases (20×28 cells) and shown in the skill window and the `Q` quick slot. Inventory slots and shop rows render each item's `Local/item.bmd` model into a cached 64×64 thumbnail; items without a model keep the group-tinted number placeholder.
+
+Equipment and ornament rendering decodes the Season 6 appearance flags (item level, Excellent, Ancient, wing tier/type and hand groups) and also reads equipped inventory slots. Armor and weapons at +7/+9/+10 or with Excellent/Ancient options use the ported `ItemMaterial` glow and shimmer shader, attacks draw a weapon trail colored by item quality, and the left hand loads shields/off-hand weapons as well as the right-hand weapon. Wings and capes are attached at the back bone with alpha blending; Dark Lord capes flutter, and `Wing403` gets its bone-attached flare/cursor effects from the original client. Helper/pet slot items and appearance flags load the classic Dark Horse, Uniria, Dinorant and black/blue/gold/red Fenrir mounts with their own idle/run/skill animations and mounted rider animation sets. The offline demo equips a +13 Excellent sword, +9 armor set, Ancient helm and wings for visual review; set `MU_SPIKE_EQUIP_DEMO=0` to turn it off, `MU_SPIKE_DEMO_WING_INDEX=416` to preview `Wing403`, or `MU_SPIKE_DEMO_MOUNT=12` / `MU_SPIKE_DEMO_PET_ITEM=4` to preview a mounted character.
+
+Non-riding companion pets from helper items are also rendered: Guardian Angel and Satan (`helper01/02`), Demon, Spirit of Guardian, Rudolph, Panda, Skeleton and Unicorn. Their scale is read from `Local/pet.bmd`; they orbit and bob beside the owner, use additive blending for the old glow-sprite helpers, and stay visible while the mount is dismounted. `MU_SPIKE_DEMO_PET_ITEM=0/1/64/67/106/123` previews individual followers. Terrain `SafeZone` flags from `EncTerrain*.att` are applied at runtime: entering a safe tile hides the mount and switches the rider back to ground idle/walk/run actions, and leaving it restores the mount and riding actions. Modern Season 20 wing models automatically compose sibling `*_core1` / `*_core2` glow BMD overlays at the same back-bone anchor, and model-embedded cloak/wing glow textures load through the standard BMD material pipeline.
+
+Mouse controls are also available. Left-click walkable ground to move there using terrain pathfinding. Left-click a character or monster to select it; nearby targets are attacked immediately, while distant targets are approached first. Right-click a combat target to cast the bound skill, or right-click the ground to aim an area skill there. Open UI panels keep their own mouse input.
+
+Static scenery uses the map's `WorldN/EncTerrainN.obj` placement file and BMD models in `ObjectN`. Terrain-only packs get generated vegetation and terrain dressing. Lorencia and Devias also get original settlements with houses, wells, and roadside lanterns. Scenery loads and unloads with its map.
+
+The headless protocol smoke uses local fixture servers on ports 44405 and 55901. It exits with status 0 on success.
+
+```sh
+MU_SPIKE_NET=1 godot --headless --path ./GodotClient
+```
+
+For a live protocol smoke, use `MU_SPIKE_LIVE=1` with `MU_LOGIN_USERNAME`, `MU_LOGIN_PASSWORD` and, if needed, `MU_CONNECT_HOST` and `MU_CONNECT_PORT`. The test account needs an existing character.
+
 ---
 
 ## 🎮 Features
