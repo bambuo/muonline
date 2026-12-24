@@ -22,6 +22,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Client.Data.BMD;
 using Godot;
+using PlayerAction = Client.Main.Models.PlayerAction;
 using SNu = System.Numerics;
 
 namespace MuGodotClient
@@ -336,6 +337,9 @@ namespace MuGodotClient
             _mountIdleAction = definition.Value.IdleAction;
             _mountRunAction = definition.Value.RunAction;
             _mountSkillAction = definition.Value.SkillAction;
+            mount.SetActionPlaySpeed(_mountIdleAction, definition.Value.IdlePlaySpeed);
+            mount.SetActionPlaySpeed(_mountRunAction, definition.Value.RunPlaySpeed);
+            mount.SetActionPlaySpeed(_mountSkillAction, definition.Value.SkillPlaySpeed);
             _lastMountPosition = GlobalPosition;
             mount.ActionIndex = _mountIdleAction;
             mount.Visible = IsRiding && !_dying && Visible;
@@ -479,6 +483,12 @@ namespace MuGodotClient
                     _ => -1,
                 },
             };
+            if (slot == PartSlot.Wings)
+            {
+                // 原版 MuMain 将普通翅膀整体挂在 bone[47]，并施加 (0, 0, 15) 的固定偏移。
+                part.HasAttachmentOffset = true;
+                part.AttachmentOffset = new SNu.Vector3(0f, 0f, 15f);
+            }
             part.Bmd = await new BMDReader().Load(bmdPath);
 
             // 骨骼名称对齐：把部件的每根骨骼映射到共享骨架。
@@ -701,6 +711,59 @@ namespace MuGodotClient
             if (!UsePlayerActionSpeeds)
                 return sourceSpeed;
 
+            // 与 PlayerObject.InitializeActionSpeeds 一致：骑乘动作使用独立速度表。
+            if (actionIndex >= (int)PlayerAction.PlayerFenrirAttack
+                && actionIndex <= (int)PlayerAction.PlayerFenrirWalkOneLeft)
+            {
+                if (actionIndex is >= (int)PlayerAction.PlayerFenrirRun
+                    and <= (int)PlayerAction.PlayerFenrirRunOneLeftElf)
+                {
+                    return 0.71f;
+                }
+                if (actionIndex is >= (int)PlayerAction.PlayerFenrirStand
+                    and <= (int)PlayerAction.PlayerFenrirStandOneLeft)
+                {
+                    return 0.40f;
+                }
+                if (actionIndex is >= (int)PlayerAction.PlayerFenrirWalk
+                    and <= (int)PlayerAction.PlayerFenrirWalkOneLeft)
+                {
+                    return 0.45f;
+                }
+                return actionIndex switch
+                {
+                    (int)PlayerAction.PlayerFenrirAttackMagic => 0.30f,
+                    (int)PlayerAction.PlayerFenrirAttackDarklordStrike => 0.30f,
+                    (int)PlayerAction.PlayerFenrirAttackDarklordSword => 0.28f,
+                    (int)PlayerAction.PlayerFenrirAttackDarklordTeleport => 0.30f,
+                    (int)PlayerAction.PlayerFenrirAttackDarklordFlash => 0.30f,
+                    _ => 0.45f,
+                };
+            }
+
+            if (actionIndex >= (int)PlayerAction.PlayerRageFenrir
+                && actionIndex <= (int)PlayerAction.PlayerRageFenrirAttackRight)
+            {
+                if (actionIndex is >= (int)PlayerAction.PlayerRageFenrirRun
+                    and <= (int)PlayerAction.PlayerRageFenrirRunOneLeft)
+                {
+                    return 0.355f;
+                }
+                if (actionIndex is >= (int)PlayerAction.PlayerRageFenrirStandTwoSword
+                    and <= (int)PlayerAction.PlayerRageFenrirStandOneLeft)
+                {
+                    return 0.20f;
+                }
+                if (actionIndex == (int)PlayerAction.PlayerRageFenrirStand)
+                    return 0.21f;
+                if (actionIndex is >= (int)PlayerAction.PlayerRageFenrirTwoSword
+                    and <= (int)PlayerAction.PlayerRageFenrirOneLeft)
+                {
+                    return 0.225f;
+                }
+                return 0.45f;
+            }
+
             if (actionIndex is >= 1 and <= 14)
                 return actionIndex switch
                 {
@@ -823,6 +886,9 @@ namespace MuGodotClient
             var anchor = part.ParentBoneLink >= 0 && part.ParentBoneLink < skeletonWorld.Length
                 ? skeletonWorld[part.ParentBoneLink]
                 : SNu.Matrix4x4.Identity;
+            var attachment = part.HasAttachmentOffset
+                ? SNu.Matrix4x4.CreateTranslation(part.AttachmentOffset)
+                : SNu.Matrix4x4.Identity;
 
             var bones = part.Bmd.Bones;
             for (int i = 0; i < bones.Length; i++)
@@ -836,7 +902,7 @@ namespace MuGodotClient
                 var parent = bones[i].Parent;
                 partWorld[i] = parent >= 0 && parent < i && parent < partWorld.Length
                     ? part.BindLocal[i] * partWorld[parent]
-                    : part.BindLocal[i] * anchor;
+                    : part.BindLocal[i] * attachment * anchor;
             }
         }
 
@@ -1324,6 +1390,8 @@ namespace MuGodotClient
             public int[] BoneToSkeleton;          // 各部件骨骼：对应骨架索引或 -1
             public SNu.Matrix4x4[] BindLocal;     // 部件自身的绑定姿态局部矩阵
             public SNu.Matrix4x4[] WorldScratch;  // 逐帧世界矩阵
+            public bool HasAttachmentOffset;
+            public SNu.Vector3 AttachmentOffset;
             public readonly Dictionary<string, Texture2D> Textures = new();
             public readonly Dictionary<string, bool> HasAlpha = new(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<int, Material> Materials = new();

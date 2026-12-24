@@ -1426,7 +1426,10 @@ namespace MuGodotClient
         // 高度贴合地形。MU 世界单位：1 地块 = 100。
         private const float WalkSpeed = 300f;
         private const float RunSpeed = 375f;
+        private const float FenrirRunDelayFrames = 20f;
+        private const float ReferenceFps = 60f;
         private bool _moving;
+        private float _ridingMoveFrames;
         private readonly bool _autoMove = OS.GetEnvironment("MU_SPIKE_AUTOMOVE") == "1";
         private float _elapsed;
 
@@ -1437,6 +1440,26 @@ namespace MuGodotClient
         private int HeroIdleAction => _player != null && _player.IsRiding ? _player.RidingIdleAction : ActionIdleSword;
         private int HeroWalkAction => _player != null && _player.IsRiding ? _player.RidingWalkAction : ActionWalkSword;
         private int HeroRunAction => _player != null && _player.IsRiding ? _player.RidingRunAction : ActionRunSword;
+
+        /// <summary>选择主角移动动作；芬里尔与原版一致，先播放 20 帧步行动作，再切到职业专用奔跑动作。</summary>
+        private int GetHeroMoveAction(bool running, float delta)
+        {
+            if (_player == null || !_player.IsRiding)
+            {
+                _ridingMoveFrames = 0f;
+                return running ? HeroRunAction : HeroWalkAction;
+            }
+
+            if (_player.VehicleIndex is >= 11 and <= 18)
+            {
+                _ridingMoveFrames = Mathf.Min(_ridingMoveFrames + delta * ReferenceFps, FenrirRunDelayFrames);
+                return _ridingMoveFrames >= FenrirRunDelayFrames ? HeroRunAction : HeroWalkAction;
+            }
+
+            // 暗黑马、独角兽和恐龙坐骑直接使用奔跑骑乘动作。
+            _ridingMoveFrames = FenrirRunDelayFrames;
+            return HeroRunAction;
+        }
 
         // 怪物 BMD 保持经典动作顺序：0 = 待机姿态，1 = 行走。
         // （主角的动作索引绝不能用于 NPC——Monster01 只有 7 个动作，索引 7 会被钳制到死亡姿态。）
@@ -1672,7 +1695,7 @@ namespace MuGodotClient
             _player.GlobalPosition = position;
             float heading = Mathf.Atan2(direction.X, direction.Z);
             _player.Rotation = new Vector3(0, Mathf.Snapped(heading, Mathf.Pi * 0.125f) + Mathf.Pi, 0);
-            int action = running ? HeroRunAction : HeroWalkAction;
+            int action = GetHeroMoveAction(running, (float)delta);
             if (_player.ActionIndex != action)
                 _player.ActionIndex = action;
             _moving = true;
@@ -1692,6 +1715,7 @@ namespace MuGodotClient
         private void FinishMousePath()
         {
             _moving = false;
+            _ridingMoveFrames = 0f;
             if (_player != null)
                 _player.ActionIndex = HeroIdleAction;
             _mousePath.Clear();
@@ -1767,7 +1791,7 @@ namespace MuGodotClient
                 float snapped = Mathf.Snapped(heading, Mathf.Pi / 8f);
                 _player.Rotation = new Vector3(0, snapped + Mathf.Pi, 0);
 
-                var targetAction = running ? HeroRunAction : HeroWalkAction;
+                var targetAction = GetHeroMoveAction(running, (float)delta);
                 if (_player.ActionIndex != targetAction)
                     _player.ActionIndex = targetAction;
                 _moving = true;
@@ -1794,6 +1818,7 @@ namespace MuGodotClient
             if (_moving)
             {
                 _moving = false;
+                _ridingMoveFrames = 0f;
                 _player.ActionIndex = HeroIdleAction;
             }
         }

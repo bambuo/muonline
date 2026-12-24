@@ -21,7 +21,19 @@ namespace MuGodotClient
         [Export] public string BmdPath { get; set; } = "";
         [Export] public string SkeletonBmdPath { get; set; } = "";
         [Export] public string DataRoot { get; set; } = "";
-        [Export] public int ActionIndex { get; set; } = 0;
+        private int _actionIndex;
+        [Export]
+        public int ActionIndex
+        {
+            get => _actionIndex;
+            set
+            {
+                if (_actionIndex == value)
+                    return;
+                _actionIndex = value;
+                _animTime = 0f;
+            }
+        }
         /// <summary>用于 helper01/02 等黑底发光贴图：加法混合并忽略暗部。</summary>
         public bool ForceAdditiveBlend { get; set; }
         public bool ForceAlphaBlend { get; set; }
@@ -33,6 +45,14 @@ namespace MuGodotClient
         private SNu.Matrix4x4[] _boneWorld;
         private float _animTime;
         private bool _flipV = true;
+        private readonly Dictionary<int, float> _actionPlaySpeedOverrides = new();
+
+        /// <summary>覆盖指定动作的播放速度，用于对齐 VehicleDatabase 中的坐骑速度配置。</summary>
+        public void SetActionPlaySpeed(int actionIndex, float playSpeed)
+        {
+            if (actionIndex >= 0 && playSpeed > 0f)
+                _actionPlaySpeedOverrides[actionIndex] = playSpeed;
+        }
 
         public override async void _Ready()
         {
@@ -222,7 +242,10 @@ namespace MuGodotClient
                 return;
 
             // 原客户端按播放速度推进帧；MU 动作帧率约为 24fps。
-            _animTime += (float)delta * 24f * action.PlaySpeed;
+            float playSpeed = _actionPlaySpeedOverrides.TryGetValue(ActionIndex, out float configuredSpeed)
+                ? configuredSpeed
+                : action.PlaySpeed == 0f ? 1f : action.PlaySpeed;
+            _animTime += (float)delta * 24f * playSpeed;
             float frameF = _animTime % action.NumAnimationKeys;
             int frame0 = (int)frameF;
             int frame1 = (frame0 + 1) % action.NumAnimationKeys;

@@ -88,7 +88,7 @@ namespace MuGodotClient
             // --- 右手（主武器）----------------------------------------------------
             string weapon = null;
             var rightEffect = ItemMaterialOptions.None;
-            bool hasRightWeapon = false;
+            bool hasRightWeapon = IsRidingWeapon(inventory, 1, look.RightHand, look.RightHandGroup);
             if (TryResolveHandVisual(dataRoot, inventory, 1, look.RightHand, look.RightHandGroup,
                     look.RightHandLevel, look.RightHandExcellent, look.RightHandAncient, out var rightVisual))
             {
@@ -96,7 +96,6 @@ namespace MuGodotClient
                 actor.SetPartEffect(BmdCompositeCharacter.PartSlot.Weapon2, rightVisual.Level,
                     rightVisual.Excellent, rightVisual.Ancient, fullAncient);
                 weapon = Path.GetFileName(rightVisual.Path);
-                hasRightWeapon = true;
                 rightEffect = new ItemMaterialOptions(rightVisual.Level, rightVisual.Excellent, rightVisual.Ancient, fullAncient);
             }
             else if (fallbackWeapon)
@@ -111,7 +110,7 @@ namespace MuGodotClient
 
             // --- 左手（副手武器/盾牌）---------------------------------------------
             string leftWeapon = null;
-            bool hasLeftWeapon = false;
+            bool hasLeftWeapon = IsRidingWeapon(inventory, 0, look.LeftHand, look.LeftHandGroup);
             if (TryResolveHandVisual(dataRoot, inventory, 0, look.LeftHand, look.LeftHandGroup,
                     look.LeftHandLevel, look.LeftHandExcellent, look.LeftHandAncient, out var leftVisual))
             {
@@ -119,7 +118,6 @@ namespace MuGodotClient
                 actor.SetPartEffect(BmdCompositeCharacter.PartSlot.Weapon1, leftVisual.Level,
                     leftVisual.Excellent, leftVisual.Ancient, fullAncient);
                 leftWeapon = Path.GetFileName(leftVisual.Path);
-                hasLeftWeapon = true;
             }
 
             // --- 翅膀/披风 --------------------------------------------------------
@@ -249,6 +247,51 @@ namespace MuGodotClient
             bool excellent = data.Length > 3 && (data[3] & 0x3F) != 0;
             bool ancient = data.Length > 4 && (data[4] & 0x0F) != 0;
             item = new EquippedItem(group, number, level, excellent, ancient);
+            return true;
+        }
+
+        /// <summary>
+        /// 判断某个手部槽位是否实际持有可用于骑乘动作选择的武器。
+        /// 与 MonoGame 基准一致：盾牌以及箭矢、弩箭等弹药不计入武器。
+        /// </summary>
+        /// <param name="inventory">角色背包数据；远程角色的外观回退路径可以为 <see langword="null"/>。</param>
+        /// <param name="inventorySlot">手部槽位编号。</param>
+        /// <param name="lookNumber">外观数据中的道具编号。</param>
+        /// <param name="lookGroup">外观数据中的道具组。</param>
+        /// <returns>该槽位持有武器时返回 <see langword="true"/>，持有盾牌、弹药或空槽时返回 <see langword="false"/>。</returns>
+        private static bool IsRidingWeapon(IReadOnlyDictionary<byte, byte[]> inventory, byte inventorySlot,
+            int lookNumber, int lookGroup)
+        {
+            byte group;
+            short number;
+            if (inventory != null && TryReadInventory(inventory, inventorySlot, out var item))
+            {
+                group = item.Group;
+                number = item.Number;
+            }
+            else
+            {
+                if (lookNumber <= 0 || lookGroup < 0 || lookGroup > byte.MaxValue)
+                    return false;
+
+                group = (byte)lookGroup;
+                number = (short)lookNumber;
+            }
+
+            // 0-5 为武器组；6 为盾牌，其他组为防具、翅膀、宠物或装饰品。
+            if (group > 5)
+                return false;
+
+            if (group == 4)
+            {
+                string name = ItemDatabase.GetItemDefinition(group, number)?.Name;
+                if (string.Equals(name, "Arrow", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "Bolt", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
             return true;
         }
 
@@ -418,10 +461,7 @@ namespace MuGodotClient
                         : hasRightWeapon ? (int)PlayerAction.PlayerFenrirWalkOneRight
                         : hasLeftWeapon ? (int)PlayerAction.PlayerFenrirWalkOneLeft
                         : (int)PlayerAction.PlayerFenrirWalk,
-                    dual ? (int)PlayerAction.PlayerFenrirRunTwoSword
-                        : hasRightWeapon ? (int)PlayerAction.PlayerFenrirRunOneRight
-                        : hasLeftWeapon ? (int)PlayerAction.PlayerFenrirRunOneLeft
-                        : (int)PlayerAction.PlayerFenrirRun,
+                    ResolveFenrirRunAction(classNumber, hasRightWeapon, hasLeftWeapon),
                     dual ? (int)PlayerAction.PlayerFenrirAttackTwoSword
                         : (hasRightWeapon || hasLeftWeapon) ? (int)PlayerAction.PlayerFenrirAttackOneSword
                         : (int)PlayerAction.PlayerFenrirAttack);
@@ -442,6 +482,42 @@ namespace MuGodotClient
                 armed ? (int)PlayerAction.PlayerRunRideWeapon : (int)PlayerAction.PlayerRunRide,
                 armed ? (int)PlayerAction.PlayerRunRideWeapon : (int)PlayerAction.PlayerRunRide,
                 (int)PlayerAction.PlayerAttackRideSword);
+        }
+
+        /// <summary>按原版分类规则选择非狂战士的芬里尔奔跑动作。</summary>
+        private static int ResolveFenrirRunAction(int classNumber, bool hasRightWeapon, bool hasLeftWeapon)
+        {
+            bool elf = classNumber == (int)CharacterClassNumber.FairyElf
+                || classNumber == (int)CharacterClassNumber.MuseElf
+                || classNumber == (int)CharacterClassNumber.HighElf;
+            bool wizard = classNumber == (int)CharacterClassNumber.DarkWizard
+                || classNumber == (int)CharacterClassNumber.SoulMaster
+                || classNumber == (int)CharacterClassNumber.GrandMaster;
+
+            if (hasRightWeapon && hasLeftWeapon)
+            {
+                return elf ? (int)PlayerAction.PlayerFenrirRunTwoSwordElf
+                    : wizard ? (int)PlayerAction.PlayerFenrirRunTwoSwordMagom
+                    : (int)PlayerAction.PlayerFenrirRunTwoSword;
+            }
+
+            if (hasRightWeapon)
+            {
+                return elf ? (int)PlayerAction.PlayerFenrirRunOneRightElf
+                    : wizard ? (int)PlayerAction.PlayerFenrirRunOneRightMagom
+                    : (int)PlayerAction.PlayerFenrirRunOneRight;
+            }
+
+            if (hasLeftWeapon)
+            {
+                return elf ? (int)PlayerAction.PlayerFenrirRunOneLeftElf
+                    : wizard ? (int)PlayerAction.PlayerFenrirRunOneLeftMagom
+                    : (int)PlayerAction.PlayerFenrirRunOneLeft;
+            }
+
+            return elf ? (int)PlayerAction.PlayerFenrirRunElf
+                : wizard ? (int)PlayerAction.PlayerFenrirRunMagom
+                : (int)PlayerAction.PlayerFenrirRun;
         }
 
         private static async Task<int> AddMaleSetAsync(BmdCompositeCharacter actor, string dataRoot, int setNumber)
