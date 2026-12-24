@@ -11,7 +11,7 @@ namespace Client.Data.BMD
         public short Texture { get; set; } = 0;
         public string TexturePath { get; set; } = string.Empty;
 
-        //for custom blending from json
+        // 从 JSON 配置读取的自定义混合模式。
         public string? BlendingMode { get; set; }
     }
 }

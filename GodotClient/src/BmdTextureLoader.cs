@@ -1,7 +1,6 @@
 // GodotClient/src/BmdTextureLoader.cs
-// Shared BMD texture loading for the composite character (OZT/OZJ/OZD + DXT
-// software decode through Godot ImageTexture). Extracted from the BmdModel
-// spike so multi-part characters can reuse it without touching that file.
+// 组合角色共享的 BMD 纹理加载器（OZT/OZJ/OZD + DXT 软解码为 Godot ImageTexture）。
+// 从 BmdModel 试验实现中抽出，供多部件角色复用而不修改该文件。
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +29,7 @@ namespace MuGodotClient
             }
         }
 
-        // BMDs usually reference "xxx.jpg" while the packed file is "xxx.ozt"/"xxx.ozj".
+        // BMD 通常引用 "xxx.jpg"，而实际打包文件为 "xxx.ozt"/"xxx.ozj"。
         private static readonly string[] Extensions = [".ozt", ".ozj", ".ozd", ".tga", ".jpg", ".bmp", ".png"];
 
         public static async Task<Texture2D> LoadAsync(string texturePath, string bmdDir, string dataRoot,
@@ -127,7 +126,7 @@ namespace MuGodotClient
                 if (data.IsCompressed)
                     return DecodeCompressed(data);
 
-                // OZJ readers emit tightly packed RGB24; convert to RGBA8 for Godot.
+                // OZJ 读取器输出紧凑 RGB24；转换为 Godot 需要的 RGBA8。
                 byte[] rgba = data.Components == 3
                     ? Rgb24ToRgba(data.Data, data.Width * data.Height)
                     : PadToSize(data.Data, data.Width * data.Height * 4);
@@ -154,8 +153,8 @@ namespace MuGodotClient
             return rgba;
         }
 
-        // OZT pads dimensions up to power-of-two but may keep the raw pixel count;
-        // Godot requires the buffer to match width*height*4 exactly.
+        // OZT 会将尺寸填充到 2 的幂，但可能保留原始像素数量；
+        // Godot 要求缓冲区长度严格等于 width*height*4。
         private static byte[] PadToSize(byte[] src, int required)
         {
             if (src.Length == required)

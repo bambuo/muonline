@@ -1,9 +1,8 @@
 // GodotClient/src/MuAudio.cs
-// Audio pipeline for the Godot client. The original MU layout is plain
-// files: Data/Music/*.mp3 for the BGM and Data/Sound/*.wav for effects —
-// this data set carries neither, so every entry point degrades gracefully
-// (a log line, no crash). MP3 loads through Godot's native decoder; WAV is
-// decoded by the small RIFF/PCM reader below into an AudioStreamWav.
+// Godot 客户端的音频管线。原版 MU 使用普通文件布局：
+// Data/Music/*.mp3 为背景音乐，Data/Sound/*.wav 为音效——
+// 本数据包不包含这些文件，因此所有入口都会优雅降级（仅输出日志，不崩溃）。
+// MP3 使用 Godot 原生解码器加载；WAV 由下方的小型 RIFF/PCM 读取器解码为 AudioStreamWav。
 
 using System.IO;
 using System.Collections.Generic;
@@ -35,7 +34,8 @@ namespace MuGodotClient
             _nextSfxVoice = 0;
         }
 
-        /// <summary>Starts (or switches) the background music; loops forever.</summary>
+        /// <summary>开始（或切换）背景音乐，并循环播放。</summary>
+        /// <param name="path">音乐文件路径；文件缺失时静默跳过。</param>
         public static void PlayBgm(string path)
         {
             if (!EnsurePlayer(ref _bgm))
@@ -131,7 +131,9 @@ namespace MuGodotClient
             }
         }
 
-        /// <summary>Minimal RIFF/WAVE reader: PCM 8/16-bit, mono or stereo.</summary>
+        /// <summary>最小化 RIFF/WAVE 读取器：支持 8/16 位 PCM、单声道或立体声。</summary>
+        /// <param name="path">WAV 文件路径。</param>
+        /// <returns>解码后的音频流；无法解析时返回 null。</returns>
         private static AudioStreamWav LoadWav(string path)
         {
             try
@@ -164,7 +166,7 @@ namespace MuGodotClient
                 if (pcm == null || bits is not (8 or 16) || channels is not (1 or 2))
                     return null;
 
-                // AudioStreamWav wants 16-bit samples; expand 8-bit unsigned.
+                // AudioStreamWav 需要 16 位采样；将 8 位无符号采样扩展为 16 位。
                 byte[] samples = bits == 16 ? pcm : Expand8To16(pcm);
                 return new AudioStreamWav
                 {

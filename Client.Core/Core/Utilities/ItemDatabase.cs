@@ -14,23 +14,23 @@ namespace Client.Main.Core.Utilities
 {
     public static class ItemDatabase
     {
-        /// <summary>Lookup cache: (Group, Id) → item definition.</summary>
+        /// <summary>查找缓存：(Group, Id) → 道具定义。</summary>
         private static readonly Lazy<Dictionary<(byte Group, short Id), ItemDefinition>> _definitions;
         private static readonly ILogger _logger = CoreRuntime.AppLoggerFactory?.CreateLogger("ItemDatabase");
 
         static ItemDatabase()
         {
-            // Use Lazy with Task.Run to avoid blocking the static constructor
-            // This prevents deadlocks when ItemBMDReader.Load() needs the UI thread
+            // 使用 Lazy 配合 Task.Run，避免阻塞静态构造函数。
+            // 这可防止 ItemBMDReader.Load() 需要界面线程时发生死锁。
             _definitions = new Lazy<Dictionary<(byte Group, short Id), ItemDefinition>>(() =>
             {
-                // Run initialization on a background thread to avoid deadlock
+                // 在后台线程执行初始化，避免死锁。
                 return Task.Run(InitializeItemDataAsync).GetAwaiter().GetResult();
             });
         }
 
         /// <summary>
-        /// Loads items.bmd from an embedded resource and builds the definition table.
+        /// 从内嵌资源加载 items.bmd 并构建定义表。
         /// </summary>
         private static async Task<Dictionary<(byte, short), ItemDefinition>> InitializeItemDataAsync()
         {
@@ -68,8 +68,8 @@ namespace Client.Main.Core.Utilities
                     int width = item.Width;
                     int height = item.Height;
 
-                    // Fix for bows and crossbows - they should always be 2 slots wide
-                    // Exclude arrows and bolts (ammunition)
+                    // 修正弓和弩的尺寸：它们应始终占 2 个槽位宽。
+                    // 排除箭矢和弩箭等弹药。
                     if (item.ItemSubGroup == 4 && itemName != "Arrow" && itemName != "Bolt") // Group 4
                     {
                         width = 2;
@@ -133,7 +133,7 @@ namespace Client.Main.Core.Utilities
                 return false;
             }
 
-            // Fast path: exact (case-insensitive) match.
+            // 快速路径：精确匹配，不区分大小写。
             foreach (var def in _definitions.Value.Values)
             {
                 if (def?.Name != null && def.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
@@ -143,7 +143,7 @@ namespace Client.Main.Core.Utilities
                 }
             }
 
-            // Fallback: normalized match (ignores punctuation and article "the").
+            // 回退：规范化匹配，忽略标点和冠词 "the"。
             string normalized = NormalizeItemName(name);
             if (string.IsNullOrEmpty(normalized))
             {
@@ -199,7 +199,7 @@ namespace Client.Main.Core.Utilities
                 return string.Empty;
             }
 
-            // Remove "the" to match strings like "Scroll of the Emperor" vs "Scroll of Emperor".
+            // 移除 "the"，以便匹配 "Scroll of the Emperor" 与 "Scroll of Emperor" 这类名称。
             var filtered = parts.Where(p => !p.Equals("the", StringComparison.Ordinal)).ToArray();
             return string.Join(' ', filtered);
         }

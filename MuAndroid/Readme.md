@@ -1,44 +1,44 @@
 # MuAndroid
 
-Android platform head for the MuOnline client.
+MuOnline 客户端的 Android 平台项目。
 
-## Requirements
+## 环境要求
 
 - .NET 10 SDK
-- Android SDK with API-36 platform installed
-- Android SDK path set (typically `C:\Users\<username>\AppData\Local\Android\Sdk` on Windows)
+- 已安装 API-36 平台的 Android SDK
+- 已配置 Android SDK 路径（Windows 上通常为 `C:\Users\<username>\AppData\Local\Android\Sdk`）
 
-## Building
+## 构建
 
-### Install Android Dependencies
+### 安装 Android 依赖
 
-First-time setup requires installing the Android SDK API-36 platform:
+首次配置需要安装 Android SDK API-36 平台：
 
 ```bash
 dotnet build -t:InstallAndroidDependencies -f net10.0-android "-p:AndroidSdkDirectory=C:\Users\<username>\AppData\Local\Android\Sdk"
 ```
 
-### Build Release
+### 构建 Release 版本
 
 ```bash
 dotnet build MuAndroid.csproj -c Release -f net10.0-android "-p:AndroidSdkDirectory=C:\Users\<username>\AppData\Local\Android\Sdk" -p:AcceptAndroidSdkLicenses=true
 ```
 
-### Publish APK
+### 发布 APK
 
 ```bash
 dotnet publish MuAndroid.csproj -c Release -f net10.0-android "-p:AndroidSdkDirectory=C:\Users\<username>\AppData\Local\Android\Sdk" -p:AcceptAndroidSdkLicenses=true
 ```
 
-## Configuration
+## 配置
 
-- **Target Framework**: `net10.0-android`
-- **TargetPlatformVersion**: `36.0` (compile-time SDK level)
-- **targetSdkVersion**: `35` (runtime target in AndroidManifest.xml)
-- **SupportedOSPlatformVersion**: `23` (minimum Android 6.0)
+- **目标框架**：`net10.0-android`
+- **TargetPlatformVersion**：`36.0`（编译期 SDK 级别）
+- **targetSdkVersion**：`35`（`AndroidManifest.xml` 中的运行时目标）
+- **SupportedOSPlatformVersion**：`23`（最低 Android 6.0）
 
 ## CI/CD
 
-The project builds in GitHub Actions with Android SDK API-36 platform auto-installed.
+项目会在 GitHub Actions 中自动安装 Android SDK API-36 平台并构建。
 
-See `.github/workflows/build.yml` for the complete CI configuration.
+完整 CI 配置见 `.github/workflows/build.yml`。

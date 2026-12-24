@@ -129,7 +129,7 @@ namespace Client.Main.Core.Utilities
 
         public static IReadOnlyList<MixRecipe> GetChaosMachineRecipes()
         {
-            // Chaos Goblin uses the first three mix groups.
+            // 混沌哥布林使用前三个合成组。
             return GetRecipes(MixInventoryType.GoblinNormal)
                 .Concat(GetRecipes(MixInventoryType.GoblinChaosItem))
                 .Concat(GetRecipes(MixInventoryType.GoblinAdd380))
@@ -146,7 +146,7 @@ namespace Client.Main.Core.Utilities
 
             var mixItems = BuildMixItems(items);
 
-            // 1) Exact match
+            // 1）精确匹配。
             foreach (var recipe in recipes)
             {
                 ResetTestCounts(mixItems);
@@ -164,7 +164,7 @@ namespace Client.Main.Core.Utilities
                 }
             }
 
-            // 2) Similar recipe (best effort)
+            // 2）相似配方（尽力匹配）。
             ResetTestCounts(mixItems);
             var similar = FindMostSimilarRecipe(recipes, mixItems);
             return new ChaosMixEvaluation
@@ -176,7 +176,7 @@ namespace Client.Main.Core.Utilities
             };
         }
 
-        // ─────────────────────────── Parsing ───────────────────────────
+        // ─────────────────────────── 解析 ───────────────────────────
 
         private static MixDatabaseState LoadInternal()
         {
@@ -328,7 +328,7 @@ namespace Client.Main.Core.Utilities
             };
         }
 
-        // ──────────────────────── Evaluation ─────────────────────────
+        // ──────────────────────── 评估 ─────────────────────────
 
         private sealed class MixEvalState
         {
@@ -550,7 +550,7 @@ namespace Client.Main.Core.Utilities
 
         private static int CalcMixRate(MixRecipe recipe, List<MixItem> mixItems, MixEvalState state)
         {
-            // Charm bonus (only type 'A' in original)
+            // 追加奖励（原版仅支持 A 类型）。
             int totalCharmBonus = 0;
             for (int i = 0; i < mixItems.Count; i++)
             {
@@ -658,7 +658,7 @@ namespace Client.Main.Core.Utilities
                     iter++;
                     if (recipe.RateTokens[iter].Op != MixRateOp.Lp)
                     {
-                        // Best effort: still evaluate.
+                        // 尽力处理：继续执行评估。
                     }
                     iter++;
                     value = (int)MixrateAddSub(recipe, state, ref iter);
@@ -714,8 +714,8 @@ namespace Client.Main.Core.Utilities
 
         private static MixRecipe FindMostSimilarRecipe(IReadOnlyList<MixRecipe> recipes, List<MixItem> mixItems)
         {
-            // Simplified similarity: first recipe which shares at least one required source with current items,
-            // otherwise the first recipe.
+            // 简化相似度：选择与当前道具至少共享一种所需材料的首个配方，
+            // 没有匹配项时选择首个配方。
             if (recipes == null || recipes.Count == 0)
             {
                 return null;
@@ -741,13 +741,13 @@ namespace Client.Main.Core.Utilities
 
         private static uint EvaluateMixItemValue(short type, ItemDefinition definition)
         {
-            // Based on SourceMain5.2/source/MixMgr.cpp::EvaluateMixItemValue
-            // Types are (Group * 512) + Id.
-            // Jewel of Chaos: group 12 id 15 => 12*512+15 = 6159
-            // Jewel of Bless: group 14 id 13 => 14*512+13 = 7181
-            // Jewel of Soul:  group 14 id 14 => 14*512+14 = 7182
-            // Jewel of Creation: group 14 id 22 => 14*512+22 = 7190
-            // Jewel of Life: group 14 id 16 => 14*512+16 = 7184
+            // 依据 SourceMain5.2/source/MixMgr.cpp::EvaluateMixItemValue。
+            // 类型编号计算方式为 (Group * 512) + Id。
+            // 混沌宝石：group 12、id 15 => 12*512+15 = 6159。
+            // 祝福宝石：group 14、id 13 => 14*512+13 = 7181。
+            // 灵魂宝石：group 14、id 14 => 14*512+14 = 7182。
+            // 创造宝石：group 14、id 22 => 14*512+22 = 7190。
+            // 生命宝石：group 14、id 16 => 14*512+16 = 7184。
 
             return type switch
             {

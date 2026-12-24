@@ -56,7 +56,7 @@ namespace MuGodotClient
             var resolvedClass = (CharacterClassNumber)classNumber;
             bool fullAncient = look.FullAncientSet;
 
-            // --- Five armor slots -------------------------------------------------
+            // --- 五个防具槽位 -----------------------------------------------------
             int parts = 0;
             parts += await AddArmorPartAsync(actor, dataRoot, inventory,
                 BmdCompositeCharacter.PartSlot.Helm, 2, "Helm",
@@ -85,7 +85,7 @@ namespace MuGodotClient
                 parts = await AddMaleSetAsync(actor, dataRoot, setNumber);
             }
 
-            // --- Right hand (main weapon) ----------------------------------------
+            // --- 右手（主武器）----------------------------------------------------
             string weapon = null;
             var rightEffect = ItemMaterialOptions.None;
             bool hasRightWeapon = false;
@@ -109,7 +109,7 @@ namespace MuGodotClient
                 }
             }
 
-            // --- Left hand (off-hand weapon / shield) ----------------------------
+            // --- 左手（副手武器/盾牌）---------------------------------------------
             string leftWeapon = null;
             bool hasLeftWeapon = false;
             if (TryResolveHandVisual(dataRoot, inventory, 0, look.LeftHand, look.LeftHandGroup,
@@ -122,7 +122,7 @@ namespace MuGodotClient
                 hasLeftWeapon = true;
             }
 
-            // --- Wings / capes ----------------------------------------------------
+            // --- 翅膀/披风 --------------------------------------------------------
             string wingFile = null;
             string wingPath = ResolveWingPathForLook(dataRoot, inventory, look, classNumber, wingItemOverride);
             if (wingPath != null)
@@ -131,7 +131,7 @@ namespace MuGodotClient
                 wingFile = Path.GetFileName(wingPath);
             }
 
-            // --- Mount / rideable helper ----------------------------------------
+            // --- 坐骑/可骑乘宠物 --------------------------------------------------
             int vehicleIndex = ResolveVehicleIndex(look, inventory, vehicleOverride);
             bool wasMounted = actor.VehicleIndex >= 0;
             if (vehicleIndex >= 0)
@@ -156,7 +156,7 @@ namespace MuGodotClient
                 }
             }
 
-            // --- Non-riding follower pet ----------------------------------------
+            // --- 非骑乘跟随宠物 --------------------------------------------------
             string followerName = string.Empty;
             int followerIndex = vehicleIndex >= 0 ? -1 : ResolveFollowerHelperIndex(dataRoot, look, inventory);
             if (followerIndex >= 0 && FollowerPetCatalog.Resolve(dataRoot, followerIndex) is { } follower)
@@ -335,9 +335,9 @@ namespace MuGodotClient
             {
                 switch (pet.Number)
                 {
-                    case 2: return 7;  // Uniria horn
-                    case 3: return 8;  // Dinorant horn
-                    case 4: return 0;  // Dark Horse
+                    case 2: return 7;  // 尤尼里亚之角
+                    case 3: return 8;  // 迪诺兰特之角
+                    case 4: return 0;  // 暗黑马
                     case 37: return ResolveFenrirColor(look);
                 }
             }
@@ -364,7 +364,7 @@ namespace MuGodotClient
             if (look.HasBlackFenrir) return 11;
             if (look.HasBlueFenrir) return 12;
             if (look.HasGoldFenrir) return 13;
-            return 14; // default red
+            return 14; // 默认红色
         }
 
         private static bool IsMountHelperIndex(int helperIndex) => helperIndex is 2 or 3 or 4 or 37;

@@ -1,8 +1,8 @@
 // Client.Main/Networking/MonoGameNetworkAdapters.cs
-// MonoGame-side implementations of the Client.Core networking abstractions
-// (INetworkSettings / IPacketLoggingSettings / IUiNotifier / IGameWindowApi /
-// IGameSceneNavigator). MuGame injects these when constructing NetworkManager
-// so the shared networking layer stays engine-agnostic.
+// Client.Core 网络抽象的 MonoGame 侧实现，包括
+// INetworkSettings、IPacketLoggingSettings、IUiNotifier、IGameWindowApi 和
+// IGameSceneNavigator。MuGame 在构造 NetworkManager 时注入这些实现，
+// 使共享网络层保持与具体引擎无关。
 
 using System;
 using System.Collections.Generic;
@@ -21,8 +21,8 @@ using Client.Main.Scenes;
 namespace Client.Main.Networking
 {
     /// <summary>
-    /// Wraps <see cref="MuOnlineSettings"/> into the engine-agnostic
-    /// <see cref="INetworkSettings"/> consumed by Client.Core's NetworkManager.
+    /// 将 <see cref="MuOnlineSettings"/> 包装为与引擎无关、
+    /// 供 Client.Core 中 NetworkManager 使用的 <see cref="INetworkSettings"/>。
     /// </summary>
     public sealed class MuOnlineSettingsAdapter : INetworkSettings
     {
@@ -55,7 +55,7 @@ namespace Client.Main.Networking
     }
 
     /// <summary>
-    /// Wraps <see cref="PacketLoggingSettings"/> for <see cref="IPacketLoggingSettings"/>.
+    /// 为 <see cref="IPacketLoggingSettings"/> 包装 <see cref="PacketLoggingSettings"/>。
     /// </summary>
     public sealed class PacketLoggingSettingsAdapter : IPacketLoggingSettings
     {
@@ -71,12 +71,12 @@ namespace Client.Main.Networking
     }
 
     /// <summary>
-    /// MonoGame UI feedback for the shared packet handlers: chat log entries,
-    /// message/info popups, confirm dialogs and UI sounds.
+    /// 为共享数据包处理器提供 MonoGame 界面反馈，包括聊天日志条目、
+    /// 消息与信息弹窗、确认对话框以及界面音效。
     /// </summary>
     public sealed class MonoGameUiNotifier : IUiNotifier
     {
-        /// <summary>NetworkChatMessageType values deliberately mirror Client.Main.Models.MessageType.</summary>
+        /// <summary>NetworkChatMessageType 的数值刻意与 Client.Main.Models.MessageType 保持一致。</summary>
         private static MessageType Map(NetworkChatMessageType type) => (MessageType)(int)type;
 
         public void AddChatMessage(string sender, string message, NetworkChatMessageType type)
@@ -96,14 +96,14 @@ namespace Client.Main.Networking
     }
 
     /// <summary>
-    /// MonoGame window/world operations for the shared packet handlers
-    /// (trade, vault, Blood Castle timers, Devil Square dialogs, pickup state).
+    /// 为共享数据包处理器提供 MonoGame 窗口和世界操作，
+    /// 包括交易、仓库、血色城堡计时器、恶魔广场对话框和拾取状态。
     /// </summary>
     public sealed class MonoGameGameWindowApi : IGameWindowApi
     {
         private static GameScene CurrentGameScene => MuGame.Instance?.ActiveScene as GameScene;
 
-        // ───────────── Trade ─────────────
+        // ───────────── 交易 ─────────────
         public void OpenTradeWindow()
         {
             var scene = CurrentGameScene;
@@ -113,7 +113,7 @@ namespace Client.Main.Networking
                 scene.TradeControl.BringToFront();
             }
 
-            // Auto-open inventory as requested
+            // 按请求自动打开背包。
             scene?.InventoryControl?.Show();
         }
 
@@ -121,10 +121,10 @@ namespace Client.Main.Networking
 
         public void ShowInventoryWindow() => CurrentGameScene?.InventoryControl?.Show();
 
-        // ───────────── Vault ─────────────
+        // ───────────── 仓库 ─────────────
         public void SetVaultZen(uint amount) => VaultControl.Instance.SetVaultZen(amount);
 
-        // ───────────── Blood Castle ─────────────
+        // ───────────── 血色城堡 ─────────────
         public void ShowBloodCastleTimerWindow()
         {
             var timeControl = BloodCastleTimeControl.Instance;
@@ -145,16 +145,16 @@ namespace Client.Main.Networking
         public void ShowBloodCastleResult(bool success, ulong experience, int zen, int score)
             => BloodCastleResultControl.Instance.ShowResult(success, experience, zen, score);
 
-        // ───────────── Devil Square ─────────────
+        // ───────────── 恶魔广场 ─────────────
         public void CloseDevilSquareEnterWindow() => DevilSquareEnterControl.Instance.CloseWindow();
 
         public void StartDevilSquareCountdown(MUnique.OpenMU.Network.Packets.ServerToClient.UpdateMiniGameState.MiniGameTypeState state)
             => DevilSquareCountdownControl.Instance.StartCountdown(state);
 
-        // ───────────── World ─────────────
+        // ───────────── 世界 ─────────────
         /// <summary>
-        /// Clears the pickup highlight on the dropped-item visual referenced by
-        /// the raw network id (mirrors the previous InventoryHandler logic).
+        /// 清除指定原始网络 ID 对应的掉落物视觉对象上的拾取高亮，
+        /// 该逻辑与之前 InventoryHandler 中的实现一致。
         /// </summary>
         public void ResetPendingPickup(ushort rawId)
         {
@@ -179,8 +179,8 @@ namespace Client.Main.Networking
     }
 
     /// <summary>
-    /// MonoGame scene navigation for NetworkManager respawn/map-change flows.
-    /// Encapsulates MuGame.ActiveScene checks and GameScene world switching.
+    /// 为 NetworkManager 的重生和地图切换流程提供 MonoGame 场景导航。
+    /// 封装 MuGame.ActiveScene 检查与 GameScene 世界切换。
     /// </summary>
     public sealed class MonoGameSceneNavigator : IGameSceneNavigator
     {
@@ -198,8 +198,8 @@ namespace Client.Main.Networking
         public void ChangeToNewGameScene() => MuGame.Instance?.ChangeScene(new GameScene());
 
         /// <summary>
-        /// Resets the local hero to the given tile/heading after respawn or teleport,
-        /// synchronizing movement targets to avoid spurious walk animations.
+        /// 重生或传送后将本地主角重置到指定地块和朝向，
+        /// 并同步移动目标以避免错误播放行走动画。
         /// </summary>
         public void ResetHero(byte x, byte y, byte direction)
         {
@@ -211,7 +211,7 @@ namespace Client.Main.Networking
             hero.Reset();
             hero.Location = new Vector2(x, y);
             hero.Direction = (Client.Main.Models.Direction)direction;
-            // Synchronize MoveTargetPosition to prevent walk animation after teleport
+            // 同步 MoveTargetPosition，防止传送后播放行走动画。
             hero.MoveTargetPosition = hero.TargetPosition;
             hero.Position = hero.TargetPosition;
         }

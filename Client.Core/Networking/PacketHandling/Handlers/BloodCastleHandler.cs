@@ -9,7 +9,7 @@ using Client.Main.Core.Utilities;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to Blood Castle event.
+    /// 处理血色城堡活动相关的数据包。
     /// </summary>
     public class BloodCastleHandler : IGamePacketHandler
     {
@@ -34,8 +34,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles Blood Castle game state updates (0x9B).
-        /// Updates timer, monster count, and quest item carrier.
+        /// 处理血色城堡游戏状态更新（0x9B）。
+        /// 更新计时器、怪物数量和任务道具携带者。
         /// </summary>
         [PacketHandler(0x9B, PacketRouter.NoSubCode)]
         public Task HandleMatchGameStateAsync(Memory<byte> packet)
@@ -65,7 +65,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     {
                         case 0: // Event start
                             _logger.LogInformation("Blood Castle event started!");
-                            // Play sound, set animations, etc.
+                            // 播放音效、设置动画等。
                             break;
 
                         case 1: // Playing - phase 1
@@ -74,19 +74,19 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             _gameWindowApi.SetBloodCastleTimerTime(remainSec);
                             _gameWindowApi.SetBloodCastleKillStatus(curKillMonster, maxKillMonster);
 
-                            // Handle quest item carrier display
+                            // 处理任务道具携带者的显示。
                             if (questItemCarrierIndex != 0xFFFF && questItemType != 0xFF)
                             {
                                 ushort maskedIndex = (ushort)(questItemCarrierIndex & 0x7FFF);
                                 _logger.LogDebug("Quest item carrier: Index={Index}, Type={Type}", maskedIndex, questItemType);
-                                // TODO: Display quest item on character model (EtcPart)
+                                // TODO：在角色模型上显示任务道具（EtcPart）。
                             }
                             break;
 
                         case 2: // Event end
                             _logger.LogInformation("Blood Castle event ended.");
                             _gameWindowApi.HideBloodCastleTimerWindow();
-                            // Stop background music, etc.
+                            // 停止背景音乐等。
                             break;
 
                         case 3: // Special state (bridge activation?)
@@ -108,8 +108,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles Blood Castle enter response (0x9A).
-        /// Server response after player attempts to enter Blood Castle.
+        /// 处理血色城堡进入响应（0x9A）。
+        /// 玩家尝试进入血色城堡后的服务端响应。
         /// </summary>
         [PacketHandler(0x9A, PacketRouter.NoSubCode)]
         public Task HandleBloodCastleEnterResponseAsync(Memory<byte> packet)
@@ -144,7 +144,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     if (result == 0)
                     {
                         _logger.LogInformation("Player successfully entered Blood Castle.");
-                        // Success - player will be teleported by server
+                        // 成功：服务端随后会传送玩家。
                     }
                     else
                     {
@@ -162,8 +162,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles Blood Castle result (0x9A sub ?).
-        /// This might be sent via a different packet structure - placeholder for now.
+        /// 处理血色城堡结果（0x9A，子操作码未知）。
+        /// 该消息可能使用不同的数据包结构，当前为占位实现。
         /// </summary>
         public void HandleBloodCastleResult(bool success, ulong experience, int zen, int score)
         {

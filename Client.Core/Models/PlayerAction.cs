@@ -6,7 +6,7 @@ namespace Client.Main.Models
     //     PlayerStopMale = 1,
     //     PlayerStopFemale = 2,
     //     PlayerStopSummoner = 3,
-    //     PlayerStopRagefighter = 4, // Stop/Idle (Rage Fighter)
+    //     PlayerStopRagefighter = 4, // 停止 / 待机（狂战士）。
     //     ActionUnknown5 = 5,
     //     ActionUnknown6 = 6,
     //     ActionUnknown7 = 7,
@@ -139,8 +139,8 @@ namespace Client.Main.Models
     //     ActionUnknown134 = 134,
     //     PlayerAttackRideTwoHandSword = 135,
     //     PlayerAttackRideSpear = 136,
-    //     TwistingSlashSkill = 137, // Skill (Twisting Slash)
-    //     RegularBlowSkill = 138, // Skill (Melee Blow?) - Uppercut/Cyclone? (154?)
+    //     TwistingSlashSkill = 137, // 技能（螺旋斩）。
+    //     RegularBlowSkill = 138, // 技能（近战重击？）——上挑 / 旋风斩？(154?)
     //     ActionUnknown139 = 139,
     //     ActionUnknown140 = 140,
     //     ActionUnknown141 = 141,
@@ -151,25 +151,25 @@ namespace Client.Main.Models
     //     PlayerAttackSkillSword5 = 146,
     //     PlayerAttackSkillWheel = 147,
     //     PlayerAttackSkillFuryStrike = 148,
-    //     GreaterFortitudeSkill = 149, // Skill (Greater Fortitude/Swell Life) (152?)
+    //     GreaterFortitudeSkill = 149, // 技能（坚韧强化 / 生命增强）(152?)
     //     ActionUnknown150 = 150,
-    //     PlayerSkillRideFly = 151, // Skill (Flying Riding)
+    //     PlayerSkillRideFly = 151, // 技能（飞行骑乘）。
     //     PlayerRideSkill = 152,
     //     PlayerAttackSkillSpear = 153,
     //     PlayerAttackDeathstab = 154,
-    //     PlayerSkillHellBegin = 155, // Skill (Hellfire Begin?)
-    //     PlayerSkillHellStart = 156, // Skill (Hellfire Start?)
+    //     PlayerSkillHellBegin = 155, // 技能（地狱火蓄力？）。
+    //     PlayerSkillHellStart = 156, // 技能（地狱火开始？）。
     //     ActionUnknown157 = 157,
-    //     PlayerSkillHand1 = 158, // Skill (Hand 1 - Magic?)
-    //     PlayerSkillHand2 = 159, // Skill (Hand 2 - Magic?)
+    //     PlayerSkillHand1 = 158, // 技能（手部动作 1——魔法？）。
+    //     PlayerSkillHand2 = 159, // 技能（手部动作 2——魔法？）。
     //     PlayerSkillAttUpOurforces = 160,
     //     ActionUnknown161 = 161,
-    //     PlayerSkillElf1 = 162, // Skill (Elf 1)
-    //     PlayerSkillTeleport = 163, // Skill (Teleport)
-    //     PlayerSkillFlash = 164, // Skill (Flash / Mass Teleport?)
-    //     PlayerSkillInferno = 165, // Skill (Inferno)
+    //     PlayerSkillElf1 = 162, // 技能（弓箭手动作 1）。
+    //     PlayerSkillTeleport = 163, // 技能（瞬间移动）。
+    //     PlayerSkillFlash = 164, // 技能（闪光 / 群体传送？）。
+    //     PlayerSkillInferno = 165, // 技能（地狱火环）。
     //     ActionUnknown166 = 166,
-    //     PlayerSkillHell = 167, // Skill (Hellfire Cast?)
+    //     PlayerSkillHell = 167, // 技能（施放地狱火？）。
     //     PlayerSkillHpUpOurforces = 168,
     //     ActionUnknown169 = 169,
     //     ActionUnknown170 = 170,
@@ -178,7 +178,7 @@ namespace Client.Main.Models
     //     ActionUnknown173 = 173,
     //     PlayerSkillBlowOfDestruction = 174,
     //     ActionUnknown175 = 175,
-    //     PlayerSkillSwellOfMp = 176, // Also known as Swell of Magic Power
+    //     PlayerSkillSwellOfMp = 176, // 又名魔力增强。
     //     PlayerSkillMultishotBowStand = 177,
     //     PlayerSkillMultishotBowFlying = 178,
     //     PlayerSkillMultishotCrossbowStand = 179,
@@ -214,7 +214,7 @@ namespace Client.Main.Models
     //     PlayerRunRide = 209,
     //     ActionUnknown210 = 210,
     //     PlayerAwkward1 = 211,
-    //     ActionUnknown212 = 212, // Get Hit / Shock
+    //     ActionUnknown212 = 212, // 受击 / 震击。
     //     ActionUnknown213 = 213,
     //     ActionUnknown214 = 214,
     //     PlayerSit1 = 215,
@@ -299,8 +299,8 @@ namespace Client.Main.Models
     //     ActionUnknown294 = 294,
     //     ActionUnknown295 = 295,
     //     ActionUnknown296 = 296,
-    //     PlayerStopRide = 297, // Fenrir/Horse/Uniria
-    //     ActionUnknown298 = 298, // Get up from ground?
+    //     PlayerStopRide = 297, // 芬里尔 / 马 / 独角兽。
+    //     ActionUnknown298 = 298, // 从地面起身？
     //     ActionUnknown299 = 299,
     //     ActionUnknown300 = 300,
     //     ActionUnknown301 = 301,
@@ -316,10 +316,10 @@ namespace Client.Main.Models
     //     ActionUnknown311 = 311,
     //     ActionUnknown312 = 312,
     //     ActionUnknown313 = 313,
-    //     PlayerDie1 = 314, // Die 1
-    //     PlayerDie2 = 315, // Die 2
-    //     PlayerDie3 = 316, // Die 3
-    //     PlayerDie4 = 317, // Die 4
+    //     PlayerDie1 = 314, // 死亡动作 1。
+    //     PlayerDie2 = 315, // 死亡动作 2。
+    //     PlayerDie3 = 316, // 死亡动作 3。
+    //     PlayerDie4 = 317, // 死亡动作 4。
     //     PlayerGreeting1 = 318,
     //     PlayerGreetingFemale1 = 319,
     //     PlayerGoodbye1 = 320,
@@ -332,13 +332,13 @@ namespace Client.Main.Models
     //     PlayerDirectionFemale1 = 327,
     //     PlayerGesture1 = 328,
     //     PlayerGestureFemale1 = 329,
-    //     PlayerUnknown1 = 330, // Shrug?
+    //     PlayerUnknown1 = 330, // 耸肩？
     //     PlayerRespect1 = 331,
     //     PlayerCry1 = 332,
     //     PlayerCryFemale1 = 333,
     //     PlayerDefense1 = 334,
     //     PlayerAwkwardFemale1 = 335,
-    //     PlayerSee1 = 336, // Look around?
+    //     PlayerSee1 = 336, // 四处张望？
     //     PlayerSeeFemale1 = 337,
     //     PlayerWin1 = 338,
     //     PlayerWinFemale1 = 339,
@@ -348,20 +348,20 @@ namespace Client.Main.Models
     //     PlayerSleepFemale1 = 343,
     //     PlayerCold1 = 344,
     //     PlayerColdFemale1 = 345,
-    //     PlayerAgain1 = 346, // Come on?
+    //     PlayerAgain1 = 346, // 来吧？
     //     PlayerComeUp = 347,
     //     PlayerShock = 348,
     //     PlayerSalute1 = 349,
     //     PlayerScissors = 350,
     //     PlayerRock = 351,
     //     PlayerPaper = 352,
-    //     PlayerHustle = 353, // Dance?
+    //     PlayerHustle = 353, // 舞蹈？
     //     PlayerProvocation = 354,
     //     PlayerLookAround = 355,
     //     PlayerCheers = 356,
-    //     PlayerKoreaHandclap = 357, // Dance?
+    //     PlayerKoreaHandclap = 357, // 舞蹈？
     //     PlayerPointDance = 358,
-    //     PlayerRush1 = 359, // Charge?
+    //     PlayerRush1 = 359, // 冲锋？
     //     PlayerSitFemale1 = 360,
     //     PlayerSitFemale2 = 361,
     //     ActionUnknown362 = 362,
@@ -375,12 +375,12 @@ namespace Client.Main.Models
     //     ActionUnknown370 = 370,
     //     ActionUnknown371 = 371,
     //     ActionUnknown372 = 372,
-    //     PlayerJack1 = 373, // Jack O'Lantern Emote 1
-    //     PlayerJack2 = 374, // Jack O'Lantern Emote 2
-    //     PlayerSanta1 = 375, // Santa Emote 1
-    //     PlayerSanta2 = 376, // Santa Emote 2
-    //     PlayerChangeUp = 377, // 3rd Class Change Up Effect?
-    //     PlayerRecoverSkill = 378, // Skill Recovery?
+    //     PlayerJack1 = 373, // 南瓜灯表情 1。
+    //     PlayerJack2 = 374, // 南瓜灯表情 2。
+    //     PlayerSanta1 = 375, // 圣诞老人表情 1。
+    //     PlayerSanta2 = 376, // 圣诞老人表情 2。
+    //     PlayerChangeUp = 377, // 第三次转职提升效果？
+    //     PlayerRecoverSkill = 378, // 恢复技能？
     //     MaxPlayerAction = 379,
     // }
 
@@ -399,7 +399,7 @@ namespace Client.Main.Models
         PlayerStopWand = 10,
         PlayerStopFly = 11,
         PlayerStopFlyCrossbow = 12,
-        PlayerStopRide = 13, // Fenrir/Horse/Uniria
+        PlayerStopRide = 13, // 芬里尔 / 马 / 独角兽。
         PlayerStopRideWeapon = 14,
 
         PlayerWalkMale = 15,
@@ -459,7 +459,7 @@ namespace Client.Main.Models
 
         PlayerAttackSkillWheel = 65,
         PlayerAttackSkillFuryStrike = 66,
-        PlayerSkillVitality = 67, // Skill (Vitality / Inner Strength?)
+        PlayerSkillVitality = 67, // 技能（活力 / 内在力量？）。
         PlayerSkillRider = 68,
         PlayerSkillRiderFly = 69,
         PlayerAttackSkillSpear = 70,
@@ -468,7 +468,7 @@ namespace Client.Main.Models
         PlayerSkillHellStart = 73,
 
         PlayerAttackEnd = 74,
-        PlayerFlyRide = 74, // Alias for PlayerAttackEnd
+        PlayerFlyRide = 74, // PlayerAttackEnd 的别名。
         PlayerFlyRideWeapon = 75,
         PlayerDarklordStand = 76,
         PlayerDarklordWalk = 77,
@@ -575,7 +575,7 @@ namespace Client.Main.Models
         PlayerSkillSummonFenrir = 175,
 
         PlayerSkillBlowOfDestruction = 176,
-        PlayerSkillSwellOfMp = 177, // Also known as Swell of Magic Power
+        PlayerSkillSwellOfMp = 177, // 又名魔力增强。
         PlayerSkillMultishotBowStand = 178,
         PlayerSkillMultishotBowFlying = 179,
         PlayerSkillMultishotCrossbowStand = 180,
@@ -598,13 +598,13 @@ namespace Client.Main.Models
         PlayerDirectionFemale1 = 196,
         PlayerGesture1 = 197,
         PlayerGestureFemale1 = 198,
-        PlayerUnknown1 = 199, // Shrug?
+        PlayerUnknown1 = 199, // 耸肩？
         PlayerUnknownFemale1 = 200,
         PlayerCry1 = 201,
         PlayerCryFemale1 = 202,
         PlayerAwkward1 = 203,
         PlayerAwkwardFemale1 = 204,
-        PlayerSee1 = 205, // Look around?
+        PlayerSee1 = 205, // 四处张望？
         PlayerSeeFemale1 = 206,
         PlayerWin1 = 207,
         PlayerWinFemale1 = 208,
@@ -614,20 +614,20 @@ namespace Client.Main.Models
         PlayerSleepFemale1 = 212,
         PlayerCold1 = 213,
         PlayerColdFemale1 = 214,
-        PlayerAgain1 = 215, // Come on?
+        PlayerAgain1 = 215, // 来吧？
         PlayerAgainFemale1 = 216,
         PlayerRespect1 = 217,
         PlayerSalute1 = 218,
         PlayerScissors = 219,
         PlayerRock = 220,
         PlayerPaper = 221,
-        PlayerHustle = 222, // Dance?
+        PlayerHustle = 222, // 舞蹈？
         PlayerProvocation = 223,
         PlayerLookAround = 224,
         PlayerCheers = 225,
-        PlayerKoreaHandclap = 226, // Dance?
-        PlayerPointDance = 227, // Dance?
-        PlayerRush1 = 228, // Charge?
+        PlayerKoreaHandclap = 226, // 舞蹈？
+        PlayerPointDance = 227, // 舞蹈？
+        PlayerRush1 = 228, // 冲锋？
         PlayerComeUp = 229,
         ActionUnknown230 = 230,
         PlayerDie1 = 231,
@@ -644,7 +644,7 @@ namespace Client.Main.Models
         PlayerJack2 = 242,
         PlayerSanta1 = 243,
         PlayerSanta2 = 244,
-        PlayerChangeUp = 245, // 3rd Class Change Up Effect?
+        PlayerChangeUp = 245, // 第三次转职提升效果？
         PlayerRecoverSkill = 246,
 
         PlayerSkillThrust = 247,
@@ -658,7 +658,7 @@ namespace Client.Main.Models
         PlayerSkillAttUpOurforces = 255,
         PlayerSkillHpUpOurforces = 256,
 
-        // Rage Fighter related animations
+        // 狂战士相关动画。
         PlayerRageUniAttack = 257,
         PlayerRageUniAttackOneRight = 258,
         PlayerRageUniRun = 259,

@@ -1,5 +1,5 @@
 // Client.Main/MathTypes/BoundingBox.cs
-// Engine-agnostic replacement for Microsoft.Xna.Framework.BoundingBox / Ray / ContainmentType.
+// Microsoft.Xna.Framework.BoundingBox、Ray 和 ContainmentType 的引擎无关替代类型。
 
 using System;
 using System.Numerics;
@@ -120,8 +120,8 @@ namespace Client.Main.MathTypes
 
         public readonly float? Intersects(BoundingBox box)
         {
-            // Slab method equivalent to the XNA implementation:
-            // returns entry distance, 0 when the origin is inside the box.
+            // 与 XNA 实现等价的 Slab 算法：
+            // 返回进入距离；原点位于包围盒内部时返回 0。
             float overallMin = float.MinValue, overallMax = float.MaxValue;
             bool anyHit = false;
 

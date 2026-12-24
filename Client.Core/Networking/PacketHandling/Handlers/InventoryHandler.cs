@@ -9,11 +9,11 @@ using MUnique.OpenMU.Network.Packets;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to inventory, items, and money updates.
+    /// 处理与背包、道具和金币更新相关的数据包。
     /// </summary>
     public class InventoryHandler : IGamePacketHandler
     {
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<InventoryHandler> _logger;
         private readonly CharacterState _characterState;
         private readonly NetworkManager _networkManager;
@@ -21,7 +21,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         private readonly IUiNotifier _uiNotifier;
         private readonly IGameWindowApi _gameWindowApi;
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public InventoryHandler(
             ILoggerFactory loggerFactory,
             CharacterState characterState,
@@ -38,7 +38,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             _gameWindowApi = gameWindowApi;
         }
 
-        // ─────────────────────── Packet Handlers ────────────────────────
+        // ─────────────────────── 数据包处理器 ────────────────────────
 
         [PacketHandler(0xF3, 0x10)]  // CharacterInventory
         public Task HandleCharacterInventoryAsync(Memory<byte> packet)
@@ -114,7 +114,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         {
             if (_targetVersion >= TargetProtocolVersion.Season6)
             {
-                // Season 6 extended client uses 0x22 without subcodes (slot is in header value).
+                // Season 6 扩展客户端使用 0x22 且不带子操作码，槽位位于包头值中。
                 return Task.CompletedTask;
             }
 
@@ -233,7 +233,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return Task.CompletedTask;
                 }
 
-                // Legacy behavior: sub-code indicates failure reason or slot.
+                // 旧版行为：子操作码表示失败原因或槽位。
                 byte subCodeOrSlotByte = packet.Span[3];
                 var failReasonEnum = (ItemPickUpRequestFailed.ItemPickUpFailReason)subCodeOrSlotByte;
 
@@ -363,35 +363,35 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 {
                     var failed = new ItemMoveRequestFailed(packet);
                     var itemData = failed.ItemData.ToArray();
-                    // First, try restore inventory<->inventory failed move
+                    // 首先尝试恢复失败的背包与背包之间移动。
                     if (_characterState.TryConsumePendingInventoryMove(out var fromSlot, out _))
                     {
-                        // Restore the item at original location
+                        // 将道具恢复到原始位置。
                         _characterState.AddOrUpdateInventoryItem(fromSlot, itemData);
                         _logger.LogWarning("Item move failed. Restored item at slot {From}", fromSlot);
-                        // Inform user
+                        // 通知用户。
                         CoreRuntime.ScheduleOnMainThread(() =>
                         {
                             _uiNotifier.AddChatMessage("System", "Moving the item failed.", NetworkChatMessageType.Error);
                         });
                     }
-                    // Then, try restore any pending storage move (vault <-> inventory)
+                    // 然后尝试恢复待处理的存储移动，即仓库与背包之间。
                     else if (_characterState.TryConsumePendingVaultMove(out var vFrom, out var vTo))
                     {
-                        // If the move originated from vault -> inventory, vFrom represents the vault slot and vTo == 0xFF
-                        // Restore the item back into the vault at its original slot.
+                        // 如果移动来源为仓库 -> 背包，则 vFrom 表示仓库槽位，vTo == 0xFF。
+                        // 将道具恢复到仓库中的原始槽位。
                         _characterState.AddOrUpdateVaultItem(vFrom, itemData);
                         _characterState.RaiseVaultItemsChanged();
                         _logger.LogWarning("Storage move failed. Restored vault item at slot {From}", vFrom);
 
-                        // As a best-effort, also refresh inventory UI so any temporary visuals get reset.
+                        // 同时尽力刷新背包界面，以重置所有临时显示状态。
                         CoreRuntime.ScheduleOnMainThread(() =>
                         {
                             _characterState.RaiseInventoryChanged();
                             _uiNotifier.AddChatMessage("System", "Moving the item failed.", NetworkChatMessageType.Error);
                         });
                     }
-                    // Chaos machine storage move failed
+                    // 混沌机器存储移动失败。
                     else if (_characterState.TryConsumePendingChaosMachineMove(out var cFrom, out var cTo))
                     {
                         _characterState.AddOrUpdateChaosMachineItem(cFrom, itemData);
@@ -422,7 +422,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                     if (targetStore == ItemStorageKind.Vault)
                     {
-                        // Clear any pending storage move information
+                        // 清除所有待处理的存储移动信息。
                         if (_characterState.TryConsumePendingVaultMove(out var from, out var to))
                         {
                             if (from != to)
@@ -430,7 +430,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                 _characterState.RemoveVaultItem(from);
                             }
                         }
-                        // If the move originated from Inventory -> Vault, remove the source inventory slot now.
+                        // 如果移动来源为背包 -> 仓库，现在移除源背包槽位。
                         if (_characterState.TryConsumePendingInventoryMove(out var invFrom, out var _))
                         {
                             _characterState.RemoveInventoryItem(invFrom);
@@ -442,7 +442,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else if (targetStore == ItemStorageKind.ChaosMachine)
                     {
-                        // Clear any pending chaos machine move information (for chaos->chaos moves)
+                        // 清除所有待处理的混沌机器移动信息，用于混沌机器之间的移动。
                         if (_characterState.TryConsumePendingChaosMachineMove(out var from, out var to))
                         {
                             if (from != to)
@@ -451,7 +451,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             }
                         }
 
-                        // If the move originated from Inventory -> ChaosMachine, remove the source inventory slot now.
+                        // 如果移动来源为背包 -> 混沌机器，现在移除源背包槽位。
                         if (_characterState.TryConsumePendingInventoryMove(out var invFrom, out var _))
                         {
                             _characterState.RemoveInventoryItem(invFrom);
@@ -463,13 +463,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else // Inventory or others -> inventory fallback
                     {
-                        // If we had a pending vault->inventory move, remove from vault
+                        // 如果存在待处理的仓库 -> 背包移动，则从仓库中移除。
                         if (_characterState.TryConsumePendingVaultMove(out var vf, out var vt))
                         {
                             _characterState.RemoveVaultItem(vf);
                             _characterState.RaiseVaultItemsChanged();
                         }
-                        // If we had a pending chaos machine->inventory move, remove from chaos machine
+                        // 如果存在待处理的混沌机器 -> 背包移动，则从混沌机器中移除。
                         if (_characterState.TryConsumePendingChaosMachineMove(out var cf, out var ct))
                         {
                             _characterState.RemoveChaosMachineItem(cf);
@@ -486,12 +486,12 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         }
                         else
                         {
-                            // No pending move stashed; best effort update
+                            // 没有暂存的待处理移动，执行尽力更新。
                             _characterState.AddOrUpdateInventoryItem(toSlot, itemData);
                             _logger.LogInformation("Item moved to slot {To}, no pending move available.", toSlot);
                         }
 
-                        // Ensure inventory UI refreshes (e.g. when moving items from vault/chaos machine into inventory).
+                        // 确保背包界面刷新，例如将道具从仓库或混沌机器移入背包时。
                         _characterState.RaiseInventoryChanged();
                     }
                 }
@@ -525,7 +525,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 else
                 {
                     _logger.LogWarning("DropItem ACK: Server reported failure for slot {Slot}", slot);
-                    // Force refresh to re-show the item and inform user
+                    // 强制刷新以重新显示道具并通知用户。
                     CoreRuntime.ScheduleOnMainThread(() =>
                     {
                         _characterState.RaiseInventoryChanged();
@@ -648,10 +648,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             return Task.CompletedTask;
         }
 
-        // ────────────────────────── Helpers ────────────────────────────
+        // ────────────────────────── 辅助方法 ────────────────────────────
 
         /// <summary>
-        /// Parses the inventory packet and updates CharacterState accordingly.
+        /// 解析背包数据包并相应更新 CharacterState。
         /// </summary>
         private void UpdateInventoryFromPacket(ReadOnlySpan<byte> span)
         {
@@ -667,8 +667,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         return;
                     }
 
-                    // S6 InventoryList (0xF3/0x10): count is a single byte at offset 4,
-                    // item entries (slot + item data) start at offset 5.
+                    // S6 InventoryList（0xF3/0x10）：数量为偏移 4 处的单字节，
+                    // 道具条目（槽位 + 道具数据）从偏移 5 开始。
                     count = span[4];
                     offset = 5;
                     _logger.LogInformation("Updating inventory (S6): {Count} items.", count);

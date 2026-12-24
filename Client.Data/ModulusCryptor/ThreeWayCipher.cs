@@ -18,7 +18,7 @@
                          ((uint)key[4 * i] << 24);
             }
 
-            // Apply key transformations for decryption
+            // 为解密执行密钥变换。
             Theta(ref m_k[0], ref m_k[1], ref m_k[2]);
             Mu(ref m_k[0], ref m_k[1], ref m_k[2]);
             m_k[0] = ReverseBytes(m_k[0]);
@@ -187,7 +187,7 @@
 
         public void Init()
         {
-            // No initialization required for this implementation
+            // 当前实现无需执行初始化。
         }
     }
 }

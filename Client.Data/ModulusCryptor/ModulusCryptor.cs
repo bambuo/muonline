@@ -48,7 +48,7 @@ namespace Client.Data.ModulusCryptor
                 Array.Copy(block, 0, buf, index, block_size);
             }
 
-            // Copiar key_2 desde buf[2] (32 bytes)
+            // 从 buf[2] 开始复制 32 字节到 key_2。
             Array.Copy(buf, 2, key_2, 0, 32);
 
             cipher = InitModulusCrypto(algorithm_2, key_2);
@@ -63,7 +63,7 @@ namespace Client.Data.ModulusCryptor
                 Array.Copy(finalBlock, 0, buf, 34, block_size);
             }
 
-            // Crear un nuevo arreglo de bytes sin los primeros 34 bytes
+            // 创建不包含前 34 字节的新字节数组。
             byte[] result = new byte[buf.Length - 34];
             Array.Copy(buf, 34, result, 0, result.Length);
 

@@ -5,11 +5,11 @@ using MUnique.OpenMU.Network.Packets.ServerToClient;
 namespace Client.Main.Scenes
 {
     /// <summary>
-    /// Thread-safe queue of server chat/notification messages waiting to be
-    /// presented by the scene. Packet handlers can run off the main thread, so
-    /// producers either batch-add directly (under lock) or enqueue through the
-    /// engine main-thread marshal. Extracted from
-    /// <c>GameSceneNotificationController</c>; presentation stays in the heads.
+    /// 线程安全的服务端聊天和通知消息队列，这些消息等待
+    /// 由场景展示。数据包处理器可能运行在主线程之外，因此
+    /// 生产者可以直接在锁内批量添加，也可以通过引擎主线程调度器入队。
+    /// 该队列提取自
+    /// <c>GameSceneNotificationController</c>，展示逻辑仍保留在各平台入口项目中。
     /// </summary>
     public sealed class PendingServerMessageQueue
     {
@@ -26,7 +26,7 @@ namespace Client.Main.Scenes
             }
         }
 
-        /// <summary>Batch-adds messages (called from scene setup on the main thread).</summary>
+        /// <summary>批量添加消息，由主线程上的场景初始化逻辑调用。</summary>
         public void Add(IEnumerable<(ServerMessage.MessageType Type, string Message)> messages)
         {
             if (messages == null)
@@ -38,7 +38,7 @@ namespace Client.Main.Scenes
             }
         }
 
-        /// <summary>Adds a single message; safe to call from network threads.</summary>
+        /// <summary>添加单条消息，可从网络线程安全调用。</summary>
         public void Enqueue(ServerMessage.MessageType messageType, string message)
         {
             CoreRuntime.ScheduleOnMainThread(() =>
@@ -50,7 +50,7 @@ namespace Client.Main.Scenes
             });
         }
 
-        /// <summary>Drains the queue; callers own the returned list.</summary>
+        /// <summary>清空并取出队列内容，返回的列表由调用方负责释放。</summary>
         public List<(ServerMessage.MessageType Type, string Message)> TakeAll()
         {
             lock (_pending)

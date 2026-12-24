@@ -5,14 +5,14 @@ using MUnique.OpenMU.Network.Packets.ServerToClient;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    ///  Static class holding a set of Game Server packet codes that are known to utilize sub-codes.
-    ///  This is crucial for the PacketRouter to correctly identify packet handlers, as packets with sub-codes require both main and sub-code for routing.
+    /// 保存已知使用子操作码的 Game Server 数据包主操作码集合的静态类。
+    /// 这对 PacketRouter 正确识别数据包处理器至关重要，因为带子操作码的数据包需要主操作码和子操作码才能路由。
     /// </summary>
     public static class SubCodeHolder
     {
         /// <summary>
-        ///  HashSet containing the main codes of Game Server packets that have sub-codes.
-        ///  Initialized with codes from ServerToClientPackets.cs in MUnique.OpenMU.Network and additional codes identified to use sub-codes.
+        /// 包含带子操作码的 Game Server 数据包主操作码的 HashSet。
+        /// 初始数据来自 MUnique.OpenMU.Network 的 ServerToClientPackets.cs，并补充了已确认使用子操作码的其他操作码。
         /// </summary>
         private static readonly HashSet<byte> CodesWithSubCode = new HashSet<byte>
         {
@@ -33,7 +33,7 @@ namespace Client.Main.Core.Utilities
             MasterSkillLevelUpdate.Code, // F3 - Master skill level update packet
             MasterSkillList.Code, // F3 - Master skill list packet
             MapChanged.Code, // 1C - Map changed packet
-                             // Additional codes from ServerToClientPackets.cs and other identified packets with subcodes:
+                             // 来自 ServerToClientPackets.cs 及已确认的其他带子操作码数据包：
             0x22, // Handling FF/FE/01 for Item Pickup/Money Update
             0xC1, // Friend Add/Delete Response etc. - Friend list and friend actions response packets
             0xC8, // Letter Delete Response - In-game letter delete response packet
@@ -53,22 +53,22 @@ namespace Client.Main.Core.Utilities
         };
 
         /// <summary>
-        ///  Checks if a given Game Server packet code is known to have a sub-code.
+        /// 检查指定 Game Server 数据包主操作码是否已知带有子操作码。
         /// </summary>
-        /// <param name="code">The main packet code to check.</param>
-        /// <returns><c>true</c> if the packet code is in the list of codes with sub-codes; otherwise, <c>false</c>.</returns>
+        /// <param name="code">要检查的数据包主操作码。</param>
+        /// <returns>该操作码位于带子操作码列表中时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
         public static bool ContainsSubCode(byte code) => CodesWithSubCode.Contains(code);
     }
 
     /// <summary>
-    ///  Static class holding a set of Connect Server packet codes that are known to utilize sub-codes.
-    ///  Similar to <see cref="SubCodeHolder"/> but specifically for Connect Server packets.
+    /// 保存已知使用子操作码的 Connect Server 数据包主操作码集合的静态类。
+    /// 与 <see cref="SubCodeHolder"/> 类似，但专用于 Connect Server 数据包。
     /// </summary>
     public static class ConnectServerSubCodeHolder
     {
         /// <summary>
-        ///  HashSet containing the main codes of Connect Server packets that have sub-codes.
-        ///  Initialized with codes from ConnectServerPackets.cs in MUnique.OpenMU.Network.
+        /// 包含带子操作码的 Connect Server 数据包主操作码的 HashSet。
+        /// 初始数据来自 MUnique.OpenMU.Network 的 ConnectServerPackets.cs。
         /// </summary>
         private static readonly HashSet<byte> CodesWithSubCode = new HashSet<byte>
         {
@@ -79,10 +79,10 @@ namespace Client.Main.Core.Utilities
         };
 
         /// <summary>
-        ///  Checks if a given Connect Server packet code is known to have a sub-code.
+        /// 检查指定 Connect Server 数据包主操作码是否已知带有子操作码。
         /// </summary>
-        /// <param name="code">The main packet code to check.</param>
-        /// <returns><c>true</c> if the packet code is in the list of Connect Server codes with sub-codes; otherwise, <c>false</c>.</returns>
+        /// <param name="code">要检查的数据包主操作码。</param>
+        /// <returns>该操作码位于 Connect Server 带子操作码列表中时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
         public static bool ContainsSubCode(byte code) => CodesWithSubCode.Contains(code);
     }
 }

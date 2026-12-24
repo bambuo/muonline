@@ -10,8 +10,10 @@ namespace Client.Data.BMD
         private const int STRING_LENGTH = 32;
 
         /// <summary>
-        /// Public method to read BMD from byte array (for embedded resources)
+        /// 从字节数组读取 BMD 数据，适用于内嵌资源。
         /// </summary>
+        /// <param name="buffer">包含 BMD 文件的字节数组。</param>
+        /// <returns>解析得到的 BMD 模型数据。</returns>
         public BMD ReadFromBuffer(byte[] buffer) => Read(buffer);
 
         protected override BMD Read(byte[] buffer)

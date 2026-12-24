@@ -4,7 +4,7 @@ using Client.Main.Controls.UI.Game.Common;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    /// Calculates item prices based on Season 6 ItemValue() logic from ZzzInfomation.cpp.
+    /// 根据 ZzzInfomation.cpp 中 Season 6 的 ItemValue() 逻辑计算道具价格。
     /// </summary>
     public static class ItemPriceCalculator
     {
@@ -37,7 +37,7 @@ namespace Client.Main.Core.Utilities
         }
 
         /// <summary>
-        /// Checks if an item can be repaired based on Season 6 repair ban list from ZzzInventory.cpp RepairAllGold()
+        /// 根据 ZzzInventory.cpp 中 RepairAllGold() 的 Season 6 禁止修理清单检查道具能否修理。
         /// </summary>
         public static bool IsRepairable(InventoryItem item)
         {
@@ -48,42 +48,42 @@ namespace Client.Main.Core.Utilities
 
             bool isStaff = def.Group == 5;
 
-            // Items with no durability cannot be repaired
-            // Staffs use MagicDurability, other items use BaseDurability
+            // 没有耐久度的道具不能修理。
+            // 法杖使用 MagicDurability，其他道具使用 BaseDurability。
             int maxDur = isStaff ? def.MagicDurability : def.BaseDurability;
             if (maxDur == 0) return false;
 
             byte group = (byte)def.Group;
             short id = (short)def.Id;
 
-            // Group 13 (Helpers/Pets/Misc) - most banned except Dark Horse/Raven
+            // 组 13 为辅助道具、宠物和杂项；除黑暗之马和黑暗之鸦外，大多禁止修理。
             if (group == 13)
             {
-                // Dark Horse (4), Dark Raven (5), Horn of Fenrir (37) can be repaired
+                // 黑暗之马 (4)、黑暗之鸦 (5)、芬里尔号角 (37) 可以修理。
                 if (id == 4 || id == 5) return true;
-                // Everything else in group 13 is banned
+                // 组 13 的其他道具均禁止修理。
                 return false;
             }
 
-            // Group 14 (Potions/Scrolls) - all banned
+            // 组 14 为药水和卷轴，全部禁止修理。
             if (group == 14) return false;
 
-            // Bolts and Arrows
+            // 弩箭和箭矢。
             if (group == 4 && (id == 7 || id == 15)) return false;
 
-            // Orbs (group 12, id 7-11 roughly, need exact mapping)
-            // Simplified: ban group 12 id 7-20 (orbs and some other banned items)
+            // 宝珠，组 12，ID 大致为 7-11，需要精确映射。
+            // 简化处理：禁止组 12、ID 7-20，包括宝珠和其他部分禁修道具。
             if (group == 12 && id >= 7 && id <= 20) return false;
 
-            // Wings 130-135 (season items)
+            // 翅膀 130-135，赛季道具。
             if (group == 12 && id >= 130 && id <= 135) return false;
 
-            // If not in banned list, item can be repaired
+            // 不在禁修清单中的道具均可修理。
             return true;
         }
 
         /// <summary>
-        /// Calculates repair price using Season 6 formula from ZzzInventory.cpp
+        /// 使用 ZzzInventory.cpp 中 Season 6 的公式计算修理价格。
         /// </summary>
         private static long CalculateRepairPriceInternal(InventoryItem item, bool npcDiscount)
         {
@@ -92,7 +92,7 @@ namespace Client.Main.Core.Utilities
 
             bool isStaff = def.Group == 5;
 
-            // Calculate actual max durability with level/excellent/ancient bonuses
+            // 计算计入强化等级、卓越和远古加成后的实际最大耐久度。
             int maxDur = ItemUiHelper.CalculateMaxDurability(def, item.Details, isStaff);
             if (maxDur == 0) return 0;
 
@@ -100,20 +100,20 @@ namespace Client.Main.Core.Utilities
             byte group = (byte)def.Group;
             short id = (short)def.Id;
 
-            // Check if it's a trainable pet (Dark Horse, Dark Raven)
+            // 检查是否为可培养宠物，即黑暗之马和黑暗之鸦。
             bool isPet = (group == 13 && (id == 4 || id == 5 || id == 37));
 
-            // Calculate base price (buying price)
+            // 计算基础价格，即购买价格。
             var basePrice = Math.Min(CalculatePrice(item, PriceMode.Buy) / (isPet ? 1 : 3), maximumBasePrice);
             basePrice = RoundPrice(basePrice);
 
-            // Season 6 formula: 3.5 * sqrt(basePrice) * sqrt(sqrt(basePrice)) * missingDurabilityRatio + 1
+            // Season 6 公式：3.5 * sqrt(basePrice) * sqrt(sqrt(basePrice)) * missingDurabilityRatio + 1。
             float squareRootOfBasePrice = (float)Math.Sqrt(basePrice);
             float squareRootOfSquareRoot = (float)Math.Sqrt(squareRootOfBasePrice);
             float missingDurability = 1.0f - ((float)item.Durability / maxDur);
             float repairPrice = (3.5f * squareRootOfBasePrice * squareRootOfSquareRoot * missingDurability) + 1.0f;
 
-            // Penalty for destroyed items (durability = 0)
+            // 耐久度为 0 的损坏道具惩罚。
             if (item.Durability <= 0)
             {
                 if (isPet)
@@ -122,7 +122,7 @@ namespace Client.Main.Core.Utilities
                     repairPrice *= 1.4f;  // DestroyedItemPenalty
             }
 
-            // No NPC discount means 2.5x more expensive
+            // 非 NPC 折扣模式下的费用为 2.5 倍。
             if (!npcDiscount)
             {
                 repairPrice *= 2.5f;
@@ -153,7 +153,7 @@ namespace Client.Main.Core.Utilities
             short id = (short)def.Id;
             int level = details.Level;
 
-            // Count excellent options (each bit in excByte & 0x3F)
+            // 统计卓越属性数量，即 excByte & 0x3F 中每个置位。
             int excellentCount = 0;
             if (item.RawData != null && item.RawData.Length > 3)
             {
@@ -163,7 +163,7 @@ namespace Client.Main.Core.Utilities
 
             long gold;
 
-            // 1) If ItemAttribute::iZen != 0 (Money in BMD)
+            // 1）如果 ItemAttribute::iZen != 0，即 BMD 中定义了金币价格。
             if (def.Money > 0)
             {
                 gold = def.Money;
@@ -172,28 +172,28 @@ namespace Client.Main.Core.Utilities
                 return FinalRounding(gold, mode);
             }
 
-            // 2) Calculate Level2 = DropLevel + upgradeLevel*3
-            // OpenMU uses: dropLevel = definition.DropLevel + (item.Level * 3)
-            // This matches the original formula where Level = DropLevel (not RequiredLevel)
+            // 2）计算 Level2 = DropLevel + upgradeLevel*3。
+            // OpenMU 使用：dropLevel = definition.DropLevel + (item.Level * 3)。
+            // 这与原公式一致，其中 Level 指 DropLevel，而非 RequiredLevel。
             int upgradeLevel = details.Level; // +0 to +15
             int level2 = def.DropLevel + upgradeLevel * 3;
 
-            // Add 25 if item has any excellent flags
+            // 道具存在任意卓越标志时加 25。
             if (details.IsExcellent)
                 level2 += 25;
 
-            // 3) Hardcoded prices (check BEFORE ItemValue to match original code)
-            // In original C++, jewel prices are set before p->Value check
+            // 3）固定价格，需在 ItemValue 之前检查，以匹配原版代码。
+            // 在原版 C++ 中，宝石价格会在检查 p->Value 之前设置。
             if (TryGetHardcodedPrice(group, id, level, currentDur, maxDur, out long hardcoded))
             {
                 gold = hardcoded;
-                // Hardcoded prices for sell mode (repair has its own method)
+                // 出售模式的固定价格；修理价格使用独立方法计算。
                 if (mode == PriceMode.Sell)
                 {
                     gold /= 3;
                 }
 
-                // Skip durability correction for specific items
+                // 对特定道具跳过耐久度修正。
                 if (mode == PriceMode.Sell && !SkipDurabilityCorrection(group, id))
                 {
                     gold = ApplyDurabilityCorrection(gold, currentDur, maxDur);
@@ -202,13 +202,13 @@ namespace Client.Main.Core.Utilities
                 return FinalRounding(gold, mode);
             }
 
-            // 4) p->Value branch (regular potions and other items with ItemValue)
-            // Check regular potions first (they use special formula)
+            // 4）p->Value 分支，处理普通药水和其他带 ItemValue 的道具。
+            // 先检查普通药水，它们使用专用公式。
             if (def.ItemValue > 0 && IsRegularPotion(group, id))
             {
                 gold = def.ItemValue * def.ItemValue * 10 / 12;
 
-                // Large Healing/Mana potion override
+                // 大生命药水和大魔法药水的覆盖价格。
                 if (IsLargePotion(group, id))
                 {
                     gold = 1500 * (level + 1);
@@ -217,7 +217,7 @@ namespace Client.Main.Core.Utilities
                     return gold; // Skip normal potion processing
                 }
 
-                // For ITEM_POTION..ITEM_ANTIDOTE types
+                // 适用于 ITEM_POTION 到 ITEM_ANTIDOTE 类型。
                 if (group >= 14 && group <= 14) // ITEM_POTION group
                 {
                     if (level > 0)
@@ -235,8 +235,8 @@ namespace Client.Main.Core.Utilities
                 }
             }
 
-            // 5) General ItemValue check for non-potion items
-            // (after hardcoded prices to avoid overriding jewel prices)
+            // 5）对非药水道具执行通用 ItemValue 检查。
+            // 放在固定价格之后，避免覆盖宝石价格。
             if (def.ItemValue > 0)
             {
                 gold = def.ItemValue;
@@ -245,15 +245,15 @@ namespace Client.Main.Core.Utilities
                 return FinalRounding(gold, mode);
             }
 
-            // 6) Special wings/capes/misc (Type==12/13/15 with exclusions)
+            // 6）特殊翅膀、披风和杂项，包括 Type==12/13/15 及排除项。
             if (IsSpecialWingOrCape(group, id))
             {
                 gold = 100 + (long)Math.Pow(level2, 3);
 
-                // Add for AT_LIFE_REGENERATION options (not implemented in our structure)
-                // gold += gold * SpecialValue for each option
+                // 为 AT_LIFE_REGENERATION 属性累加费用；当前数据结构尚未实现。
+                // 对每个属性执行 gold += gold * SpecialValue。
 
-                // Apply sell division (repair has its own method)
+                // 应用出售价格除法；修理有独立方法。
                 if (mode == PriceMode.Sell)
                 {
                     gold /= 3;
@@ -262,8 +262,8 @@ namespace Client.Main.Core.Utilities
                 return FinalRounding(gold, mode);
             }
 
-            // 6) Default equipment formula
-            // Additional Level2 boost for upgrade level >=5
+            // 6）默认装备公式。
+            // 强化等级大于等于 5 时额外提升 Level2。
             if (upgradeLevel >= 5)
             {
                 int[] boosts = [ 0, 0, 0, 0, 0, 4, 10, 25, 45, 65, 95, 135, 185, 245, 305, 365 ];
@@ -271,7 +271,7 @@ namespace Client.Main.Core.Utilities
                     level2 += boosts[upgradeLevel];
             }
 
-            // Check if it's an old wing/cape (special formula)
+            // 检查是否为旧版翅膀或披风，它们使用专用公式。
             if (IsOldWingOrCape(group, id))
             {
                 gold = 40_000_000L + (40 + level2) * (long)level2 * level2 * 11;
@@ -281,31 +281,31 @@ namespace Client.Main.Core.Utilities
                 gold = 100L + (40 + level2) * (long)level2 * level2 / 8;
             }
 
-            // Type 0..6 and not TwoHanded -> *0.8
+            // Type 为 0..6 且不是 TwoHanded 时乘以 0.8。
             if (group >= 0 && group <= 6 && !def.TwoHanded)
                 gold = gold * 80 / 100;
 
-            // Apply option modifiers
+            // 应用属性修正。
             gold = ApplyOptionModifiers(gold, details, excellentCount);
 
-            // Limit
+            // 限制上限。
             gold = Math.Min(gold, MAX_PRICE);
 
-            // Division by 3 for sell (repair has its own method now)
+            // 出售时除以 3；修理现在使用独立方法。
             if (mode == PriceMode.Sell)
             {
                 gold /= 3;
             }
 
-            // Post-division hardcodes (Fenrir components, etc.) - would override here
+            // 除法后的固定价格，例如芬里尔部件；此处会覆盖之前结果。
 
-            // Durability correction (only for goldType==1/Sell, with exceptions)
+            // 耐久度修正，仅对 goldType==1 即出售模式生效，并存在例外。
             if (mode == PriceMode.Sell && !SkipDurabilityCorrection(group, id))
             {
                 gold = ApplyDurabilityCorrection(gold, currentDur, maxDur);
             }
 
-            // Final rounding
+            // 最终取整。
             return FinalRounding(gold, mode);
         }
 
@@ -316,7 +316,7 @@ namespace Client.Main.Core.Utilities
 
             switch (group, id)
             {
-                // BOLT (group 4, id 7)
+                // 弩箭，组 4、ID 7。
                 case (4, 7):
                     int[] boltPrices = [ 100, 1400, 2200, 3000 ];
                     if (level < boltPrices.Length && maxDur > 0)
@@ -325,7 +325,7 @@ namespace Client.Main.Core.Utilities
                         price = 100;
                     return true;
 
-                // ARROWS (group 4, id 15)
+                // 箭矢，组 4、ID 15。
                 case (4, 15):
                     int[] arrowPrices = [ 70, 1200, 2000, 2800 ];
                     if (level < arrowPrices.Length && maxDur > 0)
@@ -334,7 +334,7 @@ namespace Client.Main.Core.Utilities
                         price = 70;
                     return true;
 
-                // Jewels
+                // 宝石。
                 case (14, 13): price = 9_000_000; return true;     // Jewel of Bless
                 case (14, 14): price = 6_000_000; return true;     // Jewel of Soul
                 case (12, 15): price = 810_000; return true;       // Jewel of Chaos
@@ -342,27 +342,27 @@ namespace Client.Main.Core.Utilities
                 case (14, 22): price = 36_000_000; return true;    // Jewel of Creation
                 case (14, 31): price = 60_000_000; return true;    // Jewel of Guardian
 
-                // Potions +141/+142/+143/+144
+                // 药水 +141/+142/+143/+144。
                 case (14, 141): price = 224_000 * 3; return true;
                 case (14, 142): price = 182_000 * 3; return true;
                 case (14, 143): price = 157_000 * 3; return true;
                 case (14, 144): price = 121_000 * 3; return true;
 
-                // Loch's Feather
+                // 洛克之羽。
                 case (13, 14):
                     price = level == 0 ? 180_000 : 7_500_000;
                     return true;
 
-                // Horn of Dinorant (base price, options not implemented)
+                // 恐龙坐骑号角，仅基础价格，属性尚未实现。
                 case (13, 3):
                     price = 960_000;
-                    // + 300,000 for each AT_DAMAGE_ABSORB / AT_IMPROVE_AG_MAX / AT_IMPROVE_ATTACK_SPEED
+                    // 每条 AT_DAMAGE_ABSORB、AT_IMPROVE_AG_MAX 或 AT_IMPROVE_ATTACK_SPEED 属性加 300,000。
                     return true;
 
-                // Fruits
+                // 果实。
                 case (13, 15): price = 33_000_000; return true;
 
-                // Scroll of Archangel / Blood Bone (lvl1..8)
+                // 大天使卷轴和血骨，等级 1 到 8。
                 case (13, 16):
                 case (13, 17):
                     int[] scrollPrices = [ 0, 10_000, 50_000, 100_000, 300_000, 500_000, 800_000, 1_000_000, 1_200_000 ];
@@ -370,7 +370,7 @@ namespace Client.Main.Core.Utilities
                         price = scrollPrices[level];
                     return true;
 
-                // Invisibility Cloak
+                // 隐身斗篷。
                 case (13, 18):  // Correct ID mapping
                     if (level == 1)
                         price = 150_000;
@@ -378,19 +378,19 @@ namespace Client.Main.Core.Utilities
                         price = 600_000 + (60_000 * (level - 1));
                     return true;
 
-                // Lost Map
+                // 失落地图。
                 case (14, 28): price = 600_000; return true;
 
-                // Symbol of Kundun
+                // 昆顿印记。
                 case (14, 29): price = (long)dur * 30_000; return true;
 
-                // Suspicious Scrap of Paper
+                // 可疑的纸片。
                 case (14, 101): price = (long)dur * 30_000; return true;
 
-                // Gaion's Order
+                // 加隆的命令书。
                 case (14, 102): price = (long)dur * 30_000; return true;
 
-                // Secromicon fragments (1st-6th)
+                // Secromicon 碎片，第 1 到第 6 个。
                 case (14, 103): // First
                 case (14, 104): // Second
                 case (14, 105): // Third
@@ -402,21 +402,21 @@ namespace Client.Main.Core.Utilities
                     return true;
 
 
-                // Devil's Eye
+                // 恶魔之眼。
                 case (14, 17):
                     int[] eyePrices = [ 30_000, 10_000, 50_000, 100_000, 300_000, 500_000, 800_000, 1_000_000 ];
                     if (level < eyePrices.Length)
                         price = eyePrices[level];
                     return true;
 
-                // Devil's Key
+                // 恶魔之钥。
                 case (14, 18):
                     int[] keyPrices = [ 30_000, 15_000, 75_000, 150_000, 450_000, 750_000, 1_200_000, 1_500_000 ];
                     if (level < keyPrices.Length)
                         price = keyPrices[level];
                     return true;
 
-                // Devil's Invitation
+                // 恶魔邀请函。
                 case (14, 19):  // Correct ID
                     if (level == 1)
                         price = 60_000;
@@ -426,7 +426,7 @@ namespace Client.Main.Core.Utilities
                         price = (level - 1) * 60_000;
                     return true;
 
-                // Old Scroll / Illusion Sorcerer Covenant / Scroll of Blood
+                // 旧卷轴、幻术魔法师契约和血之卷轴。
                 case (13, 49): // Old Scroll
                 case (13, 50): // Illusion Sorcerer Covenant
                 case (13, 51): // Scroll of Blood
@@ -436,81 +436,81 @@ namespace Client.Main.Core.Utilities
                         price = (level + 1) * 200_000;
                     return true;
 
-                // Flame of Condor / Feather of Condor
+                // 秃鹫之炎和秃鹫之羽。
                 case (13, 52): price = 3_000_000; return true;
                 case (13, 53): price = 3_000_000; return true;
 
-                // Armor of Guardsman
+                // 守卫铠甲。
                 case (13, 29): price = 5_000; return true;
 
-                // Christmas Star / Firecracker
+                // 圣诞星和爆竹。
                 case (14, 51): price = 200_000; return true;  // Christmas Star
                 case (14, 63): price = 200_000; return true;  // Firecracker
 
-                // Cherry Blossom items
+                // 樱花道具。
                 case (14, 85): price = 300L * dur; return true;  // Wine
                 case (14, 86): price = 300L * dur; return true;  // Rice Cake
                 case (14, 87): price = 300L * dur; return true;  // Flower Petal
                 case (14, 90): price = 300L * dur; return true;  // Golden Branch
 
-                // Town Portal
+                // 城镇传送门。
                 case (14, 10): price = 750; return true;
 
-                // Siege Potion
+                // 攻城药水。
                 case (14, 62):
                     price = level == 0 ? 900_000L * dur : 450_000L * dur;
                     return true;
 
-                // Helper +7
+                // 辅助道具 +7。
                 case (13, 7):
                     price = level == 0 ? 1_500_000 : 1_200_000;
                     return true;
 
-                // Life Stone
+                // 生命之石。
                 case (13, 11):
                     price = level == 0 ? 100_000 : 2_400_000;
                     return true;
 
-                // Shield Potions (small/med/large)
+                // 护盾药水，小、中、大型。
                 case (14, 35): price = 2_000L * dur; return true;
                 case (14, 36): price = 4_000L * dur; return true;
                 case (14, 37): price = 6_000L * dur; return true;
 
-                // Complex Potions (small/med/large)
+                // 复合药水，小、中、大型。
                 case (14, 38): price = 2_500L * dur; return true;
                 case (14, 39): price = 5_000L * dur; return true;
                 case (14, 40): price = 7_500L * dur; return true;
 
-                // Potion +100
+                // 药水 +100。
                 case (14, 100): price = 100L * 3 * dur; return true;
 
-                // Remedy of Love
+                // 爱的解药。
                 case (14, 20): price = 900; return true;
 
-                // Rena
+                // 瑞纳。
                 case (14, 21):
                     price = (level == 3) ? dur * 3_900 : 9_000;
                     return true;
 
-                // Ale
+                // 麦酒。
                 case (14, 9): price = 750; return true;
 
-                // Spirit Pet
+                // 守护精灵。
                 case (13, 31):
                     price = (level == 0) ? 30_000_000 : (level == 1) ? 15_000_000 : 0;
                     return true;
 
-                // Wizard's Ring
+                // 魔法师之戒。
                 case (13, 20):
                     price = (level == 0) ? 30_000 : 0;
                     return true;
 
-                // Gem of Secret
+                // 秘密宝石。
                 case (12, 26):
                     price = (level == 0) ? 60_000 : 0;
                     return true;
 
-                // Fenrir components
+                // 芬里尔部件。
                 case (13, 32): price = 150 * dur; return true;       // Splinter of Armor
                 case (13, 33): price = 300 * dur; return true;       // Bless of Guardian
                 case (13, 34): price = 3_000 * dur; return true;     // Claw of Beast
@@ -518,7 +518,7 @@ namespace Client.Main.Core.Utilities
                 case (13, 36): price = 90_000; return true;          // Broken Horn
                 case (13, 37): price = 150_000; return true;         // Horn of Fenrir
 
-                // Halloween
+                // 万圣节道具。
                 case (14, 45):
                 case (14, 46):
                 case (14, 47):
@@ -528,7 +528,7 @@ namespace Client.Main.Core.Utilities
                     price = 150L * dur;
                     return true;
 
-                // Helper 71-75
+                // 辅助道具 71-75。
                 case (13, 71):
                 case (13, 72):
                 case (13, 73):
@@ -537,7 +537,7 @@ namespace Client.Main.Core.Utilities
                     price = 2_000_000;
                     return true;
 
-                // Fixed 1,000 zen items
+                // 固定 1,000 金币的道具。
                 case (14, 112):
                 case (14, 113):
                 case (14, 121):
@@ -546,8 +546,8 @@ namespace Client.Main.Core.Utilities
                 case (14, 124):
                 case (13, 80):  // Pet Panda
                 case (13, 81):  // Panda Ring
-                // case (13, 32):  // Demon
-                // case (13, 33):  // Spirit of Guardian
+                // case (13, 32):  // 恶魔
+                // case (13, 33):  // 守护精灵
                 case (13, 109):
                 case (13, 110):
                 case (13, 111):
@@ -558,13 +558,13 @@ namespace Client.Main.Core.Utilities
                     price = 1_000;
                     return true;
 
-                // Skeleton Ring/Pet
+                // 骷髅戒指与宠物。
                 case (13, 38):
                 case (13, 9):
                     price = 2_000;
                     return true;
 
-                // Wings 130-135
+                // 翅膀 130-135。
                 case (12, 130):
                 case (12, 131):
                 case (12, 132):
@@ -580,25 +580,25 @@ namespace Client.Main.Core.Utilities
 
         private static bool IsRegularPotion(byte group, short id)
         {
-            // Regular potions that use p->Value formula
+            // 使用 p->Value 公式的普通药水。
             return group == 14 && id >= 0 && id <= 9;
         }
 
         private static bool IsLargePotion(byte group, short id)
         {
-            // Large Healing Potion (14,2) or Large Mana Potion (14,5)
+            // 大生命药水 (14,2) 或大魔法药水 (14,5)。
             return group == 14 && (id == 2 || id == 5);
         }
 
         private static bool IsSpecialWingOrCape(byte group, short id)
         {
-            // (Type==12 && ip->Type > ITEM_WINGS_OF_DARKNESS && not in Wing of Storm..Dimension && != Cape of Overrule)
-            // || Type==13 || Type==15
-            // This is complex - simplified version
+            // (Type==12 && ip->Type > ITEM_WINGS_OF_DARKNESS，且不属于 Wing of Storm..Dimension，也不等于 Cape of Overrule)。
+            // || Type==13 || Type==15。
+            // 该逻辑较复杂，当前为简化版本。
             if (group == 13 || group == 15)
                 return true;
 
-            // Type 12 special cases
+            // Type 12 的特殊情况。
             if (group == 12 && id > 6 && !IsOldWingOrCape(group, id))
                 return true;
 
@@ -607,27 +607,27 @@ namespace Client.Main.Core.Utilities
 
         private static bool IsOldWingOrCape(byte group, short id)
         {
-            // Wings <= Wings of Darkness (0-6), Cape of Lord, Wings of Storm..Dimension, Cape of Overrule
-            // Specific wing IDs that use the 40M base formula
+            // 翅膀小于等于 Wings of Darkness（0-6）、领主披风、Wings of Storm..Dimension 以及 Cape of Overrule。
+            // 使用 4000 万基础价格公式的特定翅膀 ID。
             if (group == 12)
             {
-                // Wings of Elf, Heaven, Satan, Warrior, Destruction, Spirits, Darkness
+                // 精灵、天堂、撒旦、战士、毁灭、Spirits 和 Darkness 翅膀。
                 if (id >= 0 && id <= 6)
                     return true;
 
-                // Cape of Lord
+                // 领主披风。
                 if (id == 30)
                     return true;
 
-                // Wings of Storm..Dimension (36-43)
+                // Wings of Storm..Dimension，编号 36-43。
                 if (id >= 36 && id <= 43)
                     return true;
 
-                // Cape of Overrule
+                // Cape of Overrule。
                 if (id == 50)
                     return true;
 
-                // Cape of Fighter/Emperor (49, ?)
+                // Cape of Fighter/Emperor，编号 49 和未知编号。
                 if (id == 49)
                     return true;
             }
@@ -637,24 +637,24 @@ namespace Client.Main.Core.Utilities
 
         private static long ApplyOptionModifiers(long gold, ItemDatabase.ItemDetails details, int excellentCount)
         {
-            // FIXED: Apply options in correct order as per OpenMU implementation
+            // 修复：按照 OpenMU 实现中的正确顺序应用属性。
 
-            // 1. Skill options (+150%)
-            // NOTE: OpenMU excludes certain "worthless" skills (ForceWave=66, Explosion=223, Requiem=224, Pollution=225)
-            // but we don't have access to skill ID in current structure, so all skills get +150%
+            // 1. 技能属性，+150%。
+            // 注意：OpenMU 会排除部分“无价值”技能，即 ForceWave=66、Explosion=223、Requiem=224、Pollution=225，
+            // 但当前结构无法访问技能 ID，因此所有技能统一加 150%。
             if (details.HasSkill)
             {
                 gold += (long)(gold * 1.5);
             }
 
-            // 2. Luck (+25%)
+            // 2. 幸运，+25%。
             if (details.HasLuck)
             {
                 gold += gold * 25 / 100;
             }
 
-            // 3. Blue option level (blocking, additional dmg, etc.)
-            // OpenMU formula: level 1 = +60%, else = +70% * 2^(level-1)
+            // 3. 蓝色属性等级，例如格挡、追加伤害等。
+            // OpenMU 公式：等级 1 为 +60%，其他等级为 +70% * 2^(level-1)。
             int optionLevel = details.OptionLevel;
             switch (optionLevel)
             {
@@ -668,17 +668,17 @@ namespace Client.Main.Core.Utilities
                     break;
             }
 
-            // 4. Wing options (+25% each) - not available in current structure
-            // TODO: Add wing option counting when structure is available
+            // 4. 翅膀属性，每项 +25%；当前结构无法获取。
+            // TODO：结构可用后增加翅膀属性统计。
 
-            // 5. Excellent options (doubles for each)
+            // 5. 卓越属性，每项翻倍。
             for (int i = 0; i < excellentCount; i++)
             {
                 gold += gold; // Double for each excellent option
             }
 
-            // 6. Guardian option (+16%) - not available in current structure
-            // TODO: Add guardian check when structure is available
+            // 6. 守护属性，+16%；当前结构无法获取。
+            // TODO：结构可用后增加守护属性检查。
 
             return gold;
         }
@@ -696,23 +696,23 @@ namespace Client.Main.Core.Utilities
 
         private static bool SkipDurabilityCorrection(byte group, short id)
         {
-            // Items that skip durability correction (go straight to EXIT_CALCULATE)
-            // Includes: transformation ring, wizard's ring, armor of guardsman, bolt, arrows,
-            // all types >= ITEM_POTION, orbs, quest items, etc.
+            // 跳过耐久度修正的道具，会直接进入 EXIT_CALCULATE。
+            // 包括变形戒指、魔法师之戒、守卫铠甲、弩箭、箭矢，
+            // 所有大于等于 ITEM_POTION 的类型、宝珠、任务道具等。
 
-            // Group 13 (misc/pets/events)
+            // 组 13，杂项、宠物和活动道具。
             if (group == 13)
                 return true;
 
-            // Group 14 (potions/scrolls)
+            // 组 14，药水和卷轴。
             if (group == 14)
                 return true;
 
-            // Specific items
+            // 特定道具。
             if (group == 4 && (id == 7 || id == 15)) // Bolt, Arrows
                 return true;
 
-            // Wings 130-135
+            // 翅膀 130-135。
             if (group == 12 && id >= 130 && id <= 135)
                 return true;
 
@@ -721,7 +721,7 @@ namespace Client.Main.Core.Utilities
 
         private static long ApplyDurabilityCorrection(long gold, int currentDur, int maxDur)
         {
-            // Gold -= Gold*0.6*(1 - Durability/maxDur)
+            // Gold -= Gold*0.6*(1 - Durability/maxDur)。
             if (maxDur > 0)
             {
                 double durRatio = (double)currentDur / maxDur;
@@ -734,7 +734,7 @@ namespace Client.Main.Core.Utilities
 
         private static long FinalRounding(long gold, PriceMode mode)
         {
-            // Final rounding: >=1000 -> /100*100, >=100 -> /10*10
+            // 最终取整：大于等于 1000 时按 /100*100，大于等于 100 时按 /10*10。
             if (gold >= 1000)
                 return gold / 100 * 100;
             else if (gold >= 100)

@@ -9,7 +9,7 @@ using Client.Main.Networking;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to player-to-player trading.
+    /// 处理玩家之间交易相关的数据包。
     /// </summary>
     public class TradeHandler : IGamePacketHandler
     {
@@ -37,8 +37,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeRequestAnswer (0x37): Server response when trade request is accepted.
-        /// Opens trade window for both players.
+        /// TradeRequestAnswer（0x37）：交易请求被接受时的服务端响应。
+        /// 为双方玩家打开交易窗口。
         /// </summary>
         [PacketHandler(0x37, PacketRouter.NoSubCode)]
         public Task HandleTradeRequestAnswerAsync(Memory<byte> packet)
@@ -65,10 +65,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogInformation("Trade request accepted. Opening trade window with {Partner} (Level: {Level})",
                     partnerName, partnerLevel);
 
-                // Partner ID is not in the packet, using 0 as placeholder
+                // 数据包中没有对方 ID，暂用 0 作为占位值。
                 _characterState.StartTrade(0, partnerName, partnerLevel, partnerGuild);
 
-                // Open trade window + inventory on main thread
+                // 在主线程打开交易窗口和背包窗口。
                 CoreRuntime.ScheduleOnMainThread(() =>
                 {
                     _tradeWindowApi.OpenTradeWindow();
@@ -82,7 +82,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeItemAdded (0x39): Partner added an item to the trade.
+        /// TradeItemAdded（0x39）：对方在交易中添加了道具。
         /// </summary>
         [PacketHandler(0x39, PacketRouter.NoSubCode)]
         public Task HandleTradeItemAddedAsync(Memory<byte> packet)
@@ -104,7 +104,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeItemRemoved (0x38): Partner removed an item from the trade.
+        /// TradeItemRemoved（0x38）：对方从交易中移除了道具。
         /// </summary>
         [PacketHandler(0x38, PacketRouter.NoSubCode)]
         public Task HandleTradeItemRemovedAsync(Memory<byte> packet)
@@ -125,7 +125,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeMoneySetResponse (0x3A, 0x01): Confirmation when we set money in trade.
+        /// TradeMoneySetResponse（0x3A、0x01）：当前玩家设置交易金币后的确认响应。
         /// </summary>
         [PacketHandler(0x3A, 0x01)]
         public Task HandleTradeMoneySetResponseAsync(Memory<byte> packet)
@@ -133,7 +133,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             try
             {
                 _logger.LogInformation("Trade money set confirmed by server.");
-                // No additional action needed, client already updated UI when user set money
+                // 无需额外处理，用户设置金币时客户端已更新界面。
             }
             catch (Exception ex)
             {
@@ -143,7 +143,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeMoneyUpdate (0x3B): Partner updated money amount in trade.
+        /// TradeMoneyUpdate（0x3B）：对方更新了交易中的金币数量。
         /// </summary>
         [PacketHandler(0x3B, PacketRouter.NoSubCode)]
         public Task HandleTradeMoneyUpdateAsync(Memory<byte> packet)
@@ -164,7 +164,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeButtonStateChanged (0x3C): Trade confirmation button state changed.
+        /// TradeButtonStateChanged（0x3C）：交易确认按钮状态发生变化。
         /// </summary>
         [PacketHandler(0x3C, PacketRouter.NoSubCode)]
         public Task HandleTradeButtonStateChangedAsync(Memory<byte> packet)
@@ -177,7 +177,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogInformation("Trade button state changed to {State}", state);
                 if (state == TradeButtonStateChanged.TradeButtonState.Red)
                 {
-                    // Matches original client behavior: red state is a temporary warning which resets both accept states.
+                    // 沿用原版客户端行为：红色状态只是临时警告，会同时重置双方的接受状态。
                     _characterState.SetMyTradeButtonState(TradeButtonStateChanged.TradeButtonState.Red);
                     _characterState.SetPartnerTradeButtonState(TradeButtonStateChanged.TradeButtonState.Unchecked);
                 }
@@ -194,7 +194,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// TradeFinished (0x3D): Trade completed or cancelled.
+        /// TradeFinished（0x3D）：交易完成或取消。
         /// </summary>
         [PacketHandler(0x3D, PacketRouter.NoSubCode)]
         public Task HandleTradeFinishedAsync(Memory<byte> packet)
@@ -207,7 +207,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogInformation("Trade finished with result: {Result}", result);
                 _characterState.EndTrade(result);
 
-                // Show result message on main thread
+                // 在主线程显示结果消息。
                 CoreRuntime.ScheduleOnMainThread(() =>
                 {
                     string message = result switch
@@ -222,10 +222,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                     _uiNotifier.ShowMessageWindow(message);
 
-                    // Close trade window
+                    // 关闭交易窗口。
                     _tradeWindowApi.CloseTradeWindow();
 
-                    // Refresh inventory to show new items (if success)
+                    // 刷新背包以显示新道具；仅在交易成功时执行。
                     if (result == TradeFinished.TradeResult.Success)
                     {
                         _characterState.RaiseInventoryChanged();

@@ -15,7 +15,7 @@ namespace Client.Main.Controls.UI
 {
     public class ChatInputBoxControl : UIControl, IUiTexturePreloadable
     {
-        // Fields
+        // 字段。
         private const int CHATBOX_WIDTH = 281;
         public const int CHATBOX_HEIGHT = 47;
         private const int BUTTON_WIDTH = 27;
@@ -23,7 +23,7 @@ namespace Client.Main.Controls.UI
         private const int GROUP_SEPARATING_WIDTH = 6;
         private const int INPUT_MESSAGE_TYPE_COUNT = 4;
 
-        // Button X positions
+        // 按钮 X 坐标。
         private const int INPUT_TYPE_START_X = 0;
         private const int BLOCK_WHISPER_START_X = INPUT_MESSAGE_TYPE_COUNT * BUTTON_WIDTH + GROUP_SEPARATING_WIDTH; // 4 * 27 + 6 = 114
         private const int SYSTEM_ON_START_X = BLOCK_WHISPER_START_X + BUTTON_WIDTH; // 114 + 27 = 141
@@ -58,7 +58,7 @@ namespace Client.Main.Controls.UI
             "Interface/newui_chat_back.jpg"
         };
 
-        // Child Controls
+        // 子控件。
         private TextureControl _background;
         private TextFieldControl _chatInput;
         private TextFieldControl _whisperIdInput;
@@ -70,34 +70,34 @@ namespace Client.Main.Controls.UI
         private SpriteControl _sizeButton;
         private SpriteControl _transparencyButton;
 
-        // State
+        // 状态。
         private InputMessageType _currentInputType = InputMessageType.Chat;
         private bool _isWhisperLocked = false; // Corresponds to m_bBlockWhisper
         private bool _isWhisperSendMode = true; // Corresponds to m_bWhisperSend (true = show ID box)
         private bool _suppressNextEnter;
         private readonly ChatLogWindow _chatLogWindowRef; // Reference to the chat log
 
-        // History
+        // 历史记录。
         private List<string> _chatHistory = new List<string>();
         private List<string> _whisperIdHistory = new List<string>();
         private int _currentChatHistoryIndex = 0;
         private int _currentWhisperHistoryIndex = 0;
         private MessageType finalType;
 
-        // Cooldown for chat messages
+        // 聊天消息冷却时间。
         private const long ChatCooldownMs = 1000; // 1 Second
         private long _lastChatTime = 0;
 
         private readonly ILogger<ChatInputBoxControl> _logger;
 
-        // Properties
+        // 属性。
         public InputMessageType CurrentInputType => _currentInputType;
         public bool IsWhisperLocked => _isWhisperLocked;
 
-        // Event for sending messages
+        // 发送消息的事件。
         public event EventHandler<ChatMessageEventArgs> MessageSendRequested;
 
-        // Constructors
+        // 构造函数。
         public ChatInputBoxControl(ChatLogWindow chatLogWindow, ILoggerFactory loggerFactory)
         {
             if (loggerFactory == null) throw new ArgumentNullException(nameof(loggerFactory));
@@ -111,7 +111,7 @@ namespace Client.Main.Controls.UI
             Interactive = true; // Needs mouse interaction.
         }
 
-        // Methods
+        // 方法。
         public IEnumerable<string> GetPreloadTexturePaths()
         {
             foreach (var texture in s_baseChatTextures)
@@ -132,7 +132,7 @@ namespace Client.Main.Controls.UI
 
         public override async Task Load()
         {
-            // 1. Background
+            // 1. 背景。
             _background = new TextureControl
             {
                 TexturePath = "Interface/newui_chat_back.jpg",
@@ -142,7 +142,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_background);
 
-            // 2. Text Input Fields
+            // 2. 文本输入框。
             _chatInput = TextFieldControl.Create();
             _chatInput.X = 72;
             _chatInput.Y = 30;
@@ -163,9 +163,9 @@ namespace Client.Main.Controls.UI
             Controls.Add(_chatInput);
             Controls.Add(_whisperIdInput);
 
-            // --- Buttons --------------------------------------------------------------
+            // --- 按钮 --------------------------------------------------------------
 
-            // Type Buttons (Normal, Party, Guild, Gens)
+            // 类型按钮，包括普通、队伍、战盟和阵营。
             for (int i = 0; i < _typeButtons.Length; i++)
             {
                 _typeButtons[i] = CreateButton(INPUT_TYPE_START_X + i * BUTTON_WIDTH, 0,
@@ -179,7 +179,7 @@ namespace Client.Main.Controls.UI
                 Controls.Add(_typeButtons[i]);
             }
 
-            // Whisper-Lock
+            // 密语锁定。
             _whisperToggleButton = CreateButton(BLOCK_WHISPER_START_X, 0,
                                                 s_toggleButtonTextures[0], "WhisperToggle");
             _whisperToggleButton.Click += (s, e) =>
@@ -189,7 +189,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_whisperToggleButton);
 
-            // System-Messages ON/OFF
+            // 系统消息开关键。
             _systemToggleButton = CreateButton(SYSTEM_ON_START_X, 0,
                                                s_toggleButtonTextures[1], "SystemToggle");
             _systemToggleButton.Click += (s, e) =>
@@ -199,7 +199,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_systemToggleButton);
 
-            // Chat-Log ON/OFF
+            // 聊天日志开关键。
             _chatLogToggleButton = CreateButton(CHATLOG_ON_START_X, 0,
                                                 s_toggleButtonTextures[2], "ChatLogToggle");
             _chatLogToggleButton.Click += (s, e) =>
@@ -209,7 +209,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_chatLogToggleButton);
 
-            // Show / hide frame (scrollbar, resize etc.)
+            // 显示或隐藏边框，包括滚动条和缩放手柄等。
             _frameToggleButton = CreateButton(FRAME_ON_START_X, 0,
                                               s_toggleButtonTextures[3], "FrameToggle");
             _frameToggleButton.Click += (s, e) =>
@@ -219,7 +219,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_frameToggleButton);
 
-            // Size-cycle (F4)
+            // 显示尺寸循环切换（F4）。
             _sizeButton = CreateButton(FRAME_RESIZE_START_X, 0,
                                        s_toggleButtonTextures[4], "SizeButton");
             _sizeButton.Click += (s, e) =>
@@ -229,7 +229,7 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_sizeButton);
 
-            // Transparency-cycle
+            // 透明度循环切换。
             _transparencyButton = CreateButton(TRANSPARENCY_START_X, 0,
                                                s_toggleButtonTextures[5], "AlphaButton");
             _transparencyButton.Click += (s, e) =>
@@ -239,34 +239,34 @@ namespace Client.Main.Controls.UI
             };
             Controls.Add(_transparencyButton);
 
-            // Subscribe to EnterKeyPressed event
+            // 订阅 EnterKeyPressed 事件。
             _chatInput.EnterKeyPressed += (s, e) =>
             {
                 if (_suppressNextEnter)
                 {
                     _suppressNextEnter = false; // consume the suppression flag first
 
-                    // If after consuming suppression, the input field is truly empty (and whisper not active or empty)
-                    // then this Enter press (which was originally to open the chat) should now close it.
+                    // 消费抑制标记后，如果输入框确实为空，且密语未激活或密语框为空，
+                    // 那么本次 Enter 原本用于打开聊天，现在应改为关闭聊天。
                     if (string.IsNullOrEmpty(_chatInput.Value.Trim()) &&
                         (!_isWhisperSendMode || string.IsNullOrEmpty(_whisperIdInput.Value.Trim())))
                     {
                         Hide();
                         if (Scene != null) Scene.ConsumeKeyboardEnter(); // explicitly consume
                     }
-                    // If text was entered after opening and before this Enter, do nothing; suppression worked.
+                    // 如果打开后、按下本次 Enter 前已经输入文本，则不执行关闭，说明抑制逻辑生效。
                 }
                 else
                 {
-                    // Normal Enter press, not suppressed. Let ProcessEnterKey decide to send or hide.
+                    // 普通 Enter 按下且未被抑制，由 ProcessEnterKey 决定发送消息还是隐藏输入框。
                     ProcessEnterKey();
                 }
             };
 
-            // Load textures for all children.
+            // 为所有子控件加载纹理。
             await base.Load(); // This initializes children, including loading their textures.
 
-            // Initial visual state update.
+            // 更新初始视觉状态。
             UpdateVisualStates();
         }
 
@@ -301,13 +301,13 @@ namespace Client.Main.Controls.UI
             Scene.FocusControl = _chatInput;
             _chatInput.MoveCursorToEnd();
 
-            // Reset history navigation.
+            // 重置历史记录导航。
             _currentChatHistoryIndex = _chatHistory.Count;
             _currentWhisperHistoryIndex = _whisperIdHistory.Count;
 
             UpdateVisualStates();
 
-            // Play sound on opening.
+            // 打开时播放音效。
             SoundController.Instance.PlayBuffer("Sound/iButtonClick.wav");
         }
 
@@ -349,7 +349,7 @@ namespace Client.Main.Controls.UI
                 Scene.FocusControl = null; // Remove focus.
             }
 
-            // Play sound on closing.
+            // 关闭时播放音效。
             SoundController.Instance.PlayBuffer("Sound/iButtonClick.wav");
         }
 
@@ -369,8 +369,8 @@ namespace Client.Main.Controls.UI
             var keyboard = MuGame.Instance.Keyboard;
             var prevKeyboard = MuGame.Instance.PrevKeyboard;
 
-            // Handle Enter key FIRST (with suppression of the first Enter after Show) ---
-            // This allows Enter to close an empty chat even if the container has focus.
+            // 优先处理 Enter 键，并抑制 Show 之后的首次 Enter ---
+            // 这样即使容器持有焦点，Enter 也能关闭空的聊天输入框。
             if (keyboard.IsKeyDown(Keys.Enter) && prevKeyboard.IsKeyUp(Keys.Enter))
             {
                 if (_suppressNextEnter)
@@ -380,28 +380,28 @@ namespace Client.Main.Controls.UI
                 else
                 {
                     ProcessEnterKey();
-                    // After Enter, usually focus is lost or window closes, so further key processing might not be needed.
-                    // However, if ProcessEnterKey decided not to close, other keys might still be relevant.
-                    // For safety, we can return here if Enter was the action.
+                    // 按下 Enter 后通常会失去焦点或关闭窗口，因此可能无需继续处理按键。
+                    // 但如果 ProcessEnterKey 决定不关闭窗口，其他按键仍可能有用。
+                    // 为安全起见，如果本次处理的是 Enter，可在此直接返回。
                     return;
                 }
             }
 
-            // --- Handle Escape key to hide the chat box ---
+            // --- 处理 Escape 键以隐藏聊天框 ---
             if (keyboard.IsKeyDown(Keys.Escape) && prevKeyboard.IsKeyUp(Keys.Escape))
             {
                 Hide();
                 return;
             }
 
-            // proceed with other inputs only if input fields have focus.
+            // 仅在输入框持有焦点时继续处理其他输入。
             bool chatFocus = Scene.FocusControl == _chatInput;
             bool whisperFocus = Scene.FocusControl == _whisperIdInput && _whisperIdInput.Visible;
 
             if (!chatFocus && !whisperFocus) // only proceed if one of the text fields has focus
                 return; // neither text field has focus, don't process Tab, Up, Down, F-keys related to chat functionality
 
-            // --- Tab key to switch focus between input fields ---
+            // --- 使用 Tab 键在输入框之间切换焦点 ---
             if (keyboard.IsKeyDown(Keys.Tab) && prevKeyboard.IsKeyUp(Keys.Tab))
             {
                 if (_isWhisperSendMode)
@@ -422,7 +422,7 @@ namespace Client.Main.Controls.UI
                     }
                 }
             }
-            // --- Navigate message history ---
+            // --- 浏览消息历史 ---
             else if (keyboard.IsKeyDown(Keys.Up) && prevKeyboard.IsKeyUp(Keys.Up))
             {
                 NavigateHistory(-1);
@@ -431,13 +431,13 @@ namespace Client.Main.Controls.UI
             {
                 NavigateHistory(1);
             }
-            // --- Toggle whisper mode ---
+            // --- 切换密语模式 ---
             else if (keyboard.IsKeyDown(Keys.F3) && prevKeyboard.IsKeyUp(Keys.F3))
             {
                 ToggleWhisperSendMode();
                 SoundController.Instance.PlayBuffer("Sound/iButtonClick.wav");
             }
-            // --- Cycle chat size ---
+            // --- 循环切换聊天框尺寸 ---
             else if (keyboard.IsKeyDown(Keys.F4) && prevKeyboard.IsKeyUp(Keys.F4))
             {
                 if (_chatLogWindowRef.IsFrameVisible)
@@ -446,7 +446,7 @@ namespace Client.Main.Controls.UI
                     SoundController.Instance.PlayBuffer("Sound/iButtonClick.wav");
                 }
             }
-            // --- Toggle chat frame ---
+            // --- 切换聊天框边框 ---
             else if (keyboard.IsKeyDown(Keys.F5) && prevKeyboard.IsKeyUp(Keys.F5))
             {
                 _chatLogWindowRef.ToggleFrame();
@@ -459,8 +459,8 @@ namespace Client.Main.Controls.UI
             long currentTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (currentTime - _lastChatTime < ChatCooldownMs)
             {
-                // Optional: Show a message "Please wait before sending another message."
-                // For now, just prevent sending and potentially re-show the input if hidden.
+                // 可选：显示“请稍后再发送下一条消息”的提示。
+                // 当前仅阻止发送，并在输入框隐藏时重新显示。
                 if (!Visible)
                 {
                     Show();
@@ -472,7 +472,7 @@ namespace Client.Main.Controls.UI
             string messageText = _chatInput.Value.Trim();
             string whisperTarget = _whisperIdInput.Value.Trim();
 
-            // If both inputs are empty, just hide/show the box.
+            // 两个输入框都为空时，仅隐藏或显示输入框。
             if (string.IsNullOrEmpty(messageText) && (string.IsNullOrEmpty(whisperTarget) || !_isWhisperSendMode))
             {
                 if (!Visible)
@@ -487,7 +487,7 @@ namespace Client.Main.Controls.UI
                 return;
             }
 
-            // --- Remove direct NetworkManager usage, use event instead ---
+            // --- 移除直接调用 NetworkManager 的代码，改用事件 ---
             if (_isWhisperSendMode && !string.IsNullOrEmpty(whisperTarget))
             {
                 if (string.IsNullOrEmpty(messageText))
@@ -509,7 +509,7 @@ namespace Client.Main.Controls.UI
                     return;
                 }
                 string messageToSend = messageText;
-                // Check for explicit prefixes FIRST.
+                // 先检查显式前缀。
                 if (messageText.StartsWith("~"))
                 {
                     finalType = MessageType.Chat;
@@ -535,18 +535,18 @@ namespace Client.Main.Controls.UI
                 MessageSendRequested?.Invoke(this, new ChatMessageEventArgs(messageToSend, finalType));
             }
 
-            // Add to chat history (only the message text, not the prefix).
+            // 加入聊天历史，只保存消息文本，不保存前缀。
             AddChatHistory(messageText); // Add original text without prefix.
 
-            // Clear input and hide AFTER ensuring the send task is initiated.
+            // 确保发送任务已启动后，再清空输入并隐藏。
             _chatInput.Value = "";
             Hide();
             if (Scene != null) Scene.ConsumeKeyboardEnter();
 
-            // Update cooldown timer AFTER successful send attempt initiation.
+            // 成功发起发送后更新冷却计时器。
             _lastChatTime = currentTime;
 
-            // Optional: Await the send task if you need confirmation, but usually UI shouldn't block.
+            // 可选：需要确认时可等待发送任务，但界面通常不应阻塞。
         }
 
         private void NavigateHistory(int direction)
@@ -633,7 +633,7 @@ namespace Client.Main.Controls.UI
 
         private void ToggleSystemMessages()
         {
-            // This state is managed by ChatLogWindow, but we keep the button visual update.
+            // 该状态由 ChatLogWindow 管理，但这里仍更新按钮视觉状态。
             bool newState = !_chatLogWindowRef.IsSysMsgVisible;
             _chatLogWindowRef.ShowSystemMessages(newState);
             UpdateVisualStates();
@@ -642,7 +642,7 @@ namespace Client.Main.Controls.UI
 
         private void ToggleChatLogVisibility()
         {
-            // This state is managed by ChatLogWindow.
+            // 该状态由 ChatLogWindow 管理。
             bool newState = !_chatLogWindowRef.IsChatLogVisible;
             _chatLogWindowRef.ShowChatLogMessages(newState);
             UpdateVisualStates();
@@ -668,7 +668,7 @@ namespace Client.Main.Controls.UI
             _whisperIdInput.Visible = _isWhisperSendMode;
         }
 
-        // Helper to get all buttons for visibility toggling.
+        // 获取所有按钮以切换可见性的辅助方法。
         private IEnumerable<SpriteControl> GetAllButtons()
         {
             foreach (var btn in _typeButtons) yield return btn;
@@ -717,8 +717,8 @@ namespace Client.Main.Controls.UI
 
         public override bool OnClick()
         {
-            // If the main chat input box area is clicked (not a button within it),
-            // and it's visible, set focus to the chat input field.
+            // 如果点击聊天输入框主区域而不是其中的按钮，
+            // 且输入框可见，则将焦点设置到聊天输入框。
             if (Visible && _chatInput != null && _chatInput.Visible)
             {
                 _chatInput.Focus(); // this will also set Scene.FocusControl

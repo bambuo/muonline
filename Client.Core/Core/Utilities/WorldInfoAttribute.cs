@@ -3,18 +3,18 @@ using System;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    /// Describes a game world, linking a class to a specific map ID and its display name.
+    /// 描述游戏世界，将类关联到指定地图 ID 及其显示名称。
     /// </summary>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
     public sealed class WorldInfoAttribute : Attribute
     {
         /// <summary>
-        /// The unique numeric identifier for the map (e.g., 0 for Lorencia).
+        /// 地图的唯一数字标识符，例如 Lorencia 为 0。
         /// </summary>
         public ushort MapId { get; }
 
         /// <summary>
-        /// The display name of the map (e.g., "Lorencia").
+        /// 地图的显示名称，例如 "Lorencia"。
         /// </summary>
         public string DisplayName { get; }
 

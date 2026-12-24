@@ -3,10 +3,9 @@ using System.Collections.Generic;
 namespace Client.Main.Scenes
 {
     /// <summary>
-    /// Engine-agnostic tracking of network object IDs that have already been
-    /// imported into the active world. Extracted from
-    /// <c>GameSceneScopeImportController</c> so the Godot head can reuse the
-    /// same deduplication state while it spawns its own scene objects.
+    /// 跟踪已经导入活动世界的网络对象 ID，与具体引擎无关。该逻辑提取自
+    /// <c>GameSceneScopeImportController</c>，使 Godot 平台入口项目在生成自身场景对象时
+    /// 能够复用同一套去重状态。
     /// </summary>
     public sealed class ScopeObjectTracker
     {
@@ -20,7 +19,7 @@ namespace Client.Main.Scenes
         public bool ContainsNpc(ushort id) => _npcIds.Contains(id);
         public bool ContainsItem(ushort id) => _itemIds.Contains(id);
 
-        /// <summary>NPC and monster ids share one namespace on the wire.</summary>
+        /// <summary>NPC 和怪物 ID 在网络协议中共享同一命名空间。</summary>
         public bool ContainsNpcOrMonster(ushort id) => _npcIds.Contains(id) || _monsterIds.Contains(id);
 
         public void TrackPlayer(ushort id) => _playerIds.Add(id);
@@ -28,7 +27,7 @@ namespace Client.Main.Scenes
         public void TrackNpc(ushort id) => _npcIds.Add(id);
         public void TrackItem(ushort id) => _itemIds.Add(id);
 
-        /// <summary>Removes the id from every category (used on despawn packets).</summary>
+        /// <summary>从所有分类中移除该 ID，用于移除对象的数据包。</summary>
         public void Remove(ushort id)
         {
             _playerIds.Remove(id);

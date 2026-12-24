@@ -1,6 +1,6 @@
 // GodotClient/src/TerrainSpike.cs
-// Spike: renders a MU world terrain (256x256 tiles) from raw client data.
-// EncTerrain*.map -> tile indices, TerrainHeight.OZB -> heights, per-texture surfaces.
+// 地形渲染：从原始客户端数据渲染 MU 世界地形（256×256 地块）。
+// EncTerrain*.map → 地块索引，TerrainHeight.OZB → 高度，按纹理分组生成表面。
 
 using System;
 using System.Collections.Generic;
@@ -39,7 +39,7 @@ namespace MuGodotClient
             x >= 0 && y >= 0 && x < Size && y < Size &&
             ((_attributes?.TerrainWall[y * Size + x] ?? TWFlags.None) & (TWFlags.NoMove | TWFlags.NoGround)) == 0;
 
-        /// <summary>Terrain SafeZone flag (TWFlags.SafeZone) at a tile.</summary>
+        /// <summary>地块上的地形安全区标志（TWFlags.SafeZone）。</summary>
         public bool IsSafeZone(int x, int y) =>
             x >= 0 && y >= 0 && x < Size && y < Size &&
             (_attributes != null && (_attributes.TerrainWall[y * Size + x] & TWFlags.SafeZone) != 0);
@@ -67,7 +67,7 @@ namespace MuGodotClient
         private int GetSurfaceTile(int index) =>
             _mapping.Alpha[index] >= 128 ? _mapping.Layer2[index] : _mapping.Layer1[index];
 
-        // Terrain height (MU z-up -> Godot y-up after the mesh remap) at a tile corner.
+        // 地块角点的地形高度（网格坐标重映射后，MU 的 Z 轴向上 → Godot 的 Y 轴向上）。
         public float SampleHeight(int x, int y)
         {
             if (_height?.Data == null || x < 0 || y < 0 || x >= Size || y >= Size)
@@ -80,7 +80,7 @@ namespace MuGodotClient
         }
 
         /// <summary>
-        /// Interpolates within the same two triangles used by the terrain mesh.
+        /// 使用与地形网格相同的两个三角形进行插值。
         /// </summary>
         public float SampleHeight(float x, float y)
         {
@@ -105,7 +105,7 @@ namespace MuGodotClient
             if (!Directory.Exists(worldFolder))
                 throw new DirectoryNotFoundException($"缺少 World{worldIndex} ({dataRoot})");
 
-            // The data packs use mixed-case extensions even on case-sensitive hosts.
+            // 即使在区分大小写的主机上，数据包也使用大小写混合的扩展名。
             var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in Directory.EnumerateFiles(worldFolder))
                 files.TryAdd(Path.GetFileName(path), path);
@@ -138,13 +138,12 @@ namespace MuGodotClient
 
             float HeightAt(int x, int y) => SampleHeight(Math.Min(x, Size - 1), Math.Min(y, Size - 1));
 
-            // Dual-layer terrain, mirroring TerrainRenderer.RenderTile (Client.Main/
-            // Controls/Terrain/TerrainRenderer.cs:911-933): sample the 4 tile-corner
-            // alphas; fully-opaque tiles draw Layer2 alone, otherwise Layer1 is the
-            // opaque base and Layer2 is drawn again as an alpha-blended overlay
-            // whose per-corner blend factor is the corner alpha (NonPremultiplied
-            // blending there; Godot equivalent: transparent material + vertex-color
-            // alpha). Group by (texture, isAlphaOverlay) -> one surface each.
+            // 双层地形，与 TerrainRenderer.RenderTile（Client.Main/
+            // Controls/Terrain/TerrainRenderer.cs:911-933）保持一致：采样 4 个地块角点
+            // 的 Alpha 值；完全不透明地块仅绘制 Layer2，否则 Layer1 作为不透明底色，
+            // Layer2 再以 Alpha 混合叠加层绘制，其各角点混合系数为角点 Alpha
+            // （原实现使用 NonPremultiplied 混合；Godot 等价实现：透明材质 + 顶点色
+            // Alpha）。按（纹理, 是否 Alpha 叠加层）分组，每组生成一个表面。
             byte AlphaAt(int x, int y)
             {
                 if (map.Alpha == null || x < 0 || y < 0 || x >= Size || y >= Size)
@@ -215,9 +214,8 @@ namespace MuGodotClient
                 var colors = new Color[vertCount];
                 var indices = new int[tiles.Count * 6];
 
-                // Lift the blended overlay slightly so it wins the depth test over
-                // the co-planar base quad (the original relies on drawing the alpha
-                // pass after the opaque one with equal Z).
+                // 将混合叠加层略微抬高，使其在深度测试中胜过共面的基础四边形
+                // （原实现依赖在相同 Z 值下于不透明通道之后绘制 Alpha 通道）。
                 float lift = alphaLayer ? 1.5f : 0f;
 
                 int v = 0, t = 0;
@@ -225,7 +223,7 @@ namespace MuGodotClient
                 {
                     int x = tile.x, y = tile.y;
                     float wx = x * TileSize, wy = y * TileSize;
-                    // MU ground plane (x, y) maps to Godot (x, z).
+                    // MU 地面平面 (x, y) 映射到 Godot 的 (x, z)。
                     Vector3 p0 = new(wx, HeightAt(x, y) + lift, wy);
                     Vector3 p1 = new(wx + TileSize, HeightAt(x + 1, y) + lift, wy);
                     Vector3 p2 = new(wx + TileSize, HeightAt(x + 1, y + 1) + lift, wy + TileSize);
@@ -238,9 +236,9 @@ namespace MuGodotClient
                     uvs[v] = new Vector2(0, 0); uvs[v + 1] = new Vector2(1, 0);
                     uvs[v + 2] = new Vector2(1, 1); uvs[v + 3] = new Vector2(0, 1);
 
-                    // Opaque base is full white; the overlay's per-corner color
-                    // alpha is the Layer1<->Layer2 blend factor (TerrainRenderer
-                    // ApplyAlphaToLights keeps RGB = light, only A = blend).
+                    // 不透明底色的颜色为纯白；叠加层各角点颜色中的 Alpha 即
+                    // Layer1↔Layer2 的混合系数（TerrainRenderer.ApplyAlphaToLights
+                    // 保持 RGB = 光照，仅用 A 表示混合系数）。
                     colors[v] = new Color(1, 1, 1, tile.a1 / 255f);
                     colors[v + 1] = new Color(1, 1, 1, tile.a2 / 255f);
                     colors[v + 2] = new Color(1, 1, 1, tile.a3 / 255f);

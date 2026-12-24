@@ -1,9 +1,8 @@
 // GodotClient/src/UI/SkillWindow.cs
-// MU-style skill window: dark panel with the gold trim listing the character's
-// skills with level. Clicking a row assigns it to the first quick-slot — the
-// real binding flow (drag to the HUD quick bar) is a placeholder for a later
-// increment. Names come from SkillDatabase when the data is available, with
-// a built-in fallback table for the classic knight skills.
+// MU 风格技能窗口：带金色边框的深色面板，列出角色技能及等级。
+// 点击某一行会将其绑定到第一个快捷栏槽位——拖拽到 HUD 快捷栏的完整绑定流程
+// 留待后续迭代实现。数据可用时技能名称来自 SkillDatabase，
+// 同时提供经典骑士技能的内置回退名称表。
 
 using System;
 using System.Collections.Generic;
@@ -13,15 +12,15 @@ namespace MuGodotClient.UI
 {
     public partial class SkillWindow : PanelContainer
     {
-        /// <summary>Raised when the player picks a skill for the quick bar.</summary>
+        /// <summary>玩家为快捷栏选择技能时触发。</summary>
         public event Action<Net.GameSession.SkillListEntry>? QuickSkillPicked;
 
         private VBoxContainer _list;
 
         public override void _Ready()
         {
-            // Left of the inventory window, vertically centered. Wide enough
-            // for full skill captions ("Twisting Slash 螺旋斩 · Lv 0").
+            // 位于背包窗口左侧并垂直居中，宽度足以显示完整技能标题
+            // （如“Twisting Slash 螺旋斩 · Lv 0”）。
             SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
             OffsetLeft = -610;
             OffsetRight = -320;
@@ -50,7 +49,8 @@ namespace MuGodotClient.UI
             scroll.AddChild(_list);
         }
 
-        /// <summary>Rebuilds the list from decoded wire entries.</summary>
+        /// <summary>根据解析后的技能列表条目重建技能列表。</summary>
+        /// <param name="entries">服务端下发的技能条目。</param>
         public void SetSkills(IReadOnlyList<Net.GameSession.SkillListEntry> entries)
         {
             foreach (var child in _list.GetChildren())

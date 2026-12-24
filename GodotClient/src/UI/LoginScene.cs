@@ -1,8 +1,7 @@
 // GodotClient/src/UI/LoginScene.cs
-// Godot login scene: MU-style dark panel with gold trim. Connects to a
-// ConnectServer through the ported S6 stack (MuNetworkClient), lists the
-// returned game servers, and hands off to the game scene. A "play offline"
-// path keeps the demo runnable without a local server.
+// Godot 登录场景：MU 风格金色边框深色面板。通过移植的 S6 网络栈
+// （MuNetworkClient）连接 ConnectServer，列出返回的游戏服务器，
+// 然后切换到游戏场景。“离线演示”路径使演示无需本地服务器也能运行。
 
 using System;
 using System.Threading;
@@ -25,18 +24,18 @@ namespace MuGodotClient.UI
         private MuNetworkClient _client;
         private bool _transitioning;
 
-        // Wire-protocol stub mode (MU_SPIKE_LOGIN_STUB=1): spins up the local
-        // ConnectServer stub so the full list flow can be verified offline.
+        // 协议桩模式（MU_SPIKE_LOGIN_STUB=1）：启动本地 ConnectServer 桩，
+        // 以便离线验证完整服务器列表流程。
         private readonly bool _stubMode = OS.GetEnvironment("MU_SPIKE_LOGIN_STUB") == "1";
 
-        // Unattended live demo (MU_SPIKE_AUTOLOGIN=1): fills the seeded test
-        // account and walks the whole flow into the game scene.
+        // 无人值守在线演示（MU_SPIKE_AUTOLOGIN=1）：填入预置测试账号，
+        // 自动走完整个流程进入游戏场景。
         private readonly bool _autoLogin = OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") == "1";
 
         public override async void _Ready()
         {
-            // Entry scene: inject the engine-agnostic runtime before any
-            // shared-library code (logging + main-thread marshalling) runs.
+            // 入口场景：在任何共享库代码（日志与主线程封送）运行之前，
+            // 注入与引擎无关的运行时。
             Client.Main.CoreRuntime.AppLoggerFactory ??= Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
             Client.Main.CoreRuntime.ScheduleOnMainThread = action => Callable.From(action).CallDeferred();
             GameData.Configure();
@@ -54,7 +53,7 @@ namespace MuGodotClient.UI
             if (_stubMode)
             {
                 _ = NetSmoke.RunConnectServerStub(CancellationToken.None);
-                // Give the stub listener a moment, then run the flow unattended.
+                // 给桩监听器一点启动时间，然后无人值守运行流程。
                 _ = Task.Delay(800).ContinueWith(_ => Callable.From(OnConnectPressed).CallDeferred());
             }
             else if (_autoLogin)
@@ -66,7 +65,7 @@ namespace MuGodotClient.UI
             }
         }
 
-        // Self-capture for visual verification (same env switch as the game scene).
+        // 用于视觉核对的自抓帧（与游戏场景使用同一环境变量开关）。
         private double _captureTimer;
         private int _captures;
         private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1"
@@ -101,7 +100,7 @@ namespace MuGodotClient.UI
 
         private void BuildUi()
         {
-            // Deep backdrop with a subtle vertical wash.
+            // 深色背景，并带有轻微的纵向渐变。
             var backdrop = new ColorRect { Color = new Color(0.03f, 0.04f, 0.07f) };
             backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             AddChild(backdrop);
@@ -135,7 +134,7 @@ namespace MuGodotClient.UI
             subtitle.AddThemeColorOverride("font_color", new Color(0.8f, 0.8f, 0.85f, 0.8f));
             AddChild(subtitle);
 
-            // Centered login card.
+            // 居中的登录卡片。
             var card = new PanelContainer();
             card.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
             card.OffsetLeft = -220;
@@ -271,8 +270,8 @@ namespace MuGodotClient.UI
             if (selected.Length == 0 || _client is not { ConnectionManager.IsConnected: true } client)
                 return;
 
-            // Resolve the game-server endpoint via the ConnectServer
-            // (ConnectionInfo handshake) before handing off to the roster.
+            // 在进入角色列表之前，先通过 ConnectServer 的 ConnectionInfo 握手
+            // 解析游戏服务器端点。
             var entry = _lastServers[selected[0]];
             string username = _userField.Text.Trim();
             if (username.Length == 0)

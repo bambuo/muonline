@@ -1,22 +1,20 @@
 // GodotClient/src/BmdCompositeCharacter.cs
-// Composite character renderer: multiple part BMDs (body/armor/helm/pants/
-// gloves/boots/weapons) driven by ONE shared skeleton file (Player/player.bmd,
-// 60 bones / 380 actions), aligned by BONE NAME.
+// 组合角色渲染器：多个部件 BMD（身体/护甲/头盔/护腿/手套/靴子/武器）由同一个共享骨架文件
+// （Player/player.bmd，60 根骨骼 / 380 个动作）驱动，并按骨骼名称对齐。
 //
-// Mirrors the MonoGame client's assembly semantics:
-//  - Client.Main/Objects/Player/PlayerObject.cs: the player Model is the shared
-//    skeleton ("Player/Player.bmd"); body parts are child ModelObjects with
-//    LinkParentAnimation = true, i.e. they reuse the parent's bone transforms.
-//    Part BMDs repeat the same Bip01 hierarchy (matched here by name, falling
-//    back to the part's own bind pose for part-only bones such as dummies).
-//  - Weapons are child ModelObjects with LinkParentAnimation = false and
-//    ParentBoneLink = hand bone (PlayerObject.LeftHandBoneIndex = 33,
-//    RightHandBoneIndex = 42): world = local(identity) * handBone * parent.
-//    Here each weapon vertex is transformed by (weapon bind cascade) *
-//    (animated hand bone matrix), then baked into the same CPU-deformed mesh.
+// 与 MonoGame 客户端的装配语义保持一致：
+//  - Client.Main/Objects/Player/PlayerObject.cs：玩家 Model 是共享骨架（"Player/Player.bmd"）；
+//    身体部件是 LinkParentAnimation = true 的子 ModelObject，即复用父级骨骼变换。
+//    部件 BMD 重复相同的 Bip01 层级（此处按名称匹配，仅部件自有的骨骼如 dummy 回退到
+//    部件自身绑定姿态）。
+//  - 武器是 LinkParentAnimation = false 的子 ModelObject，ParentBoneLink = 手部骨骼
+//    （PlayerObject.LeftHandBoneIndex = 33，RightHandBoneIndex = 42）：
+//    world = local(identity) * handBone * parent。
+//    此处每个武器顶点依次经过（武器绑定级联）*（动画手部骨骼矩阵），
+//    再烘焙进同一个 CPU 变形网格。
 //
-// Rendering keeps the BmdModel spike strategy: per-frame CPU bone cascade +
-// vertex transform into a rebuilt ArrayMesh with one surface per texture.
+// 渲染沿用 BmdModel 试验策略：逐帧 CPU 骨骼级联 + 顶点变换，
+// 重建 ArrayMesh，每个纹理对应一个表面。
 
 using System;
 using System.Collections.Generic;
@@ -32,10 +30,10 @@ namespace MuGodotClient
     {
         public enum PartSlot { Body, Helm, Pants, Gloves, Boots, Weapon1, Weapon2, Wings }
 
-        // Hand-bone anchors (identical to PlayerObject.cs:59-60 in Client.Main).
-        public const int LeftHandBoneIndex = 33;   // 'knife_gdf' under Bip01 R Hand
-        public const int RightHandBoneIndex = 42;  // 'hand_bofdgne01' under Bip01 L Hand
-        public const int WingBoneIndex = 47;       // back anchor shared by wings/capes
+        // 手部骨骼锚点（与 Client.Main 中 PlayerObject.cs:59-60 一致）。
+        public const int LeftHandBoneIndex = 33;   // Bip01 R Hand 下的 'knife_gdf'
+        public const int RightHandBoneIndex = 42;  // Bip01 L Hand 下的 'hand_bofdgne01'
+        public const int WingBoneIndex = 47;       // 翅膀/披风共用的背部锚点
 
         [Export] public string DataRoot { get; set; } = "";
         [Export] public string SkeletonBmdPath { get; set; } = "";
@@ -58,28 +56,22 @@ namespace MuGodotClient
         public bool UsePlayerActionSpeeds { get; set; }
 
         /// <summary>
-        /// Keeps the mesh bottom glued to the sampled terrain regardless of
-        /// the current pose: the deformed mesh AABB decides the offset, so
-        /// no hardcoded "mesh bottom is at y≈87" assumption can sink the
-        /// actor into the ground (or float it).
+        /// 无论当前姿态如何，都让网格底部贴合采样地形：由变形后的网格 AABB 决定偏移，
+        /// 避免硬编码“网格底部在 y≈87”导致角色陷入地面或悬空。
         /// </summary>
         [Export] public bool AutoGroundSnap { get; set; }
 
-        // Stable framing values captured once after all parts loaded: the
-        // per-frame AABB min Y and center wobble with each animation frame
-        // (a lifted foot or a swinging sword changes the lowest vertex), so
-        // grounding/following must use a frozen offset instead of live bounds.
+        // 所有部件加载完成后捕获一次稳定的取景值：逐帧 AABB 的最小 Y 与中心会随动画帧
+        // 抖动（抬脚或挥剑会改变最低顶点），因此落地与跟随必须使用冻结的偏移，
+        // 而不是实时包围盒。
         private float _groundOffset;
         private bool _boundsSealed;
         private MeshInstance3D _groundShadow;
 
-        /// <summary>Local-space look-at point (fixed after SealBounds).</summary>
+        /// <summary>局部空间注视点（在 SealBounds 后固定）。</summary>
         public Vector3 FocusOffset { get; private set; } = new(0f, 110f, 0f);
 
-        /// <summary>Freezes the ground offset and framing center from the
-        /// current pose — call once all parts are loaded. If the mesh still
-        /// needs a rebuild (parts were just added), sealing happens on the
-        /// next processed frame.</summary>
+        /// <summary>根据当前姿态冻结地面偏移与取景中心，应在所有部件加载完成后调用。若网格仍需重建（刚添加部件），则在下一处理帧完成冻结。</summary>
         public void SealBounds()
         {
             _boundsSealRequested = true;
@@ -133,7 +125,7 @@ namespace MuGodotClient
         public int VehicleIndex => _mountVehicleIndex;
         public bool IsRiding => _mountVehicleIndex >= 0 && !_inSafeZone;
 
-        // Mounted rider animation indices; defaults are the ground sword set.
+        // 骑乘者动画索引；默认值为地面持剑动作集。
         public int RidingIdleAction { get; private set; } = 4;
         public int RidingWalkAction { get; private set; } = 17;
         public int RidingRunAction { get; private set; } = 26;
@@ -147,10 +139,9 @@ namespace MuGodotClient
 
         public int PartCount => _parts.Count;
 
-        // ─────────────────── MOVEMENT INTERPOLATION (scope entities) ───────────────────
-        // The shared scope state carries the logical (target) tile; the actor
-        // glides there at walk speed with the MU facing quantization and the
-        // walk/idle action switch, mirroring UpdateMovement for the hero.
+        // ─────────────────── 移动插值（视野实体）───────────────────
+        // 共享视野状态保存逻辑目标地块；角色以行走速度滑行到目标位置，
+        // 朝向按 MU 规则量化，并切换行走/待机动作，与主角的 UpdateMovement 保持一致。
 
         private Vector3 _moveTarget;
         private bool _movingBetweenTiles;
@@ -170,7 +161,7 @@ namespace MuGodotClient
         public int IdleActionIndex { get; set; } = 0;
         public int WalkActionIndex { get; set; } = 1;
 
-        /// <summary>Sets the terrain height lookup (fractional tile x, y) → world Y.</summary>
+        /// <summary>设置地形高度查询函数（小数地块坐标 x, y → 世界坐标 Y）。</summary>
         public void SetHeightSampler(Func<float, float, float> sampler) => _heightSampler = sampler;
 
         public void SetGroundShadow(MeshInstance3D shadow)
@@ -179,10 +170,7 @@ namespace MuGodotClient
             AddChild(shadow);
         }
 
-        /// <summary>
-        /// Starts an interpolated move to the given world position, switching
-        /// to the walk action; arrival restores the idle action.
-        /// </summary>
+        /// <summary>开始向指定世界坐标插值移动并切换到行走动作，到达后恢复待机动作。</summary>
         public void BeginMoveTo(Vector3 worldTarget, int walkActionIndex, int idleActionIndex)
         {
             if (!_movingBetweenTiles)
@@ -212,7 +200,7 @@ namespace MuGodotClient
             _animTime = 0f;
         }
 
-        // ────────────────────────────── LOADING ──────────────────────────────
+        // ────────────────────────────── 加载 ──────────────────────────────
 
         public async Task LoadSkeletonAsync(string skeletonPath)
         {
@@ -230,7 +218,7 @@ namespace MuGodotClient
             GD.Print($"composite skeleton '{Path.GetFileName(skeletonPath)}': bones={_skeleton.Bones.Length} actions={_skeleton.Actions.Length}");
         }
 
-        /// <summary>Removes all attached armor/weapon/wing parts for an equipment refresh.</summary>
+        /// <summary>移除所有已挂载的护甲/武器/翅膀部件，用于换装刷新。</summary>
         public void ClearParts()
         {
             _parts.Clear();
@@ -267,10 +255,7 @@ namespace MuGodotClient
             RidingAttackAction = 39;
         }
 
-        /// <summary>
-        /// Mirrors MonoGame's safe-zone dismount: the mount is hidden and the
-        /// rider switches back to ground animations inside SafeZone tiles.
-        /// </summary>
+        /// <summary>与 MonoGame 的安全区下坐骑逻辑一致：在 SafeZone 地块内隐藏坐骑，并将骑乘者切回地面动画。</summary>
         public void SetInSafeZone(bool inSafeZone)
         {
             if (_inSafeZone == inSafeZone)
@@ -292,7 +277,7 @@ namespace MuGodotClient
                 _mount.Visible = nowRiding && !_dying && Visible;
         }
 
-        /// <summary>Loads/replaces the visible mount model; -1 removes it.</summary>
+        /// <summary>加载或替换可见坐骑模型；传入 -1 表示移除。</summary>
         public async Task SetMountAsync(int vehicleIndex, string dataRoot = null)
         {
             if (vehicleIndex >= 0 && vehicleIndex == _mountVehicleIndex
@@ -360,7 +345,7 @@ namespace MuGodotClient
 
         public void ClearMount() => SetMountAsync(-1).GetAwaiter().GetResult();
 
-        /// <summary>Loads the non-riding companion pet that follows/orbits the actor.</summary>
+        /// <summary>加载跟随/环绕角色的非骑乘宠物。</summary>
         internal async Task SetFollowerPetAsync(FollowerPetDefinition definition, string dataRoot)
         {
             int requestId = ++_followerRequestId;
@@ -474,8 +459,8 @@ namespace MuGodotClient
             }
         }
 
-        // Body parts (LinkParentAnimation semantics) and weapons (ParentBoneLink
-        // semantics) both come in through here; the slot decides the anchor.
+        // 身体部件（LinkParentAnimation 语义）与武器（ParentBoneLink 语义）都通过此处挂载；
+        // 由槽位决定锚点。
         public async Task AddPartAsync(PartSlot slot, string bmdPath, bool wingOverlay = false)
         {
             if (_skeleton == null)
@@ -496,7 +481,7 @@ namespace MuGodotClient
             };
             part.Bmd = await new BMDReader().Load(bmdPath);
 
-            // Bone-name alignment: map every part bone onto the shared skeleton.
+            // 骨骼名称对齐：把部件的每根骨骼映射到共享骨架。
             part.BoneToSkeleton = new int[part.Bmd.Bones.Length];
             int matched = 0;
             for (int i = 0; i < part.Bmd.Bones.Length; i++)
@@ -515,8 +500,7 @@ namespace MuGodotClient
                 _hasFlutteringPart |= part.CapeHasExtents;
             }
 
-            // Preload all textures asynchronously (sync-waiting async IO on the
-            // Godot main thread deadlocks, see BmdModel notes).
+            // 异步预加载所有纹理（在 Godot 主线程同步等待异步 IO 会死锁，见 BmdModel 说明）。
             string bmdDir = Path.GetDirectoryName(bmdPath) ?? "";
             foreach (var mesh in part.Bmd.Meshes)
             {
@@ -538,9 +522,8 @@ namespace MuGodotClient
             }
             if (slot == PartSlot.Wings && !wingOverlay)
             {
-                // Modern Season 20 wings may ship a separate glow/core BMD in
-                // addition to the base wing model (Wing501_core1/_core2, ...).
-                // Attach those sibling overlays at the same back-bone anchor.
+                // 现代 Season 20 翅膀除基础模型外，可能附带独立的发光/core BMD
+                // （Wing501_core1/_core2 等）；将这些同级叠层挂到同一背部骨骼锚点。
                 string directory = Path.GetDirectoryName(bmdPath) ?? "";
                 string stem = Path.GetFileNameWithoutExtension(bmdPath);
                 if (Directory.Exists(directory) && !stem.Contains("_core", StringComparison.OrdinalIgnoreCase))
@@ -562,7 +545,7 @@ namespace MuGodotClient
                      $"anchor={(part.ParentBoneLink >= 0 ? $"bone[{part.ParentBoneLink}]" : "skeleton")}");
         }
 
-        /// <summary>Applies item material parameters to a part (and recreates its materials).</summary>
+        /// <summary>为部件应用道具材质参数并重建其材质。</summary>
         public void SetPartEffect(PartSlot slot, int itemLevel, bool excellent, bool ancient, bool fullAncientSet = false)
         {
             foreach (var part in _parts)
@@ -575,8 +558,8 @@ namespace MuGodotClient
             _surfacesDirty = true;
         }
 
-        // Part's own bind-pose local transforms (frame 0 of its single action).
-        // Parts carry one keyframe; the shared skeleton animates the hierarchy.
+        // 部件自身的绑定姿态局部变换（其单一动作的第 0 帧）。
+        // 部件只携带一个关键帧，层级动画由共享骨架驱动。
         private static void ComputeBindLocal(Part part)
         {
             var bones = part.Bmd.Bones;
@@ -598,7 +581,7 @@ namespace MuGodotClient
             }
         }
 
-        // ────────────────────────────── ANIMATION ──────────────────────────────
+        // ────────────────────────────── 动画 ──────────────────────────────
 
         public bool HasActionInfo => _skeleton?.Actions.Length > 0;
 
@@ -635,11 +618,11 @@ namespace MuGodotClient
         public override void _Process(double delta)
         {
             _timeSeconds += (float)delta;
-            // Glide toward the pending target (same walk speed & facing rules
-            // as the hero; terrain-follow via the injected height sampler).
+            // 向待到达目标滑行（与主角相同的行走速度与朝向规则；
+            // 通过注入的高度采样器贴合地形）。
             if (_movingBetweenTiles && !_dying)
             {
-                const float speed = 300f; // WalkSpeed, units/s (1 tile = 100)
+                const float speed = 300f; // 行走速度，单位/秒（1 地块 = 100）
                 var pos = Position;
                 var to = _moveTarget - pos;
                 to.Y = 0;
@@ -655,7 +638,7 @@ namespace MuGodotClient
                 {
                     var dir = to.Normalized();
                     pos += dir * step;
-                    Position = pos; // Y handled by the ground snap pass
+                    Position = pos; // Y 坐标由落地吸附流程处理
                     float heading = Mathf.Atan2(dir.X, dir.Z);
                     float snapped = Mathf.Snapped(heading, Mathf.Pi / 8f);
                     Rotation = new Vector3(0, snapped + Mathf.Pi, 0);
@@ -751,9 +734,8 @@ namespace MuGodotClient
 
             Vector3 position = GlobalPosition;
             float ground = _heightSampler(position.X / TerrainSpike.TileSize, position.Z / TerrainSpike.TileSize);
-            // Each action has its own bind offset (some attack animations lower
-            // the whole skeleton). Cache the offset per action instead of
-            // reusing the idle binding, which buried the hero under terrain.
+            // 每个动作都有自己的绑定偏移（部分攻击动画会整体下沉骨架）。
+            // 按动作缓存偏移，而不是复用待机绑定偏移，否则主角会陷入地形。
             if (_snapOffsetAction != ActionIndex)
             {
                 _snapOffsetAction = ActionIndex;
@@ -773,10 +755,10 @@ namespace MuGodotClient
             }
         }
 
-        // ────────────────────────────── SKINNING ──────────────────────────────
+        // ────────────────────────────── 蒙皮 ──────────────────────────────
 
-        // Shared-skeleton bone cascade (same math as BmdModel/ModelObject.Animation:
-        // per-bone local transform from keyframes, cascaded with row-vector order).
+        // 共享骨架的骨骼级联（与 BmdModel/ModelObject.Animation 相同的数学计算：
+        // 逐骨骼由关键帧得到局部变换，并按行向量顺序级联）。
         private void UpdateSkeletonWorld(int frame0, int frame1, float t)
         {
             var bones = _skeleton.Bones;
@@ -821,9 +803,8 @@ namespace MuGodotClient
                     local.M43 = p0.Z + (p1.Z - p0.Z) * boneT;
                 }
 
-                // Attack animations carry root motion. MonoGame's
-                // ModelObject.Animation locks the root bone X/Y and keeps the
-                // animated Z, otherwise the hero swings out of frame.
+                // 攻击动画带有根位移。MonoGame 的 ModelObject.Animation 会锁定根骨骼 X/Y，
+                // 仅保留动画中的 Z，否则主角挥砍时会移出画面。
                 if (i == 0 && action.LockPositions)
                     local.Translation = new SNu.Vector3(bm.Position[0].X, bm.Position[0].Y, local.M43);
 
@@ -833,12 +814,10 @@ namespace MuGodotClient
             }
         }
 
-        // Per-part world matrices. Body parts: bones that exist in the shared
-        // skeleton (by name) take the animated skeleton matrix directly; part-only
-        // bones cascade their bind local under the (possibly overridden) parent.
-        // Weapons: the whole bind cascade roots at the animated hand-bone anchor,
-        // matching ModelObject.RecalculateWorldPosition's
-        // local * ParentBodyOrigin * parent chain.
+        // 各部件的世界矩阵。身体部件：与共享骨架同名（按名称）的骨骼直接采用动画后的骨架矩阵；
+        // 部件独有骨骼则在其（可能被覆盖的）父级下进行绑定局部级联。
+        // 武器：整个绑定级联以动画后的手部骨骼为根，
+        // 对应 ModelObject.RecalculateWorldPosition 的 local * ParentBodyOrigin * parent 链。
         private static void UpdatePartWorld(Part part, SNu.Matrix4x4[] skeletonWorld, SNu.Matrix4x4[] partWorld)
         {
             var anchor = part.ParentBoneLink >= 0 && part.ParentBoneLink < skeletonWorld.Length
@@ -878,7 +857,7 @@ namespace MuGodotClient
             return SNu.Quaternion.Normalize(result);
         }
 
-        // ────────────────────────────── MESH BUILD ──────────────────────────────
+        // ────────────────────────────── 网格构建 ──────────────────────────────
 
         public void BuildSurfaces(int frame0, int frame1 = -1, float t = 0f)
         {
@@ -917,7 +896,7 @@ namespace MuGodotClient
                                 : vert.Position;
                             if (part.IsCapeLike && part.CapeHasExtents)
                                 pos = DeformCape(part, pos, vert.Position, vert.Node);
-                            // MU world is Z-up; Godot is Y-up. Remap (x, y, z) -> (x, z, y).
+                            // MU 世界以 Z 为上；Godot 以 Y 为上。坐标重映射为 (x, y, z) → (x, z, y)。
                             positions[v] = new Vector3(pos.X, pos.Z, pos.Y);
 
                             int ni = tri.NormalIndex[j];
@@ -950,8 +929,8 @@ namespace MuGodotClient
             }
             Mesh = arrMesh;
 
-            // Debug: per-part lowest vertex in model space (MU_SPIKE_DEBUG_SNAP=1),
-            // printed once per action — tells which piece defines the ground line.
+            // 调试：在模型空间输出各部件的最低顶点（MU_SPIKE_DEBUG_SNAP=1），
+            // 每个动作打印一次，用于判断哪个部件决定地面线。
             if (OS.GetEnvironment("MU_SPIKE_DEBUG_SNAP") == "1" && _partnerDebugActions.Add(ActionIndex * 100 + _parts.Count))
             {
                 foreach (var part in _parts)
@@ -963,7 +942,7 @@ namespace MuGodotClient
                             var p = v.Node >= 0 && v.Node < part.WorldScratch.Length
                                 ? FastTransform(part.WorldScratch[v.Node], v.Position)
                                 : v.Position;
-                            // MU Z-up -> Godot Y is old Z
+                            // MU 的 Z 轴向上 → Godot 的 Y 对应旧 Z
                             pMinY = Mathf.Min(pMinY, p.Z);
                             pMaxY = Mathf.Max(pMaxY, p.Z);
                         }
@@ -974,8 +953,8 @@ namespace MuGodotClient
             if (!_aabbLogged)
             {
                 _aabbLogged = true;
-                // Diagnostic: hand-computed MU-space bbox of every transformed vertex,
-                // so skinned bounds can be checked against the raw data offline.
+                // 诊断：手动计算每个变换后顶点的 MU 空间包围盒，
+                // 以便离线核对蒙皮边界与原始数据是否一致。
                 var min = new SNu.Vector3(float.MaxValue);
                 var max = new SNu.Vector3(float.MinValue);
                 foreach (var part in _parts)
@@ -994,7 +973,7 @@ namespace MuGodotClient
             }
         }
 
-        // ─────────────────────── ITEM MATERIAL / WINGS ───────────────────────
+        // ─────────────────────── 道具材质 / 翅膀 ───────────────────────
 
         private Material CreatePartMaterial(Part part, int meshIndex, BMDTextureMesh mesh, Texture2D texture)
         {
@@ -1038,8 +1017,8 @@ namespace MuGodotClient
             return meshIndex == GetHelmetShellMeshIndex(Path.GetFileNameWithoutExtension(part.BmdPath));
         }
 
-        // Port of Client.Main/Objects/Player/HelmModelRules.cs: only the helmet
-        // shell receives the item material; the face mesh under it stays normal.
+        // 移植自 Client.Main/Objects/Player/HelmModelRules.cs：只有头盔外壳应用道具材质，
+        // 其下方的面部网格保持普通材质。
         private static int GetHelmetShellMeshIndex(string modelName)
         {
             string candidate = Path.GetFileNameWithoutExtension(modelName ?? string.Empty);
@@ -1184,8 +1163,8 @@ namespace MuGodotClient
             part.CapeSeed3 = ((hash >> 16) & 0xFF) / 255f * MathF.Tau;
         }
 
-        // Port of WingObject.DeformVertex: pin the top of a Dark Lord cape and
-        // let the bottom flutter with a slow gust + deterministic local waves.
+        // 移植自 WingObject.DeformVertex：固定暗黑领主披风顶部，
+        // 让底部随缓慢阵风与确定性局部波形飘动。
         private SNu.Vector3 DeformCape(Part part, SNu.Vector3 transformed, SNu.Vector3 localPosition, short node)
         {
             float range = part.CapeMaxAxis - part.CapeMinAxis;
@@ -1244,11 +1223,10 @@ namespace MuGodotClient
             return v - MathF.Floor(v);
         }
 
-        // ───────────────────── WING403 ORNAMENT EFFECTS ─────────────────────
+        // ───────────────────── WING403 饰品特效 ─────────────────────
 
-        // Port of Client.Main/Objects/Wings/Wing403.cs: orange Light sprites
-        // (Effect/flare01) on eight wing bones plus white cursor-pin sprites
-        // (Effect/cursorpin02) on four of them.
+        // 移植自 Client.Main/Objects/Wings/Wing403.cs：在八根翅膀骨骼上挂橙色 Light 精灵
+        // （Effect/flare01），并在其中四根骨骼上挂白色 cursor-pin 精灵（Effect/cursorpin02）。
         private async Task CreateWing403EffectsAsync()
         {
             if (string.IsNullOrEmpty(DataRoot) || _boneEffectPart == null)
@@ -1327,7 +1305,7 @@ namespace MuGodotClient
                 p.X * m.M13 + p.Y * m.M23 + p.Z * m.M33 + m.M43);
         }
 
-        // ────────────────────────────── PART STATE ──────────────────────────────
+        // ────────────────────────────── 部件状态 ──────────────────────────────
 
         private sealed class BoneAttachedSprite
         {
@@ -1342,10 +1320,10 @@ namespace MuGodotClient
             public PartSlot Slot;
             public string BmdPath;
             public BMD Bmd;
-            public int ParentBoneLink = -1;      // weapons: skeleton hand-bone index
-            public int[] BoneToSkeleton;          // per part bone: skeleton index or -1
-            public SNu.Matrix4x4[] BindLocal;     // part's own bind-pose locals
-            public SNu.Matrix4x4[] WorldScratch;  // per-frame world matrices
+            public int ParentBoneLink = -1;      // 武器：骨架手部骨骼索引
+            public int[] BoneToSkeleton;          // 各部件骨骼：对应骨架索引或 -1
+            public SNu.Matrix4x4[] BindLocal;     // 部件自身的绑定姿态局部矩阵
+            public SNu.Matrix4x4[] WorldScratch;  // 逐帧世界矩阵
             public readonly Dictionary<string, Texture2D> Textures = new();
             public readonly Dictionary<string, bool> HasAlpha = new(StringComparer.OrdinalIgnoreCase);
             public readonly Dictionary<int, Material> Materials = new();

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Client.Data.LANG
 {
-    //TODO: needs work
+    // TODO：仍需完善。
     public struct Skill
     {
         public int Id;
@@ -23,7 +23,7 @@ namespace Client.Data.LANG
         public int ReqDex;
         public int ReqVit;
         public int ReqCmd;
-        public int ElementalType; //according to mulgd src this is elemental type, but has only values either 0 or 6
+        public int ElementalType; // 根据 mulgd 源码，该字段表示元素类型，但当前只出现 0 和 6 两种值。
         public int UseType;
         public int Value1;
         public int BaseSkill;
@@ -45,7 +45,7 @@ namespace Client.Data.LANG
         public int KM;
         public int LM;
         public int IK;
-        public int AL; //alchemist        
+        public int AL; // 炼金术士职业。
 
         public int Value2;
         public int Value3;

@@ -1,7 +1,7 @@
 // GodotClient/src/Net/MuPacketRouter.cs
-// Ported from Client.Main/Networking/PacketHandling/PacketRouter.cs.
-// Routes packets to registered handlers by (code, subCode); supports both
-// ConnectServer and GameServer header modes with the Season6 sub-code rules.
+// 从 Client.Main/Networking/PacketHandling/PacketRouter.cs 移植。
+// 按（主操作码, 子操作码）将数据包路由到已注册处理器；
+// 支持 ConnectServer 与 GameServer 两种包头模式，并遵循 Season 6 子操作码规则。
 
 using System;
 using System.Buffers;
@@ -79,7 +79,7 @@ namespace MuGodotClient.Net
         {
             if (_mode == RouterMode.ConnectServer)
                 return ConnectServerSubCodeHolder.ContainsSubCode(code);
-            // Season 6: 0x22 carries a value byte instead of a sub-code.
+            // Season 6：0x22 携带的是数值字节，而不是子操作码。
             return code != 0x22 && SubCodeHolder.ContainsSubCode(code);
         }
     }

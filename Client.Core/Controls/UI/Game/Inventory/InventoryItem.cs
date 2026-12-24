@@ -10,7 +10,7 @@ public class InventoryItem
     public int Durability { get; set; }
     public int Level { get; set; }
 
-    //  ▼▼ NOWE ▼▼
+    // ▼▼ 新增 ▼▼
     public byte[] RawData { get; }
     public ItemDatabase.ItemDetails Details { get; }
 

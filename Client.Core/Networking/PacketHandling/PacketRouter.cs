@@ -16,15 +16,15 @@ using Client.Main.Core.Client;
 namespace Client.Main.Networking.PacketHandling
 {
     /// <summary>
-    /// Routes incoming network packets to the appropriate handlers
-    /// for Connect Server or Game Server connections.
+    /// 将传入的网络数据包路由到对应处理器，
+    /// 适用于 Connect Server 或 Game Server 连接。
     /// </summary>
     public class PacketRouter
     {
-        // ──────────────────────────── Constants ────────────────────────────
+        // ──────────────────────────── 常量 ────────────────────────────
         public const byte NoSubCode = 0xFF;
 
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<PacketRouter> _logger;
         private readonly NetworkManager _networkManager;
 
@@ -41,10 +41,10 @@ namespace Client.Main.Networking.PacketHandling
 
         private bool _isConnectServerRouting;
 
-        // ───────────────────────── Properties ─────────────────────────
+        // ───────────────────────── 属性 ─────────────────────────
         public TargetProtocolVersion TargetVersion { get; }
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public PacketRouter(
             ILoggerFactory loggerFactory,
             CharacterService characterService,
@@ -63,10 +63,10 @@ namespace Client.Main.Networking.PacketHandling
             _networkManager = networkManager;
             _packetLogging = packetLogging;
 
-            // Instantiate engine-agnostic handlers.
-            // Deeply engine-coupled handlers (scope/world, chat bubbles, quest UI,
-            // shop windows, character visuals) stay in the head and are attached
-            // after construction through RegisterPlatformHandlers.
+            // 实例化与具体引擎无关的处理器。
+            // 与引擎高度耦合的处理器（视野/世界、聊天气泡、任务界面、
+            // 商店窗口、角色外观）保留在平台入口项目中，并在构造完成后
+            // 通过 RegisterPlatformHandlers 附加。
             _inventoryHandler = new InventoryHandler(loggerFactory, characterState, networkManager, targetVersion, uiNotifier, gameWindowApi);
             _connectServerHandler = new ConnectServerHandler(loggerFactory, networkManager);
             _miscGamePacketHandler = new MiscGamePacketHandler(loggerFactory, networkManager, characterService, characterState, scopeManager, targetVersion, uiNotifier, gameWindowApi);
@@ -78,10 +78,10 @@ namespace Client.Main.Networking.PacketHandling
             RegisterConnectServerHandlers();
         }
 
-        // ─────────────────────── Routing Mode ────────────────────────
+        // ─────────────────────── 路由模式 ────────────────────────
 
         /// <summary>
-        /// Switches between Connect Server and Game Server packet routing.
+        /// 在 Connect Server 与 Game Server 数据包路由之间切换。
         /// </summary>
         public void SetRoutingMode(bool isConnectServer)
         {
@@ -89,10 +89,10 @@ namespace Client.Main.Networking.PacketHandling
             _logger.LogInformation("Routing mode set to: {Mode}", isConnectServer ? "Connect Server" : "Game Server");
         }
 
-        // ─────────────────────── Public API ─────────────────────────
+        // ─────────────────────── 公共 API ─────────────────────────
 
         /// <summary>
-        /// Routes an incoming packet based on current routing mode.
+        /// 根据当前路由模式分发传入的数据包。
         /// </summary>
         public Task RoutePacketAsync(ReadOnlySequence<byte> sequence)
         {
@@ -121,16 +121,16 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Handles disconnection events.
+        /// 处理连接断开事件。
         /// </summary>
         public Task OnDisconnected()
         {
             _logger.LogWarning("Disconnected from {Server}.", _isConnectServerRouting ? "Connect Server" : "Game Server");
-            // TODO: Reset client state as needed, e.g. _networkManager.SetInGameStatus(false);
+            // TODO：按需重置客户端状态，例如调用 _networkManager.SetInGameStatus(false);。
             return Task.CompletedTask;
         }
 
-        // ───────────────────────── Routing ────────────────────────────
+        // ───────────────────────── 路由 ────────────────────────────
 
         private Task RouteGameServerPacketAsync(Memory<byte> packet)
         {
@@ -156,7 +156,7 @@ namespace Client.Main.Networking.PacketHandling
             return DispatchPacketInternalAsync(packet, code, subCode, headerType);
         }
 
-        // ───────────────────────── Dispatch ───────────────────────────
+        // ───────────────────────── 分发 ───────────────────────────
 
         private Task DispatchPacketInternalAsync(Memory<byte> packet, byte code, byte subCode, byte headerType)
         {
@@ -173,7 +173,7 @@ namespace Client.Main.Networking.PacketHandling
                 return ExecuteHandlerAsync(handler, packet, code, subCode);
             }
 
-            // Fallback to main-code-only handler
+            // 回退到仅处理主操作码的处理器。
             if (subCode != NoSubCode && _packetHandlers.TryGetValue((code, NoSubCode), out handler))
             {
                 _logger.LogTrace("Executing main-code handler for {C:X2}-FF", code);
@@ -210,19 +210,19 @@ namespace Client.Main.Networking.PacketHandling
                 _logger.LogError(ex, "Error in handler {C:X2}-{S}", code, subCode);
                 if (!_isConnectServerRouting && (code == ObjectMoved.Code || code == ObjectWalked.Code))
                 {
-                    // Ensure walk lock is released on error
+                    // 发生错误时确保释放行走锁定。
                     // _networkManager.SignalMovementHandledIfWalking();
                 }
             }
         }
 
-        // ─────────────────── Registration ───────────────────────────
+        // ─────────────────── 注册 ───────────────────────────
 
         /// <summary>
-        /// Registers platform handlers supplied by the engine head (world/scope,
-        /// chat bubbles, quest/shop UI, character visuals). Must be called before
-        /// the first packet is routed; NetworkManager exposes it as
-        /// RegisterPlatformPacketHandlers.
+        /// 注册由引擎入口项目提供的平台处理器，包括世界/视野、
+        /// 聊天气泡、任务/商店界面、角色外观等。必须在路由首个数据包之前调用；
+        /// NetworkManager 通过
+        /// RegisterPlatformPacketHandlers 对外提供该能力。
         /// </summary>
         public void RegisterPlatformHandlers(IEnumerable<IGamePacketHandler> handlers)
         {
@@ -292,7 +292,7 @@ namespace Client.Main.Networking.PacketHandling
             _logger.LogInformation("Registered Connect Server handlers.");
         }
 
-        // ───────────────────────── Header Parsing ───────────────────────
+        // ───────────────────────── 包头解析 ───────────────────────
 
         private bool TryParseGameServerHeader(ReadOnlySpan<byte> span, out byte headerType, out byte code, out byte subCode)
         {
@@ -380,7 +380,7 @@ namespace Client.Main.Networking.PacketHandling
             }
         }
 
-        // ────────────────────────── Logging ────────────────────────────
+        // ────────────────────────── 日志 ────────────────────────────
 
         private void LogUnhandled(byte code, byte subCode)
         {

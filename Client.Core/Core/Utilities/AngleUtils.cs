@@ -13,15 +13,15 @@ namespace Client.Main.Core.Utilities
         }
 
         /// <summary>
-        /// Returns a 0..360 degree angle from (x1,y1) to (x2,y2) matching the original MU client CreateAngle():
-        /// 0 = up, 90 = right, 180 = down, 270 = left (screen space, Y grows downward).
+        /// 返回从 (x1,y1) 到 (x2,y2) 的 0..360 度角度，与原版 MU 客户端的 CreateAngle() 一致：
+        /// 0 为上，90 为右，180 为下，270 为左；采用屏幕空间，Y 向下增长。
         /// </summary>
         public static float CreateAngleDegrees(float x1, float y1, float x2, float y2)
         {
             float dx = x2 - x1;
             float dy = y2 - y1;
 
-            // Bearing-style angle (north-up reference), equivalent to the SourceMain5.2 CreateAngle implementation.
+            // 采用以北为基准的方位角，与 SourceMain5.2 的 CreateAngle 实现等价。
             float deg = MathHelper.ToDegrees(MathF.Atan2(dx, -dy));
             return NormalizeDegrees360(deg);
         }

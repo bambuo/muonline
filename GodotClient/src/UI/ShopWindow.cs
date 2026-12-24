@@ -1,8 +1,7 @@
 // GodotClient/src/UI/ShopWindow.cs
-// MU-style NPC shop window: dark panel with the gold trim listing the wares
-// of the opened store. Clicking a row sends the buy request; the server's
-// ItemBought lands in CharacterState (and the inventory refreshes), the Zen
-// balance shows in the header from the shared state.
+// MU 风格 NPC 商店窗口：带金色边框的深色面板，列出当前商店的商品。
+// 点击商品行会发送购买请求；服务端的 ItemBought 结果写入 CharacterState
+// （并刷新背包），Zen 余额从共享状态读取并显示在标题栏。
 
 using System.Collections.Generic;
 using Godot;
@@ -11,7 +10,7 @@ namespace MuGodotClient.UI
 {
     public partial class ShopWindow : PanelContainer
     {
-        /// <summary>Raised when the player clicks a ware (shop slot).</summary>
+        /// <summary>玩家点击商品（商店槽位）时触发。</summary>
         public event System.Action<byte>? BuyRequested;
 
         private VBoxContainer _list;
@@ -21,8 +20,7 @@ namespace MuGodotClient.UI
 
         public override void _Ready()
         {
-            // Left of the skill window, vertically centered but lifted so it
-            // stays clear of the chat box in the bottom-left corner.
+            // 位于技能窗口左侧并垂直居中，同时略向上抬以避免遮挡左下角聊天框。
             SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
             OffsetLeft = -880;
             OffsetRight = -630;
@@ -57,7 +55,8 @@ namespace MuGodotClient.UI
             scroll.AddChild(_list);
         }
 
-        /// <summary>Fills the ware list from the wire data.</summary>
+        /// <summary>使用协议数据填充商品列表。</summary>
+        /// <param name="wares">商店条目列表。</param>
         public void SetWares(IReadOnlyList<Net.GameSession.StoreItem> wares)
         {
             foreach (var child in _list.GetChildren())
@@ -91,7 +90,8 @@ namespace MuGodotClient.UI
             row.CustomMinimumSize = new Vector2(0, 38);
         }
 
-        /// <summary>Zen balance caption (from CharacterState.InventoryZen).</summary>
+        /// <summary>Zen 余额显示文本（来自 CharacterState.InventoryZen）。</summary>
+        /// <param name="zen">当前 Zen 数量。</param>
         public void SetZen(uint zen) => _zenLabel.Text = $"Zen {zen:N0}";
 
         private static string Describe(byte group, byte number) => group switch

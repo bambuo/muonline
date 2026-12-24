@@ -18,7 +18,7 @@ namespace Client.Main.Controls.UI.Game
 {
     public class MiniMapControl : UIControl, IUiTexturePreloadable
     {
-        // --- Constants (Adjust as needed) ---
+        // --- 常量（按需调整） ---
         private const int MAP_DISPLAY_SIZE = 200; // On-screen size of the map view
         private const float MAP_ROTATION_DEGREES = 0f; // C++ uses 45, set to 0 for simpler start
         private const float PLAYER_ICON_ROTATION_OFFSET_DEGREES = -90f; // Adjust if player icon faces wrong way
@@ -27,7 +27,7 @@ namespace Client.Main.Controls.UI.Game
         private const float MAX_ZOOM = 3000f;
         private const int TOOLTIP_HOVER_RADIUS_SQ = 10 * 10; // Squared radius for tooltip hover
 
-        // --- Textures ---
+        // --- 纹理 ---
         private Texture2D _texMap;
         private Texture2D _texFrameCorner;
         private Texture2D _texFrameLine;
@@ -45,25 +45,25 @@ namespace Client.Main.Controls.UI.Game
             "Interface/mini_map_ui_cancel.tga"
         };
 
-        // --- Child Controls ---
+        // --- 子控件 ---
         private SpriteControl _playerMarker;
         private SpriteControl _exitButton;
         private LabelControl _tooltipLabel;
 
-        // --- State ---
+        // --- 状态 ---
         private List<MiniMapMarker> _markers = new List<MiniMapMarker>();
         private Dictionary<int, Vector2> _markerScreenPositions = new Dictionary<int, Vector2>(); // Cache screen pos for tooltips
         private float _currentZoom = 2500f; // Represents the size of the map area shown
         private Vector2 _mapTextureSize = Vector2.Zero; // Actual size of the loaded map texture
 
-        // --- References ---
+        // --- 引用 ---
         private GameScene _gameScene; // Reference to the main game scene
 
         public MiniMapControl(GameScene scene)
         {
             _gameScene = scene ?? throw new ArgumentNullException(nameof(scene));
 
-            // Basic setup
+            // 基础设置。
             Align = ControlAlign.HorizontalCenter | ControlAlign.VerticalCenter; // Set alignment to center
             Margin = Margin.Empty; // Reset margins for centering
             AutoViewSize = false;
@@ -79,7 +79,7 @@ namespace Client.Main.Controls.UI.Game
 
         private void CreateChildControls()
         {
-            // Player Marker (fixed in the center)
+            // 玩家标记，固定在中心。
             _playerMarker = new SpriteControl
             {
                 Name = "PlayerMarker",
@@ -90,9 +90,9 @@ namespace Client.Main.Controls.UI.Game
                 Interactive = false,
                 Visible = true // Always visible when map is visible
             };
-            // We don't add player marker to Controls, drawn manually
+            // 不将玩家标记加入 Controls，而是手动绘制。
 
-            // Exit Button
+            // 退出按钮。
             _exitButton = new SpriteControl
             {
                 Name = "ExitButton",
@@ -106,7 +106,7 @@ namespace Client.Main.Controls.UI.Game
             _exitButton.Click += (s, e) => Hide();
             Controls.Add(_exitButton);
 
-            // Tooltip Label
+            // 提示标签。
             _tooltipLabel = new LabelControl
             {
                 Name = "Tooltip",
@@ -126,9 +126,9 @@ namespace Client.Main.Controls.UI.Game
         {
             try
             {
-                // 1. Load Map Texture
+                // 1. 加载地图纹理。
                 string worldFolder = $"World{worldIndex}";
-                // C++ uses .ozt but loads .tga - check your TextureLoader logic
+                // 原版 C++ 使用 .ozt 但加载 .tga，请检查 TextureLoader 逻辑。
                 string mapTexturePath = Path.Combine(worldFolder, "mini_map.tga");
                 if (!File.Exists(Path.Combine(Constants.DataPath, mapTexturePath)))
                 {
@@ -154,7 +154,7 @@ namespace Client.Main.Controls.UI.Game
                 }
 
 
-                // 2. Load UI Textures (Load only once or check if already loaded)
+                // 2. 加载界面纹理，只加载一次或先检查是否已加载。
                 if (_texFrameCorner == null)
                     _texFrameCorner = await TextureLoader.Instance.PrepareAndGetTexture("Interface/mini_map_ui_corner.tga");
                 if (_texFrameLine == null)
@@ -168,14 +168,14 @@ namespace Client.Main.Controls.UI.Game
                 if (_texExitButton == null)
                     _texExitButton = await TextureLoader.Instance.PrepareAndGetTexture("Interface/mini_map_ui_cancel.tga");
 
-                // 3. Assign textures to controls
+                // 3. 为控件分配纹理。
                 _playerMarker.SetTexture(_texPlayerIcon);
                 _exitButton.SetTexture(_texExitButton); // Use SetTexture helper
 
-                // 4. Load Marker Data (Simulated)
+                // 4. 加载标记数据，当前为模拟数据。
                 LoadSimulatedMarkerData(worldIndex);
 
-                // 5. Update Layout
+                // 5. 更新布局。
                 UpdateLayout();
             }
             catch (Exception ex)
@@ -185,13 +185,13 @@ namespace Client.Main.Controls.UI.Game
             }
         }
 
-        // Helper to set texture and update view size for SpriteControl
+        // 为 SpriteControl 设置纹理并更新视图尺寸的辅助方法。
         private void SetTexture(SpriteControl control, Texture2D texture)
         {
             control?.SetTexture(texture); // Assuming SpriteControl has such a method or handles it via TexturePath
             if (control != null && texture != null)
             {
-                // Optionally resize based on texture if needed, but buttons have fixed TileWidth/Height
+                // 如有需要可根据纹理调整大小，但按钮的 TileWidth 和 TileHeight 固定。
             }
         }
 
@@ -200,7 +200,7 @@ namespace Client.Main.Controls.UI.Game
             _markers.Clear();
             int idCounter = 0;
 
-            // Example Data (Add more worlds as needed)
+            // 示例数据，可按需添加更多世界。
             switch (worldIndex)
             {
                 case 1: // Lorencia
@@ -220,7 +220,7 @@ namespace Client.Main.Controls.UI.Game
                     _markers.Add(new MiniMapMarker { ID = idCounter++, Kind = MiniMapMarkerKind.Portal, Location = new Vector2(228, 243), Rotation = 0, Name = "-> Lorencia" });
                     _markers.Add(new MiniMapMarker { ID = idCounter++, Kind = MiniMapMarkerKind.Portal, Location = new Vector2(3, 19), Rotation = 0, Name = "-> Elbeland" });
                     break;
-                    // Add cases for other worlds
+                    // 在此添加其他世界的分支。
             }
         }
 
@@ -228,7 +228,7 @@ namespace Client.Main.Controls.UI.Game
         {
             if (GraphicsDevice == null) return;
 
-            // Main minimap area size
+            // 小地图主区域尺寸。
             int frameThickness = 10; // Approximate thickness based on C++ UI texture sizes
             int totalWidth = MAP_DISPLAY_SIZE + frameThickness * 2;
             int totalHeight = MAP_DISPLAY_SIZE + frameThickness * 2;
@@ -236,19 +236,19 @@ namespace Client.Main.Controls.UI.Game
             ViewSize = new Point(totalWidth, totalHeight);
             ControlSize = ViewSize; // Update control size
 
-            // Re-align based on new size (usually top-right)
+            // 根据新尺寸重新对齐，通常位于右上角。
             AlignControl();
 
-            // Position exit button (e.g., top-right corner of the frame)
+            // 定位退出按钮，例如放在边框右上角。
             if (_exitButton != null)
             {
-                // Position relative to the MiniMapControl's top-right corner
+                // 相对于 MiniMapControl 右上角定位。
                 _exitButton.X = ViewSize.X - _exitButton.ViewSize.X - frameThickness / 2;
                 _exitButton.Y = frameThickness / 2;
             }
 
-            // Player marker is drawn centrally, no layout needed here.
-            // Tooltip position is dynamic.
+            // 玩家标记居中绘制，此处无需布局。
+            // 提示标签的位置是动态计算的。
         }
 
         public void Show()
@@ -257,7 +257,7 @@ namespace Client.Main.Controls.UI.Game
             {
                 if (_texMap == null && _gameScene?.World != null)
                 {
-                    // Attempt to load content if map isn't loaded (e.g., first show)
+                    // 地图尚未加载时尝试加载内容，例如首次显示时。
                     _ = LoadContentForWorld(_gameScene.World.WorldIndex);
                 }
                 Visible = true;
@@ -290,13 +290,13 @@ namespace Client.Main.Controls.UI.Game
 
         private void HandleInput()
         {
-            // Keyboard
+            // 键盘输入。
             if (MuGame.Instance.Keyboard.IsKeyDown(Keys.Escape) && MuGame.Instance.PrevKeyboard.IsKeyUp(Keys.Escape))
             {
                 Hide();
             }
 
-            // Mouse Wheel for Zoom
+            // 鼠标滚轮缩放。
             int scrollDelta = MuGame.Instance.UiMouseState.ScrollWheelValue - MuGame.Instance.PrevUiMouseState.ScrollWheelValue;
             if (scrollDelta != 0)
             {
@@ -311,7 +311,7 @@ namespace Client.Main.Controls.UI.Game
 
             Point mousePos = MuGame.Instance.UiMouseState.Position;
 
-            // Check only if mouse is roughly over the map display area
+            // 仅当鼠标大致位于地图显示区域时处理。
             Rectangle mapScreenRect = GetMapScreenRect();
             if (!mapScreenRect.Contains(mousePos))
             {
@@ -340,10 +340,10 @@ namespace Client.Main.Controls.UI.Game
             {
                 _tooltipLabel.Text = hoveredMarker.Name;
                 _tooltipLabel.Visible = true;
-                // Position tooltip near mouse
+                // 将提示标签定位在鼠标附近。
                 _tooltipLabel.X = mousePos.X + 10;
                 _tooltipLabel.Y = mousePos.Y + 10;
-                // Ensure tooltip stays on screen (basic check)
+                // 确保提示标签显示在屏幕内，进行基础检查。
                 if (_tooltipLabel.X + _tooltipLabel.ViewSize.X > UiScaler.VirtualSize.X)
                     _tooltipLabel.X = mousePos.X - _tooltipLabel.ViewSize.X - 5;
                 if (_tooltipLabel.Y + _tooltipLabel.ViewSize.Y > UiScaler.VirtualSize.Y)
@@ -363,29 +363,29 @@ namespace Client.Main.Controls.UI.Game
 
             var spriteBatch = GraphicsManager.Instance.Sprite;
 
-            // Draw Background (optional semi-transparent overlay)
+            // 绘制背景，可选半透明遮罩。
             // spriteBatch.Begin();
             // spriteBatch.Draw(GraphicsManager.Instance.Pixel, DisplayRectangle, Color.Black * 0.5f);
             // spriteBatch.End();
 
-            // Draw Map Content
+            // 绘制地图内容。
             DrawMap(spriteBatch);
 
-            // Draw Player Marker centrally on top of map content
+            // 在地图内容上方居中绘制玩家标记。
             DrawPlayerMarker(spriteBatch);
 
-            // Draw Frame around the map area
+            // 围绕地图区域绘制边框。
             DrawFrame(spriteBatch);
 
 
-            // Base draw call will draw children (Exit Button, Tooltip)
+            // 基类绘制调用会绘制子控件，即退出按钮和提示标签。
             base.Draw(gameTime);
         }
 
         private Rectangle GetMapScreenRect()
         {
-            // Calculate the rectangle on the screen where the map itself is displayed
-            // This depends on your frame drawing logic. Assuming frame adds 'frameThickness' padding.
+            // 计算地图本身在屏幕上显示的矩形区域。
+            // 该区域取决于边框绘制逻辑，这里假定边框增加 frameThickness 内边距。
             int frameThickness = 10; // Match UpdateLayout calculation
             return new Rectangle(
                 DisplayRectangle.X + frameThickness,
@@ -396,7 +396,7 @@ namespace Client.Main.Controls.UI.Game
 
         private void DrawMap(SpriteBatch spriteBatch)
         {
-            // Safely get the Walker
+            // 安全获取 Walker。
             if (_texMap == null || !(_gameScene?.World is WalkableWorldControl walkableWorld) || walkableWorld.Walker == null)
             {
                 spriteBatch.Begin();
@@ -407,22 +407,22 @@ namespace Client.Main.Controls.UI.Game
             PlayerObject player = (PlayerObject)walkableWorld.Walker;
             Vector2 playerWorldPos = new Vector2(player.Position.X, player.Position.Y);
 
-            // 1. Calculate the player's relative position in the world (0.0 to 1.0)
+            // 1. 计算玩家在世界中的相对位置（0.0 到 1.0）。
             float mapWorldSize = Constants.TERRAIN_SIZE * Constants.TERRAIN_SCALE;
             float playerRelX_World = playerWorldPos.X / mapWorldSize; // Relative position along the world's X axis
             float playerRelY_World = playerWorldPos.Y / mapWorldSize; // Relative position along the world's Y axis
 
-            // 2. Calculate the center of the source rectangle on the map texture
-            //    Map WORLD Y axis to TEXTURE U axis (horizontal)
-            //    Map WORLD X axis to TEXTURE V axis (vertical)
+            // 2. 计算地图纹理上源矩形的中心。
+            // 将世界 Y 轴映射到纹理 U 轴，即水平方向。
+            // 将世界 X 轴映射到纹理 V 轴，即垂直方向。
             float sourceCenterX = playerRelY_World * _mapTextureSize.X;
             float sourceCenterY = playerRelX_World * _mapTextureSize.Y;
 
-            // 3. Calculate the size of the source rectangle based on zoom
+            // 3. 根据缩放比例计算源矩形尺寸。
             float sourceWidth = (_currentZoom / mapWorldSize) * _mapTextureSize.X;
             float sourceHeight = (_currentZoom / mapWorldSize) * _mapTextureSize.Y;
 
-            // 4. Calculate the source rectangle bounds
+            // 4. 计算源矩形边界。
             Rectangle sourceRect = new Rectangle(
                (int)(sourceCenterX - sourceWidth / 2f),
                (int)(sourceCenterY - sourceHeight / 2f),
@@ -430,19 +430,19 @@ namespace Client.Main.Controls.UI.Game
                (int)sourceHeight
            );
 
-            // Clamp sourceRect to map texture bounds
+            // 将 sourceRect 限制在地图纹理边界内。
             sourceRect.X = Math.Clamp(sourceRect.X, 0, _texMap.Width - 1);
             sourceRect.Y = Math.Clamp(sourceRect.Y, 0, _texMap.Height - 1);
             sourceRect.Width = Math.Clamp(sourceRect.Width, 1, _texMap.Width - sourceRect.X);
             sourceRect.Height = Math.Clamp(sourceRect.Height, 1, _texMap.Height - sourceRect.Y);
 
-            // 5. Define the destination rectangle on the screen
+            // 5. 定义屏幕上的目标矩形。
             Rectangle destRect = GetMapScreenRect();
 
-            // 6. Calculate rotation (leaving at 0 for simplicity)
+            // 6. 计算旋转角度，为简化起见保持为 0。
             float rotationRadians = MathHelper.ToRadians(MAP_ROTATION_DEGREES); // Should be 0
 
-            // 7. Draw the map texture
+            // 7. 绘制地图纹理。
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
             spriteBatch.Draw(
                 _texMap,
@@ -457,7 +457,7 @@ namespace Client.Main.Controls.UI.Game
             );
             spriteBatch.End();
 
-            // 8. Draw Markers (Marker logic must also account for axis swapping!)
+            // 8. 绘制标记，标记逻辑同样需要处理坐标轴交换。
             DrawMarkers(spriteBatch, playerWorldPos, sourceRect, destRect, rotationRadians);
         }
 
@@ -473,34 +473,34 @@ namespace Client.Main.Controls.UI.Game
 
             foreach (var marker in _markers)
             {
-                // 1. Marker's world position
+                // 1. 标记的世界位置。
                 Vector2 markerWorldPos = marker.Location * Constants.TERRAIN_SCALE;
 
-                // 2. Marker's position on the map texture (using swapped axes)
-                //    Map MARKER WORLD Y axis to TEXTURE U axis
-                //    Map MARKER WORLD X axis to TEXTURE V axis
+                // 2. 标记在地图纹理上的位置，使用交换后的坐标轴。
+                // 将标记的世界 Y 轴映射到纹理 U 轴。
+                // 将标记的世界 X 轴映射到纹理 V 轴。
                 Vector2 markerTexPos = new Vector2(
                      (markerWorldPos.Y / mapWorldSize) * _mapTextureSize.X, // World Y -> Texture U
                      (markerWorldPos.X / mapWorldSize) * _mapTextureSize.Y  // World X -> Texture V
                  );
 
-                // 3. Marker's position relative to the *center* of the map source rectangle (in texture pixels)
+                // 3. 标记相对于地图源矩形中心的纹理像素位置。
                 Vector2 sourceCenterTexPos = new Vector2(mapSourceRect.X + mapSourceRect.Width / 2f, mapSourceRect.Y + mapSourceRect.Height / 2f);
                 Vector2 relativeTexPos = markerTexPos - sourceCenterTexPos;
 
-                // 4. Scale this relative texture position to match screen
+                // 4. 缩放该相对纹理位置以匹配屏幕坐标。
                 float scaleX = (float)screenDestRect.Width / mapSourceRect.Width;
                 float scaleY = (float)screenDestRect.Height / mapSourceRect.Height;
                 Vector2 relativeScreenPos = new Vector2(relativeTexPos.X * scaleX, relativeTexPos.Y * scaleY);
 
-                // 5. Rotate relative screen position (if mapRotationRadians != 0)
+                // 5. 旋转相对屏幕位置，前提是 mapRotationRadians != 0。
                 Matrix4x4 rotationMatrix = Matrix4x4.CreateRotationZ(-mapRotationRadians);
                 Vector2 rotatedRelativeScreenPos = Vector2.Transform(relativeScreenPos, rotationMatrix);
 
-                // 6. Final screen position
+                // 6. 计算最终屏幕位置。
                 Vector2 finalScreenPos = new Vector2(screenDestRect.Center.X, screenDestRect.Center.Y) + rotatedRelativeScreenPos;
 
-                // 7. Check if within bounds and draw
+                // 7. 检查是否位于边界内并绘制。
                 if (screenDestRect.Contains(finalScreenPos))
                 {
                     Texture2D iconTexture = null;
@@ -509,11 +509,11 @@ namespace Client.Main.Controls.UI.Game
 
                     if (iconTexture != null)
                     {
-                        // 8. Adjust marker rotation relative to the swapped axes and map rotation
-                        //    Marker world rotation is around the Z axis.
-                        //    On a map without rotation (rotationRadians=0), world rotation 0 (points +Y) should correspond to +X on the texture.
-                        //    World rotation +90 degrees (points +X) should correspond to +Y on the texture.
-                        //    It seems we need to add 90 degrees (PI/2) to the marker's rotation.
+                        // 8. 根据交换后的坐标轴和地图旋转调整标记角度。
+                        // 标记的世界旋转围绕 Z 轴。
+                        // 地图无旋转（rotationRadians=0）时，世界旋转 0（指向 +Y）应对应纹理的 +X。
+                        // 世界旋转 +90 度（指向 +X）应对应纹理的 +Y。
+                        // 因此需要在标记角度上增加 90 度，即 PI/2。
                         float markerRotation = MathHelper.ToRadians(marker.Rotation) - mapRotationRadians + MathHelper.PiOver2;
 
                         Vector2 iconOrigin = new Vector2(iconTexture.Width / 2f, iconTexture.Height / 2f);
@@ -539,7 +539,7 @@ namespace Client.Main.Controls.UI.Game
 
         private void DrawPlayerMarker(SpriteBatch spriteBatch)
         {
-            // Safely get the Walker
+            // 安全获取 Walker。
             if (_playerMarker == null || _playerMarker.Texture == null || !(_gameScene?.World is WalkableWorldControl walkableWorld) || walkableWorld.Walker == null)
             {
                 return;
@@ -549,14 +549,14 @@ namespace Client.Main.Controls.UI.Game
             Rectangle destRect = GetMapScreenRect();
             Vector2 centerPos = new Vector2(destRect.Center.X, destRect.Center.Y);
 
-            // --- Get the player's world rotation ---
+            // --- 获取玩家的世界旋转 ---
             float playerWorldRotationZ = player.Angle.Z;
 
-            // --- Adjust rotation to the map's coordinate system ---
-            // World rotation 0 (points +Y) -> +X on texture (0 degrees on screen with mapRotation=0)
-            // World rotation +PI/2 (points +X) -> +Y on texture (+90 degrees on screen with mapRotation=0)
-            // It seems the player's rotation (around world Z) must be offset by +90 degrees (PI/2),
-            // to match the map's screen orientation, plus the constant icon offset.
+            // --- 将旋转调整到地图坐标系 ---
+            // 世界旋转 0（指向 +Y）对应纹理 +X，即 mapRotation=0 时屏幕角度为 0 度。
+            // 世界旋转 +PI/2（指向 +X）对应纹理 +Y，即 mapRotation=0 时屏幕角度为 +90 度。
+            // 玩家的世界 Z 轴旋转似乎需要偏移 +90 度（PI/2），
+            // 以匹配地图的屏幕方向，并叠加固定的图标偏移。
             float mapRotationRadians = MathHelper.ToRadians(MAP_ROTATION_DEGREES); // Should be 0
             float finalPlayerRotationOnMap = playerWorldRotationZ + MathHelper.PiOver2 - mapRotationRadians + MathHelper.ToRadians(PLAYER_ICON_ROTATION_OFFSET_DEGREES);
 
@@ -594,21 +594,21 @@ namespace Client.Main.Controls.UI.Game
 
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
 
-            // Corners (Assuming texture is 35x35)
+            // 边角，假定纹理尺寸为 35x35。
             spriteBatch.Draw(_texFrameCorner, new Rectangle(left, top, cornerSize, cornerSize), new Rectangle(0, 0, _texFrameCorner.Width, _texFrameCorner.Height), Color.White); // TL
             spriteBatch.Draw(_texFrameCorner, new Rectangle(right - cornerSize, top, cornerSize, cornerSize), new Rectangle(0, 0, _texFrameCorner.Width, _texFrameCorner.Height), Color.White, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 0f); // TR
             spriteBatch.Draw(_texFrameCorner, new Rectangle(left, bottom - cornerSize, cornerSize, cornerSize), new Rectangle(0, 0, _texFrameCorner.Width, _texFrameCorner.Height), Color.White, 0f, Vector2.Zero, SpriteEffects.FlipVertically, 0f); // BL
             spriteBatch.Draw(_texFrameCorner, new Rectangle(right - cornerSize, bottom - cornerSize, cornerSize, cornerSize), new Rectangle(0, 0, _texFrameCorner.Width, _texFrameCorner.Height), Color.White, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally | SpriteEffects.FlipVertically, 0f); // BR
 
 
-            // Lines (Assuming line texture is tileable horizontally)
-            // Top Line
+            // 边线，假定线条纹理可在水平方向平铺。
+            // 顶边。
             spriteBatch.Draw(_texFrameLine, new Rectangle(left + cornerSize, top, width - cornerSize * 2, lineThickness), Color.White);
-            // Bottom Line
+            // 底边。
             spriteBatch.Draw(_texFrameLine, new Rectangle(left + cornerSize, bottom - lineThickness, width - cornerSize * 2, lineThickness), null, Color.White, 0f, Vector2.Zero, SpriteEffects.FlipVertically, 0f);
-            // Left Line (Requires rotation or a vertical texture) - Using horizontal texture rotated
+            // 左边：需要旋转或使用垂直纹理，此处旋转水平纹理。
             spriteBatch.Draw(_texFrameLine, new Rectangle(left + lineThickness, top + cornerSize, height - cornerSize * 2, lineThickness), null, Color.White, MathHelper.PiOver2, new Vector2(0, 0), SpriteEffects.None, 0f);
-            // Right Line
+            // 右边。
             spriteBatch.Draw(_texFrameLine,
                 new Rectangle(right, top + cornerSize, height - cornerSize * 2, lineThickness), // Position and size on screen
                 null, // Use the entire source texture

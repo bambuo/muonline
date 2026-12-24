@@ -6,7 +6,7 @@ using System; // For ItemDatabase, DateTime, ReadOnlyMemory, ReadOnlySpan, Conve
 namespace Client.Main.Core.Models
 {
     /// <summary>
-    /// Enumeration defining the types of objects that can be in the scope of the player.
+    /// 定义玩家视野中可出现的对象类型的枚举。
     /// </summary>
     public enum ScopeObjectType
     {
@@ -18,52 +18,52 @@ namespace Client.Main.Core.Models
     }
 
     /// <summary>
-    /// Abstract base class for all objects that can be in the player's scope.
-    /// Provides common properties and methods for all scope objects.
+    /// 所有可出现在玩家视野中的对象的抽象基类。
+    /// 为所有视野对象提供公共属性和方法。
     /// </summary>
     public abstract class ScopeObject
     {
-        // Properties
+        // 属性。
 
         /// <summary>
-        /// Gets the masked identifier of the scope object. This ID is used as a key in the scope management.
+        /// 获取视野对象的掩码标识符。该 ID 用作视野管理中的键。
         /// </summary>
         public ushort Id { get; set; } // MASKED ID (used as key for efficient lookup in scope)
 
         /// <summary>
-        /// Gets the original raw identifier of the scope object as received from the server.
+        /// 获取从服务端接收的视野对象原始标识符。
         /// </summary>
         public ushort RawId { get; set; } // Original Raw ID from server (unmasked)
 
         /// <summary>
-        /// Gets or sets the X-coordinate of the object's position on the map.
+        /// 获取或设置对象在地图上的 X 坐标。
         /// </summary>
         public byte PositionX { get; set; }
 
         /// <summary>
-        /// Gets or sets the Y-coordinate of the object's position on the map.
+        /// 获取或设置对象在地图上的 Y 坐标。
         /// </summary>
         public byte PositionY { get; set; }
 
         /// <summary>
-        /// Gets the type of the scope object. Must be implemented by derived classes.
+        /// 获取视野对象的类型，必须由派生类实现。
         /// </summary>
         public abstract ScopeObjectType ObjectType { get; }
 
         /// <summary>
-        /// Gets or sets the timestamp of the last update received for this scope object.
+        /// 获取或设置该视野对象最近一次收到更新的时间戳。
         /// </summary>
         public DateTime LastUpdate { get; set; } = DateTime.UtcNow;
 
-        // Constructors
+        // 构造函数。
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="ScopeObject"/> class.
+        /// 初始化 <see cref="ScopeObject"/> 类的新实例。
         /// </summary>
-        /// <param name="maskedId">The masked identifier of the scope object.</param>
-        /// <param name="rawId">The raw identifier of the scope object.</param>
-        /// <param name="x">The X-coordinate of the object's position.</param>
-        /// <param name="y">The Y-coordinate of the object's position.</param>
+        /// <param name="maskedId">视野对象的掩码标识符。</param>
+        /// <param name="rawId">视野对象的原始标识符。</param>
+        /// <param name="x">对象位置的 X 坐标。</param>
+        /// <param name="y">对象位置的 Y 坐标。</param>
         protected ScopeObject(ushort maskedId, ushort rawId, byte x, byte y)
         {
             Id = maskedId;
@@ -72,7 +72,7 @@ namespace Client.Main.Core.Models
             PositionY = y;
         }
 
-        // Methods
+        // 方法。
 
         /// <inheritdoc />
         public override string ToString()
@@ -82,19 +82,19 @@ namespace Client.Main.Core.Models
     }
 
     /// <summary>
-    /// Represents a player character object within the scope.
-    /// Inherits from <see cref="ScopeObject"/> and adds player-specific properties.
+    /// 表示视野中的玩家角色对象。
+    /// 继承自 <see cref="ScopeObject"/>，并增加玩家专属属性。
     /// </summary>
     public class PlayerScopeObject : ScopeObject
     {
-        // Properties
+        // 属性。
         public string Name { get; set; }
         public CharacterClassNumber Class { get; set; } // Player's character class.
         public ReadOnlyMemory<byte> AppearanceData { get; set; }
 
         public override ScopeObjectType ObjectType => ScopeObjectType.Player;
 
-        // Constructors
+        // 构造函数。
         public PlayerScopeObject(ushort maskedId, ushort rawId,
                                  byte x, byte y, string name,
                                  CharacterClassNumber cls = CharacterClassNumber.DarkWizard,
@@ -119,26 +119,26 @@ namespace Client.Main.Core.Models
             LastUpdate = DateTime.UtcNow;
         }
 
-        // Methods
+        // 方法。
         public override string ToString()
             => $"ID: {Id:X4} ({RawId:X4})  Player: {Name}  Class: {Class}  @[{PositionX},{PositionY}]";
     }
 
     /// <summary>
-    /// Represents a Non-Player Character (NPC) or Monster object within the scope.
-    /// Inherits from <see cref="ScopeObject"/> and adds NPC-specific properties.
+    /// 表示视野中的非玩家角色（NPC）或怪物对象。
+    /// 继承自 <see cref="ScopeObject"/>，并增加 NPC 专属属性。
     /// </summary>
     public class NpcScopeObject : ScopeObject // Also used for Monsters, as they share similar properties
     {
-        // Properties
+        // 属性。
 
         /// <summary>
-        /// Gets or sets the name of the NPC, can be null or empty if the NPC has no specific name.
+        /// 获取或设置 NPC 名称；NPC 没有特定名称时可以为 null 或空字符串。
         /// </summary>
         public string Name { get; set; }
 
         /// <summary>
-        /// Gets or sets the type number of the NPC, identifying its specific kind.
+        /// 获取或设置 NPC 的类型编号，用于标识具体种类。
         /// </summary>
         public ushort TypeNumber { get; set; }
         public byte Direction { get; set; }
@@ -146,17 +146,17 @@ namespace Client.Main.Core.Models
         /// <inheritdoc />
         public override ScopeObjectType ObjectType => ScopeObjectType.Npc; // Could differentiate based on TypeNumber range if needed (e.g., for monsters vs NPCs)
 
-        // Constructors
+        // 构造函数。
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="NpcScopeObject"/> class.
+        /// 初始化 <see cref="NpcScopeObject"/> 类的新实例。
         /// </summary>
-        /// <param name="maskedId">The masked identifier of the NPC scope object.</param>
-        /// <param name="rawId">The raw identifier of the NPC scope object.</param>
-        /// <param name="x">The X-coordinate of the NPC's position.</param>
-        /// <param name="y">The Y-coordinate of the NPC's position.</param>
-        /// <param name="typeNumber">The type number of the NPC.</param>
-        /// <param name="name">The optional name of the NPC.</param>
+        /// <param name="maskedId">NPC 视野对象的掩码标识符。</param>
+        /// <param name="rawId">NPC 视野对象的原始标识符。</param>
+        /// <param name="x">NPC 位置的 X 坐标。</param>
+        /// <param name="y">NPC 位置的 Y 坐标。</param>
+        /// <param name="typeNumber">NPC 的类型编号。</param>
+        /// <param name="name">NPC 的可选名称。</param>
         public NpcScopeObject(ushort maskedId, ushort rawId, byte x, byte y, ushort typeNumber, string name = null)
             : base(maskedId, rawId, x, y)
         {
@@ -177,48 +177,48 @@ namespace Client.Main.Core.Models
             LastUpdate = DateTime.UtcNow;
         }
 
-        // Methods
+        // 方法。
 
         /// <inheritdoc />
         public override string ToString()
         {
-            // Use NpcDatabase to get the name/designation
+            // 使用 NpcDatabase 获取名称或称呼。
             string identifier = NpcDatabase.GetNpcName(this.TypeNumber);
             return $"ID: {Id:X4} (Raw: {RawId:X4}) (NPC: {identifier}) at [{PositionX},{PositionY}]";
         }
     }
 
     /// <summary>
-    /// Represents an Item object dropped on the ground within the scope.
-    /// Inherits from <see cref="ScopeObject"/> and adds item-specific properties.
+    /// 表示视野中掉落在地面的道具对象。
+    /// 继承自 <see cref="ScopeObject"/>，并增加道具专属属性。
     /// </summary>
     public class ItemScopeObject : ScopeObject
     {
-        // Properties
+        // 属性。
 
         /// <summary>
-        /// Gets the description of the item, usually its name and basic attributes.
+        /// 获取道具描述，通常包括名称和基础属性。
         /// </summary>
         public string ItemDescription { get; }
 
         /// <summary>
-        /// Gets the original item data as received from the server.
+        /// 获取从服务端接收的原始道具数据。
         /// </summary>
         public ReadOnlyMemory<byte> ItemData { get; } // Store original data for potential future use
 
         /// <inheritdoc />
         public override ScopeObjectType ObjectType => ScopeObjectType.Item;
 
-        // Constructors
+        // 构造函数。
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="ItemScopeObject"/> class.
+        /// 初始化 <see cref="ItemScopeObject"/> 类的新实例。
         /// </summary>
-        /// <param name="maskedId">The masked identifier of the item scope object.</param>
-        /// <param name="rawId">The raw identifier of the item scope object.</param>
-        /// <param name="x">The X-coordinate of the item's position.</param>
-        /// <param name="y">The Y-coordinate of the item's position.</param>
-        /// <param name="itemData">The raw data of the item.</param>
+        /// <param name="maskedId">道具视野对象的掩码标识符。</param>
+        /// <param name="rawId">道具视野对象的原始标识符。</param>
+        /// <param name="x">道具位置的 X 坐标。</param>
+        /// <param name="y">道具位置的 Y 坐标。</param>
+        /// <param name="itemData">道具的原始数据。</param>
         public ItemScopeObject(ushort maskedId, ushort rawId, byte x, byte y, ReadOnlySpan<byte> itemData)
             : base(maskedId, rawId, x, y)
         {
@@ -226,7 +226,7 @@ namespace Client.Main.Core.Models
             ItemDescription = ItemDatabase.GetItemName(ItemData.Span) ?? $"Unknown (Data: {Convert.ToHexString(ItemData.Span)})"; // Get item name from database or show raw data if name is not found
         }
 
-        // Methods
+        // 方法。
 
         /// <inheritdoc />
         public override string ToString()
@@ -236,31 +236,31 @@ namespace Client.Main.Core.Models
     }
 
     /// <summary>
-    /// Represents a Money (Zen) object dropped on the ground within the scope.
-    /// Inherits from <see cref="ScopeObject"/> and adds money-specific properties.
+    /// 表示视野中掉落在地面的金币（Zen）对象。
+    /// 继承自 <see cref="ScopeObject"/>，并增加金币专属属性。
     /// </summary>
     public class MoneyScopeObject : ScopeObject
     {
-        // Properties
+        // 属性。
 
         /// <summary>
-        /// Gets or sets the amount of money (Zen) this object represents.
+        /// 获取或设置该对象表示的金币（Zen）数量。
         /// </summary>
         public uint Amount { get; set; }
 
         /// <inheritdoc />
         public override ScopeObjectType ObjectType => ScopeObjectType.Money;
 
-        // Constructors
+        // 构造函数。
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MoneyScopeObject"/> class.
+        /// 初始化 <see cref="MoneyScopeObject"/> 类的新实例。
         /// </summary>
-        /// <param name="maskedId">The masked identifier of the money scope object.</param>
-        /// <param name="rawId">The raw identifier of the money scope object.</param>
-        /// <param name="x">The X-coordinate of the money's position.</param>
-        /// <param name="y">The Y-coordinate of the money's position.</param>
-        /// <param name="amount">The amount of money.</param>
+        /// <param name="maskedId">金币视野对象的掩码标识符。</param>
+        /// <param name="rawId">金币视野对象的原始标识符。</param>
+        /// <param name="x">金币位置的 X 坐标。</param>
+        /// <param name="y">金币位置的 Y 坐标。</param>
+        /// <param name="amount">金币数量。</param>
         public MoneyScopeObject(ushort maskedId, ushort rawId, byte x, byte y, uint amount)
             : base(maskedId, rawId, x, y)
         {
@@ -277,7 +277,7 @@ namespace Client.Main.Core.Models
             LastUpdate = DateTime.UtcNow;
         }
 
-        // Methods
+        // 方法。
 
         /// <inheritdoc />
         public override string ToString()

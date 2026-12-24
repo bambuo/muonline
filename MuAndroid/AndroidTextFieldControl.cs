@@ -28,7 +28,7 @@ namespace MuAndroid
             }).ConfigureAwait(false);
 
 
-            //// Subscribe to Android text input event (Critical for soft keyboard and scrcpy)
+            //// 订阅 Android 文本输入事件（对软键盘和 scrcpy 至关重要）。
             //AndroidKeyboard.TextInput += OnTextInput;
             //AndroidKeyboard.Show();
         }
@@ -45,16 +45,16 @@ namespace MuAndroid
         {
             bool textChanged = false;
 
-            // Handle control keys by character or key code
+            // 按字符或按键代码处理控制键。
             if (e.Character == '\r' || e.Key == Keys.Enter)
             {
                 OnEnterKeyPressed();
                 OnValueChanged();
-                return; // Enter usually consumes the event
+                return; // 回车键通常会消费该事件。
             }
             else if (e.Character == '\b' || e.Key == Keys.Back)
             {
-                // Backspace - delete last character
+                // 退格键：删除最后一个字符。
                 if (_inputText.Length > 0)
                 {
                     _inputText.Remove(_inputText.Length - 1, 1);
@@ -63,7 +63,7 @@ namespace MuAndroid
             }
             else if (e.Character != '\0' && !char.IsControl(e.Character))
             {
-                // Standard printable character input
+                // 输入普通可打印字符。
                 _inputText.Append(e.Character);
                 textChanged = true;
             }

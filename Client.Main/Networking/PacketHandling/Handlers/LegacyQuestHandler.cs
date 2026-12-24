@@ -18,7 +18,7 @@ using MUnique.OpenMU.Network.Packets.ServerToClient;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles legacy quest packets (A1/A2/A3/A4) which include classic class-change quests (Sebina/Marlon/Devin).
+    /// 处理旧版任务数据包（A1/A2/A3/A4），包含经典转职任务（Sebina、Marlon、Devin）。
     /// </summary>
     public class LegacyQuestHandler : IGamePacketHandler
     {
@@ -61,8 +61,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     bool shouldSendCloseNpc = true;
                     var questDialog = QuestDialogControl.Instance;
 
-                    // Always show two buttons for legacy quests (Continue/Close)
-                    // Only show single OK for completed quests
+                    // 旧版任务始终显示两个按钮：继续和关闭。
+                    // 已完成任务仅显示单个确定按钮。
                     bool isCompleted = state == LegacyQuestState.Complete;
 
                     _logger.LogInformation("Quest dialog: questIndex={QuestIndex}, state={State}, isCompleted={IsCompleted}",
@@ -79,8 +79,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             {
                                 if (!isCompleted)
                                 {
-                                    // SourceMain behavior: don't send proceed when requirements are missing.
-                                    // This prevents the NPC dialog from getting stuck "open" on the server.
+                                    // SourceMain 行为：条件不足时不发送继续请求。
+                                    // 这可防止服务端上的 NPC 对话框一直停留在“打开”状态。
                                     if (!CheckAllRequirements(questIndex, _characterState, out var requirementError))
                                     {
                                         shouldSendCloseNpc = true;
@@ -91,7 +91,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                         return;
                                     }
 
-                                    // Requirements met -> proceed (keep NPC dialog open until server responds).
+                                    // 条件满足时继续，并保持 NPC 对话框打开直到服务端响应。
                                     shouldSendCloseNpc = false;
                                     _logger.LogInformation("Sending LegacyQuestProceedRequest for questIndex={QuestIndex}", questIndex);
                                     Task.Run(async () =>
@@ -237,7 +237,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
             if (TryGetRequirements(questIndex, out var minLevel, out var minZen, out var prerequisiteQuestIndex, out var prerequisiteState))
             {
-                // Level requirement
+                // 等级要求。
                 if (minLevel > 0)
                 {
                     requirements.Add(new QuestDialogControl.QuestRequirement
@@ -249,7 +249,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     });
                 }
 
-                // Zen requirement
+                // 金币要求。
                 if (minZen > 0)
                 {
                     requirements.Add(new QuestDialogControl.QuestRequirement
@@ -261,7 +261,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     });
                 }
 
-                // Prerequisite quest requirement
+                // 前置任务要求。
                 if (prerequisiteQuestIndex.HasValue)
                 {
                     var prereqState = characterState.GetLegacyQuestState(prerequisiteQuestIndex.Value);
@@ -275,7 +275,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 }
             }
 
-            // Get required items for this quest and check inventory
+            // 获取任务所需道具并检查背包。
             var questItems = GetQuestItems(questIndex, characterState);
             foreach (var item in questItems)
             {
@@ -345,14 +345,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         };
 
         /// <summary>
-        /// Gets the required quest items for a specific quest, based on character class.
-        /// These are classic MU Season 6 quest items.
+        /// 根据角色职业获取指定任务所需的道具。
+        /// 这些是经典的 MU Season 6 任务道具。
         /// </summary>
         private static List<QuestDialogControl.QuestItem> GetQuestItems(byte questIndex, CharacterState characterState)
         {
             var items = new List<QuestDialogControl.QuestItem>();
 
-            // Quest item group is 14 for most quest items
+            // 大多数任务道具属于组 14。
             const byte questItemGroup = 14;
 
             switch (questIndex)
@@ -367,7 +367,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     break;
 
                 case 1: // Sebina - Three Treasures (class-specific)
-                    // Get class-specific treasure item
+                    // 获取职业专属信物。
                     var classItem = GetClassSpecificTreasure(characterState);
                     if (classItem != null)
                     {
@@ -393,7 +393,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     break;
 
                 case 4: // Devin - Certificate of Strength (items vary by server)
-                    // Common items: Flame of Death Beam Knight or similar
+                    // 通用道具包括死亡光束骑士之焰等。
                     items.Add(CreateQuestItem(
                         requiredCount: 1,
                         fallbackGroup: questItemGroup,
@@ -415,7 +415,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         "Dark Phoenix Feather"));
                     break;
 
-                // Quests 5 and 6 are monster-kill quests, no items required
+                // 任务 5 和任务 6 为击杀怪物任务，不需要道具。
             }
 
             return items;
@@ -450,14 +450,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Gets the class-specific treasure item for the Sebina quest (quest 1).
+        /// 获取 Sebina 任务（任务 1）的职业专属信物。
         /// </summary>
         private static QuestDialogControl.QuestItem GetClassSpecificTreasure(CharacterState characterState)
         {
             const byte questItemGroup = 14;
 
-            // CharacterClassNumber values are not grouped by 0x10 (e.g. DarkKnight=4, BladeKnight=6, ...).
-            // Use the enum directly to avoid mis-detecting class tribe (DK showing wizard items etc).
+            // CharacterClassNumber 的值并不按 0x10 分组，例如 DarkKnight=4、BladeKnight=6。
+            // 直接使用枚举以避免误判职业分支，例如黑暗骑士错误显示魔法师道具。
             return characterState.Class switch
             {
                 CharacterClassNumber.DarkWizard or
@@ -489,7 +489,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Counts how many items of a specific type are in the character's inventory.
+        /// 统计角色背包中指定类型道具的数量。
         /// </summary>
         private static int CountItemsInInventory(CharacterState characterState, byte group, short id)
         {
@@ -506,7 +506,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     && itemGroup == group
                     && itemId == id)
                 {
-                    // For stackable items, durability represents count
+                    // 可堆叠道具使用耐久度字段表示数量。
                     byte durability = ItemDatabase.GetItemDurability(itemData);
                     count += durability > 0 ? durability : 1;
                 }
@@ -516,23 +516,23 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Checks all requirements including level, zen, prerequisite quest, and required items (only for Active quests).
-        /// For Inactive quests, only check prerequisites (level/zen/prerequisite quest), not items.
-        /// For Active quests, also check required items.
+        /// 检查等级、金币、前置任务和所需道具等全部条件，其中道具仅对已接取任务检查。
+        /// 未接取任务只检查前置条件，包括等级、金币和前置任务，不检查道具。
+        /// 已接取任务还需要检查所需道具。
         /// </summary>
         private static bool CheckAllRequirements(byte questIndex, CharacterState characterState, out string blockReason)
         {
             blockReason = null;
 
-            // Check basic requirements (level, zen, prerequisite)
+            // 检查基础条件，包括等级、金币和前置任务。
             if (!CheckRequirements(questIndex, characterState, out var basicError))
             {
                 blockReason = basicError;
                 return false;
             }
 
-            // Only check required items for Active quests (already accepted, need to complete)
-            // For Inactive quests (not yet accepted), don't check items
+            // 仅对已接取且需要完成的任务检查所需道具。
+            // 未接取任务不检查道具。
             var state = characterState.GetLegacyQuestState(questIndex);
             if (state == LegacyQuestState.Active)
             {
@@ -605,8 +605,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             prerequisiteQuestIndex = null;
             prerequisiteState = LegacyQuestState.Complete;
 
-            // These are the classic values used by the original client for the legacy class change quests.
-            // Servers can vary, but client-side checks should match the common S6 flow.
+            // 这些是原版客户端用于旧版转职任务的经典数值。
+            // 不同服务端可能有所差异，但客户端检查应匹配常见 S6 流程。
             switch (questIndex)
             {
                 case 0: // Sebina - story token
@@ -663,8 +663,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 return;
             }
 
-            // This dialog exists because the server opened an NPC dialog (F9) and sent a legacy quest dialog (A1).
-            // Ensure we always inform the server when the user closes our UI.
+            // 该对话框由服务端打开 NPC 对话框（F9）并发送旧版任务对话框（A1）后出现。
+            // 用户关闭界面时必须始终通知服务端。
             void OnDialogClosed()
             {
                 dialog.DialogClosed -= OnDialogClosed;

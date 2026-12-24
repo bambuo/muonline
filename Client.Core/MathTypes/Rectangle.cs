@@ -1,5 +1,5 @@
 // Client.Main/MathTypes/Rectangle.cs
-// Engine-agnostic replacement for Microsoft.Xna.Framework.Rectangle.
+// Microsoft.Xna.Framework.Rectangle 的引擎无关替代类型。
 
 using System;
 

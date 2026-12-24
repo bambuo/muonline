@@ -3,14 +3,14 @@
     partial class FMain
     {
         /// <summary>
-        ///  Required designer variable.
+        /// 设计器所需的组件容器变量。
         /// </summary>
         private System.ComponentModel.IContainer components = null;
 
         /// <summary>
-        ///  Clean up any resources being used.
+        /// 清理正在使用的所有资源。
         /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        /// <param name="disposing">托管资源需要释放时为 <see langword="true"/>，否则为 <see langword="false"/>。</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -23,8 +23,7 @@
         #region Windows Form Designer generated code
 
         /// <summary>
-        ///  Required method for Designer support - do not modify
-        ///  the contents of this method with the code editor.
+        /// 设计器支持所需的方法，请勿使用代码编辑器修改此方法的内容。
         /// </summary>
         private void InitializeComponent()
         {

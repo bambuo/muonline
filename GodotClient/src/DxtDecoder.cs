@@ -4,8 +4,8 @@ using System.Numerics;
 namespace MuGodotClient
 {
     /// <summary>
-    /// Software DXT (S3TC) texture decompression for platforms that don't support it natively (e.g., Android).
-    /// Supports DXT1, DXT3, and DXT5 formats.
+    /// 面向不支持原生 DXT（S3TC）纹理压缩的平台（如 Android）的软件解压实现。
+    /// 支持 DXT1、DXT3 与 DXT5 格式。
     /// </summary>
     public static class DxtDecoder
     {
@@ -18,9 +18,11 @@ namespace MuGodotClient
     }
 
 
-        /// <summary>
-        /// Decompresses DXT1 compressed texture data to RGBA8888 format.
-        /// </summary>
+        /// <summary>将 DXT1 压缩纹理数据解压为 RGBA8888 格式。</summary>
+        /// <param name="data">DXT1 压缩字节数据。</param>
+        /// <param name="width">纹理宽度（像素）。</param>
+        /// <param name="height">纹理高度（像素）。</param>
+        /// <returns>解压后的 RGBA8888 字节数组。</returns>
         public static byte[] DecompressDXT1(byte[] data, int width, int height)
         {
             byte[] rgba = new byte[width * height * 4];
@@ -31,15 +33,17 @@ namespace MuGodotClient
                 for (int x = 0; x < width; x += 4)
                 {
                     DecompressBlockDXT1(x, y, data, offset, rgba, width);
-                    offset += 8; // DXT1 block is 8 bytes
+                    offset += 8; // DXT1 块为 8 字节
                 }
             }
             return rgba;
         }
 
-        /// <summary>
-        /// Decompresses DXT3 compressed texture data to RGBA8888 format.
-        /// </summary>
+        /// <summary>将 DXT3 压缩纹理数据解压为 RGBA8888 格式。</summary>
+        /// <param name="data">DXT3 压缩字节数据。</param>
+        /// <param name="width">纹理宽度（像素）。</param>
+        /// <param name="height">纹理高度（像素）。</param>
+        /// <returns>解压后的 RGBA8888 字节数组。</returns>
         public static byte[] DecompressDXT3(byte[] data, int width, int height)
         {
             byte[] rgba = new byte[width * height * 4];
@@ -50,15 +54,17 @@ namespace MuGodotClient
                 for (int x = 0; x < width; x += 4)
                 {
                     DecompressBlockDXT3(x, y, data, offset, rgba, width);
-                    offset += 16; // DXT3 block is 16 bytes (8 alpha + 8 color)
+                    offset += 16; // DXT3 块为 16 字节（8 字节 Alpha + 8 字节颜色）
                 }
             }
             return rgba;
         }
 
-        /// <summary>
-        /// Decompresses DXT5 compressed texture data to RGBA8888 format.
-        /// </summary>
+        /// <summary>将 DXT5 压缩纹理数据解压为 RGBA8888 格式。</summary>
+        /// <param name="data">DXT5 压缩字节数据。</param>
+        /// <param name="width">纹理宽度（像素）。</param>
+        /// <param name="height">纹理高度（像素）。</param>
+        /// <returns>解压后的 RGBA8888 字节数组。</returns>
         public static byte[] DecompressDXT5(byte[] data, int width, int height)
         {
             byte[] rgba = new byte[width * height * 4];
@@ -69,7 +75,7 @@ namespace MuGodotClient
                 for (int x = 0; x < width; x += 4)
                 {
                     DecompressBlockDXT5(x, y, data, offset, rgba, width);
-                    offset += 16; // DXT5 block is 16 bytes (8 alpha + 8 color)
+                    offset += 16; // DXT5 块为 16 字节（8 字节 Alpha + 8 字节颜色）
                 }
             }
             return rgba;
@@ -93,7 +99,7 @@ namespace MuGodotClient
             else
             {
                 colors[2] = Lerp(colors[0], colors[1], 0.5f);
-                colors[3] = new Color(0, 0, 0, 0); // Transparent
+                colors[3] = new Color(0, 0, 0, 0); // 透明
             }
 
             for (int by = 0; by < 4; by++)
@@ -111,10 +117,10 @@ namespace MuGodotClient
 
         private static void DecompressBlockDXT3(int x, int y, byte[] data, int offset, byte[] rgba, int width)
         {
-            // Alpha block (8 bytes) - 4-bit alpha per pixel
+            // Alpha 块（8 字节）——每个像素 4 位 Alpha
             ulong alphaData = BitConverter.ToUInt64(data, offset);
 
-            // Color block starts after 8 bytes of alpha
+            // 颜色块位于 8 字节 Alpha 数据之后
             int colorOffset = offset + 8;
             ushort c0 = BitConverter.ToUInt16(data, colorOffset);
             ushort c1 = BitConverter.ToUInt16(data, colorOffset + 2);
@@ -133,10 +139,10 @@ namespace MuGodotClient
                     int code = (int)(lookup & 3);
                     lookup >>= 2;
 
-                    // Extract 4-bit alpha
+                    // 提取 4 位 Alpha
                     int alphaIndex = (by * 4) + bx;
                     int alpha4 = (int)((alphaData >> (alphaIndex * 4)) & 0xF);
-                    int alpha8 = (alpha4 << 4) | alpha4; // Expand to 8-bit
+                    int alpha8 = (alpha4 << 4) | alpha4; // 扩展到 8 位
 
                     Color final = colors[code];
                     final.A = (byte)alpha8;
@@ -148,10 +154,10 @@ namespace MuGodotClient
 
         private static void DecompressBlockDXT5(int x, int y, byte[] data, int offset, byte[] rgba, int width)
         {
-            // Alpha block (8 bytes) - interpolated alpha
+            // Alpha 块（8 字节）——插值 Alpha
             byte a0 = data[offset];
             byte a1 = data[offset + 1];
-            ulong alphaLookup = BitConverter.ToUInt64(data, offset) >> 16; // Skip a0, a1
+            ulong alphaLookup = BitConverter.ToUInt64(data, offset) >> 16; // 跳过 a0、a1
 
             float[] alphas = new float[8];
             alphas[0] = a0;
@@ -170,7 +176,7 @@ namespace MuGodotClient
                 alphas[7] = 255;
             }
 
-            // Color block starts after 8 bytes of alpha
+            // 颜色块位于 8 字节 Alpha 数据之后
             int colorOffset = offset + 8;
             ushort c0 = BitConverter.ToUInt16(data, colorOffset);
             ushort c1 = BitConverter.ToUInt16(data, colorOffset + 2);
@@ -200,21 +206,23 @@ namespace MuGodotClient
             }
         }
 
-        /// <summary>
-        /// Unpacks RGB565 format to Color (RGBA8888).
-        /// </summary>
+        /// <summary>将 RGB565 格式解包为 Color（RGBA8888）。</summary>
+        /// <param name="c">RGB565 像素值。</param>
+        /// <returns>对应的 RGBA 颜色。</returns>
         private static Color Unpack565(ushort c)
         {
             return new Color(
-                (c & 0xF800) >> 8,  // Red: bits 11-15
-                (c & 0x07E0) >> 3,  // Green: bits 5-10
-                (c & 0x001F) << 3   // Blue: bits 0-4
+                (c & 0xF800) >> 8,  // 红色：位 11-15
+                (c & 0x07E0) >> 3,  // 绿色：位 5-10
+                (c & 0x001F) << 3   // 蓝色：位 0-4
             );
         }
 
-        /// <summary>
-        /// Linear interpolation between two colors.
-        /// </summary>
+        /// <summary>计算两个颜色之间的线性插值。</summary>
+        /// <param name="c1">起始颜色。</param>
+        /// <param name="c2">结束颜色。</param>
+        /// <param name="amount">插值比例（0～1）。</param>
+        /// <returns>插值后的颜色。</returns>
         private static Color Lerp(Color c1, Color c2, float amount)
         {
             float inv = 1f - amount;
@@ -225,13 +233,15 @@ namespace MuGodotClient
             );
         }
 
-        /// <summary>
-        /// Sets a pixel in the RGBA output buffer.
-        /// </summary>
+        /// <summary>把像素写入 RGBA 输出缓冲区。</summary>
+        /// <param name="buffer">目标 RGBA8888 缓冲区。</param>
+        /// <param name="width">纹理宽度，用于计算目标偏移。</param>
+        /// <param name="x">像素横坐标。</param>
+        /// <param name="y">像素纵坐标。</param>
+        /// <param name="color">要写入的颜色。</param>
         private static void SetPixel(byte[] rgba, int x, int y, int width, Color c)
         {
-            // DXT works on 4x4 blocks, so textures might be padded
-            // We assume width/height passed here match the texture dimensions
+            // DXT 以 4×4 块为单位处理，纹理可能带有填充；这里假定传入的宽高与纹理尺寸一致。
             int idx = (y * width + x) * 4;
             if (idx + 3 < rgba.Length)
             {

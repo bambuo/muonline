@@ -8,15 +8,15 @@ namespace Client.Main.Core.Utilities
     {
         public static Matrix4x4 AngleMatrix(Vector3 angles)
         {
-            // Convert angles to radians
+            // 将角度转换为弧度。
             float yaw = MathHelper.ToRadians(angles.Y);
             float pitch = MathHelper.ToRadians(angles.X);
             float roll = MathHelper.ToRadians(angles.Z);
 
-            // Create rotation matrix
+            // 创建旋转矩阵。
             Matrix4x4 rotationMatrix = Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, roll);
 
-            // Transpose the matrix only once
+            // 仅转置矩阵一次。
             return Matrix4x4.Transpose(rotationMatrix);
         }
 
@@ -27,12 +27,12 @@ namespace Client.Main.Core.Utilities
 
         public static Vector3 FaceNormalize(Vector3 v1, Vector3 v2, Vector3 v3)
         {
-            // Minimal optimization by eliminating intermediate variables
+            // 通过消除中间变量进行小幅优化。
             float nx = (v2.Y - v1.Y) * (v3.Z - v1.Z) - (v3.Y - v1.Y) * (v2.Z - v1.Z);
             float ny = (v2.Z - v1.Z) * (v3.X - v1.X) - (v3.Z - v1.Z) * (v2.X - v1.X);
             float nz = (v2.X - v1.X) * (v3.Y - v1.Y) - (v3.X - v1.X) * (v2.Y - v1.Y);
 
-            // Use LengthSquared to check for zero length
+            // 使用 LengthSquared 检查长度是否为零。
             float lengthSquared = nx * nx + ny * ny + nz * nz;
             if (lengthSquared == 0) return Vector3.Zero;
 

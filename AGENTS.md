@@ -1,169 +1,171 @@
-# Repository Guidelines
+# 仓库开发指南
 
-Comprehensive contributor guide for this MuOnline client project.
+本文件是 MuOnline 客户端项目的综合贡献者指南。
 
-## Purpose and scope
-- MuOnline client clone built on .NET 10 + MonoGame 3.8+.
-- Uses Season 6 protocol; reads Season 20 (1.20.61) client data for assets.
-- Targets OpenMU or any compatible S6 server; educational/research intent—do not commit proprietary data.
+## 目标与范围
+- 基于 .NET 10 与 MonoGame 3.8+ 构建的 MuOnline 客户端克隆项目。
+- 使用 Season 6 协议；从 Season 20（1.20.61）客户端数据中读取资源。
+- 面向 OpenMU 或任意兼容 S6 的服务端；仅用于教育与研究，不得提交专有数据。
 
-## CRITICAL: Automatic Pattern Enforcement
+## 关键：自动模式执行
 
-**IMPORTANT**: When working on specific task categories, you MUST automatically apply the corresponding patterns WITHOUT being asked. These are MANDATORY workflows, not optional suggestions.
+**重要**：处理特定任务类别时，必须自动应用对应模式，无需用户另行提醒。这些是强制工作流，不是可选建议。
 
-### Task Category → Required Pattern Mapping
+### 任务类别 → 必须应用的模式
 
-| When user asks to... | You MUST automatically... |
-|---------------------|---------------------------|
-| **Build/run** the project, fix build errors, setup environment | Apply muonline-build-and-run skill: Always pass `-p:MonoGameFramework=...` on Windows, verify DataPath in Constants.cs, provide exact commands, diagnose common failures (missing data, shader errors, backend init) |
-| **After making code changes** (editing .cs files, adding features, fixing bugs) | Apply muonline-build-and-run skill: IMMEDIATELY verify compilation with exact build commands, test affected platform heads (DX/GL/Linux), report build status before claiming success |
-| **Fix animations**, equipment rendering, helm visibility, bone attachments | Apply muonline-animation-and-equipment skill: Check HelmModelRules.cs, understand object hierarchy (WorldObject→ModelObject→WalkerObject→Player/NPC/Monster), distinguish OneShot vs Loop animations, test both DX/GL backends, check bone transforms |
-| **Create UI controls**, panels, windows, HUD elements | Apply muonline-ui-design skill: Define Theme class with 5 bg depth levels + warm gold accent, implement static surface caching (RenderTarget2D), use UiDrawHelper for common patterns, ensure proper disposal, reference InventoryControl.cs as example |
-| **Optimize performance**, reduce FPS drops, fix allocations, reduce draw calls | Apply muonline-rendering-performance skill: Stop per-frame allocations (no LINQ in Draw/Update), batch by texture/effect, reduce state changes, check Constants.cs quality toggles (RenderScale, UseMSAA, UseDynamicLight), measure before/after, test DX/GL parity |
+| 当用户要求…… | 你必须自动…… |
+|----------------|----------------|
+| **构建/运行**项目、修复构建错误、配置环境 | 应用 muonline-build-and-run 技能：Windows 上始终传递 `-p:MonoGameFramework=...`，核对 `Constants.cs` 中的 `DataPath`，给出精确命令，并诊断常见故障（缺少数据、着色器错误、后端初始化失败） |
+| **修改代码后**（编辑 `.cs` 文件、添加功能、修复缺陷） | 应用 muonline-build-and-run 技能：立即使用精确构建命令验证编译，测试受影响的平台项目（DX/GL/Linux），在宣称成功前报告构建状态 |
+| **修复动画**、装备渲染、头盔可见性、骨骼挂点 | 应用 muonline-animation-and-equipment 技能：检查 `HelmModelRules.cs`，理解对象层级（`WorldObject`→`ModelObject`→`WalkerObject`→`Player/NPC/Monster`），区分单次动作与循环动作，测试 DX/GL 双后端，并检查骨骼变换 |
+| **创建 UI 控件**、面板、窗口、HUD 元素 | 应用 muonline-ui-design 技能：定义包含 5 级背景深度与暖金色强调色的 Theme 类，实现静态表面缓存（`RenderTarget2D`），使用 `UiDrawHelper` 处理常见模式，确保正确释放资源，并以 `InventoryControl.cs` 为参考 |
+| **优化性能**、减少掉帧、修复分配、减少绘制调用 | 应用 muonline-rendering-performance 技能：停止逐帧分配（`Draw/Update` 中禁止 LINQ），按纹理/特效合批，减少状态切换，检查 `Constants.cs` 画质开关（`RenderScale`、`UseMSAA`、`UseDynamicLight`），对比修改前后测量结果，并测试 DX/GL 一致性 |
 
-### Enforcement Rules
+### 执行规则
 
-1. **Detect task category** from user request
-2. **Read the corresponding skill** from `~/.codex/skills/*/SKILL.md`
-3. **Automatically apply** all patterns from the skill (don't ask permission)
-4. **Follow all rules** from the skill (build commands, file structure, checklists)
-5. **Announce** which skill you're applying: "Applying [skill-name] workflow for this [task type]"
-6. **After ANY code changes**: ALWAYS use muonline-build-and-run skill to verify compilation before claiming task completion
+1. 根据用户请求**识别任务类别**
+2. 从 `~/.codex/skills/*/SKILL.md` **读取对应技能**
+3. **自动应用**技能中的全部模式（无需请求许可）
+4. **遵循技能中的全部规则**（构建命令、文件结构、检查清单）
+5. **声明**正在应用的技能：“正在应用 [技能名] 工作流处理该 [任务类别]”
+6. **任何代码改动之后**：必须始终使用 muonline-build-and-run 技能验证编译，才能宣称任务完成
 
-**Examples:**
-- User: "Build Windows version" → YOU: "Applying muonline-build-and-run workflow. Building with `-p:MonoGameFramework=MonoGame.Framework.WindowsDX`..."
-- User: "Fix performance in ModelObject" → YOU: [Makes code changes] → "Applying muonline-build-and-run workflow to verify compilation. Building MuLinux target..."
-- User: "Head disappears with helm" → YOU: "Applying muonline-animation-and-equipment workflow. Checking HelmModelRules.cs for helm type/class visibility rules..."
-- User: "Create shop UI" → YOU: "Applying muonline-ui-design workflow. Creating control with Theme class (5 bg levels, gold accent #D4AF55) and static surface caching..."
-- User: "Game runs slow" → YOU: "Applying muonline-rendering-performance workflow. Profiling for per-frame allocations in Draw/Update paths..."
+**示例：**
+- 用户：“构建 Windows 版本” → 你：“正在应用 muonline-build-and-run 工作流。使用 `-p:MonoGameFramework=MonoGame.Framework.WindowsDX` 构建……”
+- 用户：“优化 ModelObject 的性能” → 你：[修改代码] → “正在应用 muonline-build-and-run 工作流验证编译。构建 MuLinux 目标……”
+- 用户：“戴头盔后头部消失” → 你：“正在应用 muonline-animation-and-equipment 工作流。检查 HelmModelRules.cs 中的头盔类型/职业可见性规则……”
+- 用户：“创建商店 UI” → 你：“正在应用 muonline-ui-design 工作流。创建带有 Theme 类（5 级背景、金色强调色 #D4AF55）和静态表面缓存的控件……”
+- 用户：“游戏运行很慢” → 你：“正在应用 muonline-rendering-performance 工作流。分析 Draw/Update 路径中的逐帧分配……”
 
-**This is NOT negotiable.** If task matches a category, read and apply the corresponding skill automatically.
+**这一点不可协商。**如果任务匹配上述类别，必须自动读取并应用对应技能。
 
-## High-level architecture
-- Platform heads (MuWinDX, MuWinGL, MuLinux, MuMac, MuAndroid, MuIos) are thin launchers pointing to shared core.
-- `Client.Main` hosts rendering, scenes, UI, networking, scheduling, and game objects.
-- `Client.Data` parses MU asset formats and feeds the core.
-- Windows heads must pass `MonoGameFramework` to select the correct MonoGame package and shader profile.
+## 高层架构
+- 平台项目（`MuWinDX`、`MuWinGL`、`MuLinux`、`MuMac`、`MuAndroid`、`MuIos`）是调用共享核心的薄启动层。
+- `Client.Main` 承载渲染、场景、UI、网络、任务调度与游戏对象。
+- `Client.Data` 解析 MU 资源格式并向核心提供数据。
+- Windows 平台项目必须传递 `MonoGameFramework` 以选择正确的 MonoGame 包与着色器配置。
+- `Client.Core` 承载与引擎无关的共享玩法、数据模型与网络逻辑；`GodotClient` 是基于 Godot 4.8 的客户端实现。
 
-## Repository layout
-- `Client.Main/`: Core engine and content.
-- Scenes: `Client.Main/Scenes/` (`BaseScene`, `LoginScene`, `LoadScene`, `SelectCharacterScene`, `ServerConfigScene`, `GameScene`, tests).
-- UI/world controls: `Client.Main/Controls/` (terrain, UI base `GameControl`, world controls).
-- Objects: `Client.Main/Objects/` (player, monsters, NPCs, items, effects, particles, worlds).
-- Worlds: `Client.Main/Objects/Worlds/<WorldName>` (Lorencia, Noria, Devias, Arena, Icarus, Atlans, Login, SelectWorld).
-- Networking: `Client.Main/Networking/` (`PacketRouter`, `PacketBuilder`, handlers, services).
-- State/logic: `Client.Main/Core/Client/` (`CharacterState`, `ScopeManager`, `PartyManager`, enums).
-- Databases/utilities: `Client.Main/Core/Utilities/` (`ItemDatabase`, `SkillDatabase`, `MapDatabase`, `NpcDatabase`, `CharacterClassDatabase`, `AppearanceConfig`, `PlayerActionMapper`, `WorldInfoAttribute`, `NpcInfoAttribute`, `PacketHandlerAttribute`).
-- Models: `Client.Main/Core/Models/` (`ScopeObject`, `ServerInfo`).
-- Graphics/effects: `Client.Main/Graphics/`, `Client.Main/Effects/`.
-- Content/shaders: `Client.Main/Content/`.
-- Data readers: `Client.Data/<FORMAT>` (BMD, ATT, MAP, OZB/OZG, CWS, OBJS, Texture, LANG, CAP, ModulusCryptor).
-- Editor: `Client.Editor/` (asset tooling).
-- Shared props: `Client.Main.Shared.props`, `Client.Data.Shared.props`; solution: `MuOnline.sln`.
+## 仓库布局
+- `Client.Main/`：核心引擎与内容。
+- 场景：`Client.Main/Scenes/`（`BaseScene`、`LoginScene`、`LoadScene`、`SelectCharacterScene`、`ServerConfigScene`、`GameScene` 及测试场景）。
+- UI/世界控件：`Client.Main/Controls/`（地形、UI 基类 `GameControl`、世界控件）。
+- 对象：`Client.Main/Objects/`（玩家、怪物、NPC、物品、特效、粒子、世界）。
+- 世界：`Client.Main/Objects/Worlds/<WorldName>`（Lorencia、Noria、Devias、Arena、Icarus、Atlans、Login、SelectWorld）。
+- 网络：`Client.Main/Networking/`（`PacketRouter`、`PacketBuilder`、处理器、服务）。
+- 状态/逻辑：`Client.Main/Core/Client/`（`CharacterState`、`ScopeManager`、`PartyManager`、枚举）。
+- 数据库/工具：`Client.Main/Core/Utilities/`（`ItemDatabase`、`SkillDatabase`、`MapDatabase`、`NpcDatabase`、`CharacterClassDatabase`、`AppearanceConfig`、`PlayerActionMapper`、`WorldInfoAttribute`、`NpcInfoAttribute`、`PacketHandlerAttribute`）。
+- 模型：`Client.Main/Core/Models/`（`ScopeObject`、`ServerInfo`）。
+- 图形/特效：`Client.Main/Graphics/`、`Client.Main/Effects/`。
+- 内容/着色器：`Client.Main/Content/`。
+- 数据读取器：`Client.Data/<FORMAT>`（BMD、ATT、MAP、OZB/OZG、CWS、OBJS、Texture、LANG、CAP、ModulusCryptor）。
+- 编辑器：`Client.Editor/`（资源工具）。
+- 共享 .NET 基准：`global.json` 固定 SDK 10，`Directory.Build.props` 定义 `NetBaselineTargetFramework`（`net10.0`）；解决方案为 `MuOnline.slnx`。
 
-## Key classes and roles
-- Core entry/config: `MuGame` singleton (boot, config, DI-like accessors, main-thread marshalling via `ScheduleOnMainThread`).
-- Scenes: `BaseScene` lifecycle; `LoginScene`, `LoadScene`, `SelectCharacterScene`, `GameScene`, `ServerConfigScene`, test scenes.
-- Scheduling: `TaskScheduler` (priority queue with frame budget).
-- Networking: `PacketRouter`, `PacketBuilder`, handlers under `Networking/PacketHandling/Handlers/*`, services under `Networking/Services/*` (`LoginService`, `CharacterService`, `ConnectServerService`).
-- State: `CharacterState` (stats, inventory, skills), `ScopeManager` (objects in view), `PartyManager`.
-- Rendering/UI: `Controls/GameControl` base; `WorldControl`, `TerrainControl`, `WalkableWorldControl`, `DynamicLight`, `ModelObject`, `MapTileObject`.
-- World content: `Objects/Worlds/*` configure terrain/assets per map; vehicles/wings under `Objects/Vehicle`, `Objects/Wings`.
-- Data lookup: `ItemDatabase`, `SkillDatabase`, `MapDatabase`, `NpcDatabase`, `CharacterClassDatabase`, `AppearanceConfig`, `PlayerActionMapper`.
+## 关键类与职责
+- 核心入口/配置：`MuGame` 单例（启动、配置、类 DI 访问器、通过 `ScheduleOnMainThread` 进行主线程封送）。
+- 场景：`BaseScene` 生命周期；`LoginScene`、`LoadScene`、`SelectCharacterScene`、`GameScene`、`ServerConfigScene` 及测试场景。
+- 调度：`TaskScheduler`（带帧预算的优先级队列）。
+- 网络：`PacketRouter`、`PacketBuilder`，`Networking/PacketHandling/Handlers/*` 下的处理器，`Networking/Services/*` 下的服务（`LoginService`、`CharacterService`、`ConnectServerService`）。
+- 状态：`CharacterState`（属性、背包、技能）、`ScopeManager`（视野中的对象）、`PartyManager`。
+- 渲染/UI：`Controls/GameControl` 基类；`WorldControl`、`TerrainControl`、`WalkableWorldControl`、`DynamicLight`、`ModelObject`、`MapTileObject`。
+- 世界内容：`Objects/Worlds/*` 配置每张地图的地形/资源；载具与翅膀位于 `Objects/Vehicle`、`Objects/Wings`。
+- 数据查找：`ItemDatabase`、`SkillDatabase`、`MapDatabase`、`NpcDatabase`、`CharacterClassDatabase`、`AppearanceConfig`、`PlayerActionMapper`。
 
-## Networking specifics
-- Season 6 protocol; handlers registered via `[PacketHandler(main, sub)]`.
-- Router switches modes between ConnectServer and GameServer; services assemble outgoing packets.
-- Threading: packet handling may occur off the main thread—marshal UI/scene mutations with `MuGame.ScheduleOnMainThread`.
-- Flow: ConnectServer list/select → login → character selection → game packets drive scope updates (`ScopeHandler`) and state updates (`CharacterDataHandler`).
+## 网络细节
+- Season 6 协议；处理器通过 `[PacketHandler(main, sub)]` 注册。
+- `PacketRouter` 在 ConnectServer 与 GameServer 模式间切换；服务负责组装发送的数据包。
+- 线程：数据包处理可能发生在非主线程，UI/场景修改必须通过 `MuGame.ScheduleOnMainThread` 封送至主线程。
+- 流程：ConnectServer 列表/选择 → 登录 → 角色选择 → 游戏数据包驱动视野更新（`ScopeHandler`）与状态更新（`CharacterDataHandler`）。
 
-## Rendering, UI, and shaders
-- MonoGame-based; UI uses virtual resolution (see `Constants` and `appsettings.json`).
-- Controls handle coordinate scaling; world controls manage camera, selection, rendering passes.
-- Shader sources in `Client.Main/Content` use conditional compilation for DX/GL parity. The `MonoGameFramework` property selects shader profiles; always pass it on Windows builds.
-- When touching shaders, test both MuWinDX and MuWinGL; ensure effect parameter bindings align with C# code.
-- New content must be referenced so it is copied into head outputs/publish directories.
+## 渲染、UI 与着色器
+- 基于 MonoGame；UI 使用虚拟分辨率（见 `Constants` 与 `appsettings.json`）。
+- 控件负责坐标缩放；世界控件管理摄像机、选择与渲染通道。
+- `Client.Main/Content` 中的着色器源码通过条件编译保持 DX/GL 一致；`MonoGameFramework` 属性选择着色器配置，Windows 构建必须传递该属性。
+- 修改着色器时必须同时测试 `MuWinDX` 与 `MuWinGL`，并确保效果参数绑定与 C# 代码一致。
+- 新增内容必须被引用，确保其复制到平台项目输出/发布目录。
 
-## Data formats
-- Supported: BMD (models/animations), ATT (walkability), MAP (heightmap), OZB/OZG (textures), CWS (camera), OBJS (placements), LANG (localization), CAP (capsule data), Texture atlases.
-- Readers live in `Client.Data/<FORMAT>` and feed loaders in `Client.Main`.
+## 数据格式
+- 支持：BMD（模型/动画）、ATT（可行走属性）、MAP（高度图）、OZB/OZG（纹理）、CWS（摄像机）、OBJS（摆放）、LANG（本地化）、CAP（胶囊数据）、纹理图集。
+- 读取器位于 `Client.Data/<FORMAT>`，数据供给 `Client.Main` 中的加载器。
 
-## Configuration and environment
-- Set `Client.Main/Constants.cs` `DataPath` to your local MU data; debug defaults point to Windows path, release uses relative `Data`.
-- `Client.Main/appsettings.json`: host/port, protocol version, client version/serial, graphics (size/fullscreen/UI virtual), logging levels.
-- Keep environment-specific paths and credentials local; do not commit proprietary assets.
+## 配置与环境
+- .NET 基准为 SDK 10 / C# 14，由 `global.json` 与 `Directory.Build.props` 集中配置；所有项目以 `$(NetBaselineTargetFramework)` 为目标框架（平台项目追加平台后缀）。
+- 将 `Client.Main/Constants.cs` 中的 `DataPath` 设置为本地 MU 数据路径；调试版默认指向 Windows 路径，发布版使用相对路径 `Data`。
+- `Client.Main/appsettings.json`：主机/端口、协议版本、客户端版本/序列号、图形（尺寸/全屏/UI 虚拟分辨率）、日志级别。
+- 环境相关路径与凭据仅保留在本地，不得提交专有资源。
 
-## Build, run, and publish
-- Restore tools once: `dotnet tool restore`.
-- Build heads (Windows must pass MonoGame framework):
-  - DX11: `dotnet build ./MuWinDX/MuWinDX.csproj -c Debug -p:MonoGameFramework=MonoGame.Framework.WindowsDX`
-  - OpenGL: `dotnet build ./MuWinGL/MuWinGL.csproj -c Debug -p:MonoGameFramework=MonoGame.Framework.DesktopGL`
-  - Linux/macOS: `dotnet build ./MuLinux/MuLinux.csproj -c Debug` / `dotnet build ./MuMac/MuMac.csproj -c Debug`
-- Run examples:
-  - DX11: `dotnet run --project ./MuWinDX/MuWinDX.csproj -f net10.0-windows -c Debug -p:MonoGameFramework=MonoGame.Framework.WindowsDX`
-  - GL: `dotnet run --project ./MuWinGL/MuWinGL.csproj -f net10.0-windows -c Debug -p:MonoGameFramework=MonoGame.Framework.DesktopGL`
-  - Linux: `dotnet run --project ./MuLinux/MuLinux.csproj -f net10.0 -c Debug`
-- Publish: `dotnet publish <head>.csproj -c Release -r <rid> [-p:MonoGameFramework=...]`.
+## 构建、运行与发布
+- 首次还原工具：`dotnet tool restore`。
+- 构建平台项目（Windows 必须传递 MonoGame 框架属性）：
+  - DX11：`dotnet build ./MuWinDX/MuWinDX.csproj -c Debug -p:MonoGameFramework=MonoGame.Framework.WindowsDX`
+  - OpenGL：`dotnet build ./MuWinGL/MuWinGL.csproj -c Debug -p:MonoGameFramework=MonoGame.Framework.DesktopGL`
+  - Linux/macOS：`dotnet build ./MuLinux/MuLinux.csproj -c Debug` / `dotnet build ./MuMac/MuMac.csproj -c Debug`
+- 运行示例：
+  - DX11：`dotnet run --project ./MuWinDX/MuWinDX.csproj -f net10.0-windows -c Debug -p:MonoGameFramework=MonoGame.Framework.WindowsDX`
+  - GL：`dotnet run --project ./MuWinGL/MuWinGL.csproj -f net10.0-windows -c Debug -p:MonoGameFramework=MonoGame.Framework.DesktopGL`
+  - Linux：`dotnet run --project ./MuLinux/MuLinux.csproj -f net10.0 -c Debug`
+- 发布：`dotnet publish <head>.csproj -c Release -r <rid> [-p:MonoGameFramework=...]`。
 
-## Coding style and patterns
-- C# 10, 4-space indentation, Allman braces; `PascalCase` for types/methods, `camelCase` for locals/fields, `Async` suffix for async methods.
-- Follow scene and packet-handler patterns; return `Task` from handlers; prefer async/await.
-- Marshal UI changes to the main thread with `MuGame.ScheduleOnMainThread`.
-- Keep DX/GL references isolated per head; avoid mixing packages.
-- Use databases/configs for IDs and metadata instead of hardcoding.
+## 编码风格与模式
+- C# 14（.NET 10），4 空格缩进，Allman 大括号；类型/方法使用 `PascalCase`，局部变量/字段使用 `camelCase`，异步方法以 `Async` 结尾。
+- 遵循场景与数据包处理器模式；处理器返回 `Task`，优先使用 async/await。
+- UI 修改必须通过 `MuGame.ScheduleOnMainThread` 封送到主线程。
+- 各平台项目的 DX/GL 引用保持隔离，不要混用包。
+- 使用数据库/配置管理 ID 与元数据，避免硬编码。
 
-## Threading and scheduling
-- MonoGame render/update on main thread; networking async background.
-- Use `MuGame.ScheduleOnMainThread` for any UI/scene/state mutations affecting rendering.
-- `TaskScheduler` enforces frame budget; enqueue with priorities to avoid hitches.
+## 线程与调度
+- MonoGame 渲染/更新在主线程；网络在后台异步执行。
+- 任何影响渲染的 UI/场景/状态修改都使用 `MuGame.ScheduleOnMainThread`。
+- `TaskScheduler` 执行帧预算；使用优先级入队以避免卡顿。
 
-## State management
-- `CharacterState` is the source of truth for player stats, inventory, skills; events propagate updates.
-- `ScopeManager` manages in-view objects via masked IDs; use add/update/remove helpers.
-- `PartyManager` and `ServerInfo` handle party data and server metadata.
+## 状态管理
+- `CharacterState` 是玩家属性、背包、技能的唯一数据源；事件用于传播更新。
+- `ScopeManager` 通过掩码 ID 管理视野内对象；使用提供的添加/更新/移除辅助方法。
+- `PartyManager` 与 `ServerInfo` 处理队伍数据与服务端元数据。
 
-## Scene flow
-- `LoadScene` boot/loading → `LoginScene`/`ServerConfigScene` for credentials/server → `SelectCharacterScene` → `GameScene` (in-game orchestration).
-- Test scenes (`TestScene`, `TestAnimationScene`) available for experiments.
+## 场景流程
+- `LoadScene` 启动/加载 → `LoginScene`/`ServerConfigScene` 处理凭据/服务器 → `SelectCharacterScene` → `GameScene`（游戏内编排）。
+- 测试场景（`TestScene`、`TestAnimationScene`）可用于实验。
 
-## Graphics and performance knobs
-- `Constants` control render scale, MSAA, dynamic lighting, terrain GPU lighting, buffer pooling, vsync, quality flags.
-- Lighting defaults (sun direction/strength) and debug flags vary by build (Debug enables debug panel, disables background music).
-- Android defaults lower quality for performance.
+## 图形与性能开关
+- `Constants` 控制渲染缩放、MSAA、动态光照、地形 GPU 光照、缓冲池、垂直同步与画质标志。
+- 光照默认值（太阳方向/强度）与调试标志随构建配置变化（Debug 开启调试面板并禁用背景音乐）。
+- Android 默认降低画质以提升性能。
 
-## Logging and diagnostics
-- Configure logging in `appsettings.json`; set namespaces (e.g., networking) to `Trace` when diagnosing.
-- Use task scheduler priorities to avoid frame stalls when adding expensive work.
+## 日志与诊断
+- 在 `appsettings.json` 中配置日志级别；诊断网络问题时可将对应命名空间设为 `Trace`。
+- 添加高开销任务时使用调度器优先级，避免帧停顿。
 
-## Testing and verification
-- No automated suite yet; minimum: build and run the head you touched, then smoke login/scene switch/render/movement. Note commands in PRs.
-- Prefer deterministic fixtures over live servers when adding tests.
+## 测试与验证
+- 目前尚无自动化测试套件；最低要求是构建并运行受影响的平台项目，然后冒烟验证登录/场景切换/渲染/移动，并在 PR 中记录命令。
+- 添加测试时优先使用确定性测试夹具，而非连接真实服务端。
 
-## Contribution guidelines
-- Commits: concise, present-tense summaries (see history like “bonfire improvements - sparks and smoke”); group related changes.
-- PRs: include intent, affected platforms, commands run, screenshots/clips for visual changes, and note DataPath/appsettings expectations; mention validated backend (DX/GL).
-- Respect existing patterns (handlers, scenes, scheduling); keep changes scoped.
+## 贡献指南
+- 提交：使用简洁的现在时摘要（参考历史记录，如“bonfire improvements - sparks and smoke”）；将相关改动分组提交。
+- PR：说明意图、受影响平台、执行的命令；视觉改动附截图/录像；注明 `DataPath`/`appsettings` 预期，并说明已验证的后端（DX/GL）。
+- 尊重既有模式（处理器、场景、调度）；控制改动范围。
 
-## Common pitfalls
-- Missing `-p:MonoGameFramework=...` on Windows → wrong MonoGame package and shaders.
-- Wrong `DataPath` → missing assets/black screens.
-- UI updates from network threads → crashes; always marshal.
-- Mixing DX/GL references across projects → restore/build conflicts.
-- Queuing heavy work without scheduler priorities → frame hitches.
-- Committing proprietary MU data or secrets is forbidden.
+## 常见陷阱
+- Windows 上遗漏 `-p:MonoGameFramework=...` → 恢复错误的 MonoGame 包与着色器。
+- `DataPath` 错误 → 资源缺失/黑屏。
+- 从网络线程更新 UI → 崩溃；必须封送。
+- 跨项目混用 DX/GL 引用 → 还原/构建冲突。
+- 未设置优先级就入队重任务 → 掉帧。
+- 禁止提交专有 MU 数据或密钥。
 
-## Quick checklist before PR
-- Set local `DataPath` and `appsettings.json`.
-- Build/run the specific head with correct `MonoGameFramework`.
-- Marshal UI/state changes via `MuGame.ScheduleOnMainThread`.
-- Add/adjust packet handlers with `[PacketHandler]` returning `Task`.
-- Update/look up IDs in databases/configs instead of hardcoding.
-- Capture commands run and visuals (if UI) for the PR description.
+## 提交 PR 前的快速检查清单
+- 配置本地 `DataPath` 与 `appsettings.json`。
+- 使用正确的 `MonoGameFramework` 构建/运行对应平台项目。
+- 通过 `MuGame.ScheduleOnMainThread` 封送 UI/状态修改。
+- 使用 `[PacketHandler]` 添加/调整返回 `Task` 的数据包处理器。
+- 在数据库/配置中更新或查找 ID，避免硬编码。
+- 为 PR 描述记录执行过的命令；UI 改动附上可视结果。
 
-## Workflow (AI assistants)
-For non-trivial changes:
-- Start with brainstorming.
-- Write a plan before implementation.
-- Prefer small, verifiable steps.
+## 工作流（AI 助手）
+对于非平凡改动：
+- 先进行方案构思。
+- 在实现前编写计划。
+- 优先采用小而可验证的步骤。
 
-If relevant Codex skills exist, use them.
+如果存在相关 Codex 技能，请使用它们。

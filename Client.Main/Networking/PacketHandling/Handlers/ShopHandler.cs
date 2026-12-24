@@ -13,7 +13,7 @@ using Client.Main.Controls.UI.Game;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to NPC shops (StoreItemList etc.).
+    /// 处理 NPC 商店相关的数据包，例如 StoreItemList。
     /// </summary>
     public class ShopHandler : IGamePacketHandler
     {
@@ -36,7 +36,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// NpcWindowResponse: Open shop window when server requests a merchant window.
+        /// NpcWindowResponse：服务端请求打开商人窗口时打开商店界面。
         /// </summary>
         [PacketHandler(0x30, PacketRouter.NoSubCode)]
         public Task HandleNpcWindowResponseAsync(Memory<byte> packet)
@@ -50,7 +50,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 {
                     _characterState.ClearShopItems();
 
-                    // Check if the NPC can repair items using the last NPC type number
+                    // 使用最近的 NPC 类型编号检查该 NPC 是否提供修理服务。
                     bool canRepair = false;
                     if (_characterState.LastNpcTypeNumber != 0)
                     {
@@ -66,7 +66,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         shop.Visible = true;
                         shop.BringToFront();
 
-                        // Also open the inventory side-by-side
+                        // 同时并排打开背包窗口。
                         var scene = MuGame.Instance?.ActiveScene as GameScene;
                         scene?.InventoryControl?.Show();
                     });
@@ -118,7 +118,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// StoreItemList: Sent when opening merchant NPC or vault. Displays items in the opened window.
+        /// StoreItemList：打开商人 NPC 或仓库时发送，用于在已打开窗口中显示道具。
         /// </summary>
         [PacketHandler(0x31, PacketRouter.NoSubCode)]
         public Task HandleStoreItemListAsync(Memory<byte> packet)
@@ -136,7 +136,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 byte count = list.ItemCount;
                 int offset = 6;
 
-                // Determine item data size by protocol version (matches inventory parsing)
+                // 按协议版本确定道具数据大小，与背包解析保持一致。
                 int dataSize = _targetVersion switch
                 {
                     TargetProtocolVersion.Season6 => 12,
@@ -189,7 +189,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         {
                             if (!ItemDataParser.TryGetExtendedItemLength(itemSpan, out length) || pos + length > span.Length)
                             {
-                                // Backward compatibility with classic fixed-length store items.
+                                // 兼容旧版固定长度的商店道具条目。
                                 if (pos + 12 <= span.Length)
                                 {
                                     length = 12;
@@ -293,16 +293,16 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handle 0x32 (Buy) results. For this family, some packets have no subcode (ItemBought),
-        /// and failure (NpcItemBuyFailed) is a short 4-byte packet which some servers send with subcode.
-        /// We treat all 0x32 as 'no subcode' in the router and differentiate by length here.
+        /// 处理 0x32 即购买结果。在该族中，部分数据包没有子操作码，例如 ItemBought，
+        /// 失败响应 NpcItemBuyFailed 是 4 字节短包，部分服务端会附带子操作码。
+        /// 路由器将所有 0x32 视为无子操作码，并在此按长度区分。
         /// </summary>
         [PacketHandler(0x32, PacketRouter.NoSubCode)]
         public Task HandleNpcBuyResultsAsync(Memory<byte> packet)
         {
             try
             {
-                // Failure case: C1 04 32 FF (len = 4)
+                // 失败情况：C1 04 32 FF，长度为 4。
                 if (packet.Length == NpcItemBuyFailed.Length)
                 {
                     _logger.LogWarning("NPC item buy failed. Packet len={Len}", packet.Length);
@@ -318,7 +318,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return Task.CompletedTask;
                 }
 
-                // Success case: ItemBought (C1 0x32, no subcode). Contains inventory slot + item data
+                // 成功情况：ItemBought（C1 0x32，无子操作码），包含背包槽位和道具数据。
                 var bought = new ItemBought(packet);
                 byte slot = bought.InventorySlot;
                 var data = bought.ItemData.ToArray();
@@ -334,7 +334,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles result of sell item to NPC (0x33). Updates money is handled elsewhere; here we cleanup inventory.
+        /// 处理向 NPC 出售道具的结果（0x33）。金币更新在其他位置处理，此处清理背包。
         /// </summary>
         [PacketHandler(0x33, PacketRouter.NoSubCode)]
         public Task HandleNpcItemSellResultAsync(Memory<byte> packet)
@@ -351,13 +351,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else
                     {
-                        // No pending slot tracked; trigger a full refresh to stay in sync
+                        // 未跟踪待处理槽位，触发完整刷新以保持同步。
                         _characterState.RaiseInventoryChanged();
                     }
                 }
                 else
                 {
-                    // Sell failed; just raise refresh to restore UI state, if needed
+                    // 出售失败，必要时触发刷新以恢复界面状态。
                     _characterState.RaiseInventoryChanged();
                 }
             }

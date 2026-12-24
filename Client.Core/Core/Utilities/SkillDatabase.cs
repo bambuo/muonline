@@ -10,13 +10,13 @@ using Microsoft.Extensions.Logging;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    /// Static database for skill definitions loaded from skill_eng.bmd.
+    /// 从 skill_eng.bmd 加载的技能定义静态数据库。
     /// </summary>
     public static class SkillDatabase
     {
         private static readonly ILogger? _logger = CoreRuntime.AppLoggerFactory?.CreateLogger("SkillDatabase");
 
-        /// <summary>Lookup cache: SkillId → skill definition.</summary>
+        /// <summary>查找缓存：SkillId → 技能定义。</summary>
         private static Dictionary<int, SkillBMD> _skillDefinitions = [];
 
         public static async Task Initialize()
@@ -25,7 +25,7 @@ namespace Client.Main.Core.Utilities
         }
 
         /// <summary>
-        /// Loads skill_eng.bmd from an embedded resource and builds the definition table.
+        /// 从内嵌资源加载 skill_eng.bmd 并构建定义表。
         /// </summary>
         private static async Task<Dictionary<int, SkillBMD>> InitializeSkillData()
         {
@@ -39,7 +39,7 @@ namespace Client.Main.Core.Utilities
         #region Public API ------------------------------------------------------
 
         /// <summary>
-        /// Gets skill definition by skill ID.
+        /// 按技能 ID 获取技能定义。
         /// </summary>
         public static SkillBMD? GetSkillDefinition(int skillId)
         {
@@ -48,73 +48,73 @@ namespace Client.Main.Core.Utilities
         }
 
         /// <summary>
-        /// Gets skill name by skill ID.
+        /// 按技能 ID 获取技能名称。
         /// </summary>
         public static string GetSkillName(int skillId) =>
             GetSkillDefinition(skillId)?.Name ?? $"Unknown Skill {skillId}";
 
         /// <summary>
-        /// Gets skill type (AREA/TARGET/SELF) by skill ID.
+        /// 按技能 ID 获取技能类型（AREA/TARGET/SELF）。
         /// </summary>
         public static SkillType GetSkillType(int skillId) =>
             SkillDefinitions.GetSkillType(skillId);
 
         /// <summary>
-        /// Gets animation ID for skill by skill ID.
-        /// Returns -1 if no specific animation.
+        /// 按技能 ID 获取技能动画 ID。
+        /// 没有专用动画时返回 -1。
         /// </summary>
         public static int GetSkillAnimation(int skillId) =>
             SkillDefinitions.GetSkillAnimation(skillId);
 
         /// <summary>
-        /// Checks if skill is area type.
+        /// 判断技能是否为范围类型。
         /// </summary>
         public static bool IsAreaSkill(int skillId) =>
             SkillDefinitions.IsAreaSkill(skillId);
 
         /// <summary>
-        /// Checks if skill is target type.
+        /// 判断技能是否为目标类型。
         /// </summary>
         public static bool IsTargetSkill(int skillId) =>
             SkillDefinitions.IsTargetSkill(skillId);
 
         /// <summary>
-        /// Checks if skill is self-cast type.
+        /// 判断技能是否为自身施放类型。
         /// </summary>
         public static bool IsSelfSkill(int skillId) =>
             SkillDefinitions.IsSelfSkill(skillId);
 
         /// <summary>
-        /// Gets all loaded skills.
+        /// 获取所有已加载的技能。
         /// </summary>
         public static IReadOnlyDictionary<int, SkillBMD> GetAllSkills() => _skillDefinitions;
 
         /// <summary>
-        /// Gets skill mana cost.
+        /// 获取技能魔法值消耗。
         /// </summary>
         public static ushort GetSkillManaCost(int skillId) =>
             GetSkillDefinition(skillId)?.ManaCost ?? 0;
 
         /// <summary>
-        /// Gets skill AG cost.
+        /// 获取技能 AG 消耗。
         /// </summary>
         public static ushort GetSkillAGCost(int skillId) =>
             GetSkillDefinition(skillId)?.AbilityGaugeCost ?? 0;
 
         /// <summary>
-        /// Gets skill range/distance.
+        /// 获取技能范围或距离。
         /// </summary>
         public static uint GetSkillRange(int skillId) =>
             GetSkillDefinition(skillId)?.Distance ?? 0;
 
         /// <summary>
-        /// Gets skill cooldown delay in milliseconds.
+        /// 获取技能冷却时间，单位为毫秒。
         /// </summary>
         public static int GetSkillCooldown(int skillId) =>
             GetSkillDefinition(skillId)?.Delay ?? 0;
 
         /// <summary>
-        /// Gets required level for skill.
+        /// 获取技能所需等级。
         /// </summary>
         public static ushort GetRequiredLevel(int skillId) =>
             GetSkillDefinition(skillId)?.RequiredLevel ?? 0;

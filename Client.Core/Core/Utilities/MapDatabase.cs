@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    /// Provides mapping between map numbers and their names.
+    /// 提供地图编号与名称之间的映射。
     /// </summary>
     public static class MapDatabase
     {
@@ -11,7 +11,7 @@ namespace Client.Main.Core.Utilities
 
         private static Dictionary<ushort, string> InitializeMapData()
         {
-            // Based on the provided map initializer names and common map IDs
+            // 根据已提供的地图初始化名称和常用地图 ID 构建。
             return new Dictionary<ushort, string>
             {
                 { 0, "Lorencia" },
@@ -117,10 +117,10 @@ namespace Client.Main.Core.Utilities
         }
 
         /// <summary>
-        /// Gets the name of the map based on its number.
+        /// 根据编号获取地图名称。
         /// </summary>
-        /// <param name="mapId">The map number (ID).</param>
-        /// <returns>The name of the map, or a default string if not found.</returns>
+        /// <param name="mapId">地图编号（ID）。</param>
+        /// <returns>地图名称；未找到时返回默认字符串。</returns>
         public static string GetMapName(ushort mapId)
         {
             return MapNames.TryGetValue(mapId, out var name) ? name : $"Unknown Map ({mapId})";

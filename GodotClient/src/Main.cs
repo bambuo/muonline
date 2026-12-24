@@ -1,8 +1,7 @@
 // GodotClient/src/Main.cs
-// Game scene: MU-style composite character on Lorencia terrain.
-// Static scene scaffolding (environment, sun, camera, HUD layer) lives in
-// scenes/main.tscn so it is visible and tweakable in the Godot editor;
-// this script loads raw client data and wires the runtime pieces.
+// 游戏场景：Lorencia 地形上的 MU 风格组合角色。
+// 静态场景结构（环境、太阳、摄像机、HUD 层）位于 scenes/main.tscn，
+// 便于在 Godot 编辑器中查看和调整；本脚本负责加载原始客户端数据并连接各运行时模块。
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +21,7 @@ namespace MuGodotClient
 
         [Export]
         public int PlayerActionIndex { get; set; } =
-            (int)Client.Main.Models.PlayerAction.PlayerStopSword; // 4: idle with sword
+            (int)Client.Main.Models.PlayerAction.PlayerStopSword; // 4：持剑待机
 
         private BmdCompositeCharacter _player;
         private Camera3D _camera;
@@ -54,13 +53,13 @@ namespace MuGodotClient
         private int _reframedPartCount = -1;
         private TerrainSpike _terrain;
 
-        // Shared game state from Client.Core: drives the HUD vitals; the network
-        // layer will own these values once the OpenMU login flow is wired in.
+        // 来自 Client.Core 的共享游戏状态：驱动 HUD 属性；接入 OpenMU 登录流程后，
+        // 这些数值将由网络层维护。
         private Client.Main.Core.Client.CharacterState _state;
         private Client.Main.Core.Client.ScopeManager _scope;
         private bool _isOnline;
 
-        // Scope entities (players + NPCs) rendered around the local player.
+        // 在本地玩家周围渲染的视野实体（玩家 + NPC）。
         private readonly System.Collections.Generic.Dictionary<ushort, BmdCompositeCharacter> _scopeActors = new();
         private double _scopeSyncTimer;
         private string _dataRoot;
@@ -80,7 +79,7 @@ namespace MuGodotClient
         private bool _equipmentRefreshPending;
         private bool _heroAppearanceReady;
 
-        // Camera follow state: fixed oblique direction, smooth position tracking.
+        // 摄像机跟随状态：固定斜视角方向与平滑位置跟踪。
         private float _cameraDistance = 900f;
         private float _defaultCameraDistance = 900f;
         // 默认直接采用最远镜头档位，进图即可看到更大的场景范围。
@@ -100,8 +99,8 @@ namespace MuGodotClient
 
         public override async void _Ready()
         {
-            // Initialize the shared engine-agnostic runtime (Client.Core) before
-            // any shared-library code runs: logging + main-thread marshalling.
+            // 在任何共享库代码运行前初始化共享的引擎无关运行时（Client.Core）：
+            // 日志 + 主线程封送。
             Client.Main.CoreRuntime.AppLoggerFactory = Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
             Client.Main.CoreRuntime.ScheduleOnMainThread = action => Callable.From(action).CallDeferred();
             _isOnline = Net.GameSession.State != null;
@@ -112,8 +111,8 @@ namespace MuGodotClient
             _scopeRoot = new Node3D { Name = "ScopeActors" };
             AddChild(_scopeRoot);
 
-            // Scene nodes come from main.tscn; only the exact light orientation
-            // needs code (basis math is clearer than hand-baked tscn numbers).
+            // 场景节点来自 main.tscn；只需用代码设置精确的光照朝向
+            // （基矩阵计算比手写 tscn 数值更清晰）。
             _camera = GetNode<Camera3D>("Camera3D");
             _sun = GetNode<DirectionalLight3D>("Sun");
             _sun.Basis = Basis.LookingAt(new Vector3(0.42f, -1f, 0.28f).Normalized(), Vector3.Up);
@@ -127,35 +126,34 @@ namespace MuGodotClient
             _effects = new CombatEffects { Name = "CombatEffects" };
             AddChild(_effects);
 
-            // Audio: the original layout is Data/Music for the BGM and
-            // Data/Sound for effects — both optional in this data set.
+            // 音频：原版布局使用 Data/Music 存放背景音乐，Data/Sound 存放音效——
+            // 本数据包中两者都是可选的。
             MuAudio.Init(this);
             _itemIconViewport = new ItemIconViewport { Name = "ItemIconViewport" };
             AddChild(_itemIconViewport);
 
-            // Chat log: server messages (0x0D) land here; the offline demo
-            // seeds a couple of lines so the visuals can be reviewed too.
+            // 聊天记录：服务端消息（0x0D）显示于此；离线演示会预置几行消息，
+            // 便于核对视觉效果。
             _chat = new UI.ChatBox();
             GetNode<CanvasLayer>("HudLayer").AddChild(_chat);
             _chat.MessageSubmitted += OnChatSubmitted;
             Net.GameSession.ChatMessageReceived += OnChatMessage;
 
-            // Inventory window: hidden until I is pressed (or the demo opens
-            // it); server item lists (0xF3 0x10) refresh it live.
+            // 背包窗口：默认隐藏，按 I（或由演示打开）；服务端道具列表（0xF3 0x10）实时刷新。
             _inventory = new UI.InventoryWindow { Visible = false };
             GetNode<CanvasLayer>("HudLayer").AddChild(_inventory);
             _inventory.ItemMoveRequested += OnInventoryItemMove;
 
-            // Skill window: K toggles it; the server skill list (0xF3 0x11)
-            // fills it, clicking a row binds it to the Q quick-slot.
+            // 技能窗口：K 键切换显示；服务端技能列表（0xF3 0x11）填充内容，
+            // 点击行会将其绑定到 Q 快捷栏。
             _skills = new UI.SkillWindow { Visible = false };
             GetNode<CanvasLayer>("HudLayer").AddChild(_skills);
             _skills.QuickSkillPicked += PickQuickSkill;
             Net.GameSession.SkillListReceived += _skills.SetSkills;
             _skills.SetSkills(Net.GameSession.Skills);
 
-            // NPC shop window: wares come from 0x31, buying sends C3 0x32,
-            // the Zen caption follows CharacterState.InventoryZen.
+            // NPC 商店窗口：商品来自 0x31，购买发送 C3 0x32，
+            // Zen 文本跟随 CharacterState.InventoryZen 更新。
             _shop = new UI.ShopWindow { Visible = false };
             GetNode<CanvasLayer>("HudLayer").AddChild(_shop);
             _shop.BuyRequested += OnShopBuy;
@@ -185,8 +183,8 @@ namespace MuGodotClient
                 _chat.AddMessage("DemoKnight: 大家好，我是外观驱动的演示角色", UI.ChatBox.MessageType.BlueNormal);
             }
 
-            // Protocol smoke test: S6 wire format inside the Godot runtime.
-            // MU_SPIKE_LIVE runs the same entry against a real OpenMU server.
+            // 协议冒烟测试：在 Godot 运行时内验证 S6 线协议。
+            // MU_SPIKE_LIVE 会让同一入口连接真实 OpenMU 服务端。
             if (OS.GetEnvironment("MU_SPIKE_NET") == "1" || OS.GetEnvironment("MU_SPIKE_LIVE") == "1")
             {
                 await NetSmoke.RunAsync();
@@ -267,48 +265,46 @@ namespace MuGodotClient
             RefreshZenCaption();
             MuAudio.PlayBgm(Path.Combine(dataRoot, "Music", "main.mp3"));
 
-            // Offline scope demo: feed two sample entities through the exact
-            // same scope→actor path the server packets use, so the rendering
-            // can be visually verified without a live OpenMU connection.
-            // MU_SPIKE_SCOPE_MOVE adds a timed relocation that exercises the
-            // walk interpolation (same code path as an incoming 0xD4).
+            // 离线视野演示：让两个示例实体走与服务端数据包完全相同的视野→角色实体路径，
+            // 从而无需连接 OpenMU 也能验证渲染。
+            // MU_SPIKE_SCOPE_MOVE 会增加一次定时移动，用于验证行走插值
+            // （与收到 0xD4 数据包走同一代码路径）。
             if (!_isOnline && OS.GetEnvironment("MU_SPIKE_SCOPE_DEMO") == "1")
             {
-                // Keep the demo entities within a couple of tiles of the hero
-                // (128,128) so they stay inside the fixed oblique camera view.
+                // 让演示实体保持在主角（128,128）附近几个地块内，
+                // 确保它们位于固定斜视角摄像机视野中。
                 _scope.AddOrUpdatePlayerInScope(0x8001, 0x8001, 130, 129, "DemoKnight");
                 _scope.AddOrUpdateNpcInScope(0x8002, 0x8002, 126, 127, 1);
-                // DemoKnight wears the Class02..06 set so the appearance-driven
-                // parts are visibly distinct from the hero's Class01 armor.
+                // DemoKnight 穿着 Class02..06 套装，使外观驱动的部件与主角的 Class01 护甲明显不同。
                 if (_scope.GetScopeObjectByMaskedId(0x8001) is Client.Main.Core.Models.PlayerScopeObject demo)
                 {
                     var appearance = new byte[18];
                     appearance[0] = 1 << 3;
                     appearance[3] = (2 << 4) | 3;
                     appearance[4] = (4 << 4) | 5;
-                    appearance[5] = (6 << 4) | (1 << 2); // boots + wing tier 1
+                    appearance[5] = (6 << 4) | (1 << 2); // 靴子 + 1 级翅膀
                     appearance[1] = 0xFF; appearance[2] = 0xFF;
-                    appearance[9] = 2;                     // wing type 2 -> Wing02
-                    appearance[12] = 0xF1; appearance[13] = 0xF0; // + Dark Horse helper flag (bit 0)
-                    // +7 glow level for helm/armor/pants/gloves/boots (3 bits each).
+                    appearance[9] = 2;                     // 翅膀类型 2 → Wing02
+                    appearance[12] = 0xF1; appearance[13] = 0xF0; // + 暗黑马辅助标志（bit 0）
+                    // 头盔/护甲/护腿/手套/靴子的 +7 流光等级（各 3 位）。
                     uint levels = 0;
                     for (int slot = 2; slot <= 6; slot++)
                         levels |= 3u << (slot * 3);
                     appearance[6] = (byte)(levels >> 16);
                     appearance[7] = (byte)(levels >> 8);
                     appearance[8] = (byte)levels;
-                    appearance[10] = 0xF8;                 // Excellent on the five armor slots
+                    appearance[10] = 0xF8;                 // 五个防具槽位均为卓越
                     demo.AppearanceData = appearance;
                 }
                 if (OS.GetEnvironment("MU_SPIKE_SCOPE_MOVE") == "1")
                     _scopeDemoMoveAt = 6.0;
 
-                // Demo inventory: a sword, a helm, an armor and a potion, laid
-                // out like the server item list would fill them.
-                _state.AddOrUpdateInventoryItem(12, MakeDemoItem(0, 1));   // sword group 0 #1
-                _state.AddOrUpdateInventoryItem(14, MakeDemoItem(7, 2));   // helm group 7 #2
-                _state.AddOrUpdateInventoryItem(15, MakeDemoItem(8, 3));   // armor group 8 #3
-                _state.AddOrUpdateInventoryItem(20, MakeDemoItem(14, 0));  // potion group 14
+                // 演示背包：一把剑、一顶头盔、一件护甲和一瓶药水，
+                // 按服务端道具列表的填充方式放置。
+                _state.AddOrUpdateInventoryItem(12, MakeDemoItem(0, 1));   // 剑 分组 0 #1
+                _state.AddOrUpdateInventoryItem(14, MakeDemoItem(7, 2));   // 头盔 分组 7 #2
+                _state.AddOrUpdateInventoryItem(15, MakeDemoItem(8, 3));   // 护甲 分组 8 #3
+                _state.AddOrUpdateInventoryItem(20, MakeDemoItem(14, 0));  // 药水 分组 14
                 if (OS.GetEnvironment("MU_SPIKE_ICON_GALLERY") == "1")
                 {
                     // 图标联调用：覆盖武器、防具、翅膀、宝石、药水、卷轴等分组。
@@ -326,13 +322,12 @@ namespace MuGodotClient
                 _inventory.Visible = true;
                 _inventory.RefreshFrom(_state);
 
-                // Demo skills: the classic knight trio, as the wire would
-                // deliver them (quick-slot index, number, level).
+                // 演示技能：经典骑士三技能，格式与服务端下发一致（快捷栏索引、技能编号、等级）。
                 var demoSkills = new System.Collections.Generic.List<Net.GameSession.SkillListEntry>
                 {
-                    new(0, 19, 1),  // Falling Slash
-                    new(1, 41, 0),  // Twisting Slash
-                    new(2, 43, 2),  // Death Stab
+                    new(0, 19, 1),  // 落斩
+                    new(1, 41, 0),  // 螺旋斩
+                    new(2, 43, 2),  // 致命一击
                 };
                 _skills.Visible = true;
                 _skills.SetSkills(demoSkills);
@@ -340,13 +335,12 @@ namespace MuGodotClient
                 _hud.SetQuickSkill(0, UI.SkillWindow.SkillDisplayName((byte)_boundSkill),
                     UI.SkillIconAtlas.GetIcon(_boundSkill));
 
-                // Demo shop: a blacksmith's ware list as 0x31 would deliver
-                // it, plus a starting Zen balance for the buy flow.
+                // 演示商店：按 0x31 下发的铁匠商品列表，并提供初始 Zen 余额用于购买流程。
                 _demoShopWares = new System.Collections.Generic.List<Net.GameSession.StoreItem>
                 {
-                    new(0, MakeDemoItem(0, 2)),   // Sword #2
-                    new(1, MakeDemoItem(7, 3)),   // Helm #3
-                    new(2, MakeDemoItem(14, 0)),  // Apple
+                    new(0, MakeDemoItem(0, 2)),   // 剑 #2
+                    new(1, MakeDemoItem(7, 3)),   // 头盔 #3
+                    new(2, MakeDemoItem(14, 0)),  // 苹果
                 };
                 _state.UpdateInventoryZen(12_345);
                 _shop.SetWares(_demoShopWares);
@@ -354,16 +348,14 @@ namespace MuGodotClient
                 _shop.Visible = true;
             }
 
-            // Offline showcase equipment: a +13 Excellent sword, +9 Excellent
-            // armor set, an Ancient helm and a wing so the material effects,
-            // wing model and weapon trail can be reviewed without a live server.
+            // 离线展示装备：+13 卓越剑、+9 卓越护甲套装、远古头盔与翅膀，
+            // 无需连接服务器即可核对材质特效、翅膀模型与武器拖尾。
             if (!_isOnline && OS.GetEnvironment("MU_SPIKE_EQUIP_DEMO") != "0")
                 PopulateOfflineEquipment();
 
-            // Local character defaults until the login flow delivers real data
-            // (level-5 sword knight figures, matching the placeholder look).
-            // Online mode skips them: the server's CharacterInformation packet
-            // (F3 03) fills the state instead.
+            // 在登录流程提供真实数据前使用的本地角色默认值
+            // （5 级持剑骑士数值，与占位显示一致）。
+            // 在线模式会跳过这些默认值：改由服务端 CharacterInformation（F3 03）填充状态。
             if (!_isOnline)
             {
                 _state.CurrentHealth = 112;
@@ -374,9 +366,8 @@ namespace MuGodotClient
                 _state.ExperienceForNextLevel = 83_400;
             }
 
-            // Composite character (mirrors PlayerObject assembly): shared skeleton
-            // player.bmd (60 bones / 380 actions) + body parts aligned by bone name
-            // + weapons anchored on the hand bones.
+            // 组合角色（与 PlayerObject 装配方式一致）：共享骨架 player.bmd
+            // （60 根骨骼 / 380 个动作）+ 按骨骼名称对齐的身体部件 + 挂到手部骨骼的武器。
             _player = new BmdCompositeCharacter
             {
                 Name = "Hero",
@@ -397,8 +388,7 @@ namespace MuGodotClient
                 RefreshHeroEquipmentIfChanged();
             }
 
-            // All parts on: freeze the ground offset and framing center so
-            // the animation never bobs the root/camera.
+            // 所有部件加载完成后：冻结地面偏移与取景中心，避免动画导致根节点/摄像机抖动。
             _player.SealBounds();
 
             if (!IsInstanceValid(this) || !IsInsideTree())
@@ -474,8 +464,8 @@ namespace MuGodotClient
             OnHeroRelocated(heroX, heroY, _isOnline ? _state.Direction : null);
             ApplyWorldLighting(mapId);
 
-            // OpenMU may finish initial entry itself and send the hero as part of scope.
-            // Later map changes clear scope and require an explicit ready packet.
+            // OpenMU 可能自行完成首次进入并将主角作为视野的一部分下发。
+            // 后续地图切换会清空视野，需要显式发送准备完成数据包。
             if (_isOnline && (!firstWorld || _scope.GetScopeObjectByMaskedId(_state.Id) == null))
             {
                 var client = Net.GameSession.Client
@@ -492,9 +482,8 @@ namespace MuGodotClient
             SyncScopeActors();
             GD.Print($"World{worldIndex} ready at ({heroX},{heroY}) ({(_isOnline ? "online" : "offline")})");
 
-            // Ground-reference ruler for visual debugging (MU_SPIKE_DEBUG_SNAP=1):
-            // a translucent vertical bar rising from the terrain next to the
-            // hero — the mesh bottom should sit exactly at its base.
+            // 用于视觉调试的地面参考标尺（MU_SPIKE_DEBUG_SNAP=1）：
+            // 在主角旁从地形升起的半透明竖条——网格底部应正好落在其基座上。
             if (OS.GetEnvironment("MU_SPIKE_DEBUG_SNAP") == "1" && _terrain.GetNodeOrNull("GroundReference") == null)
             {
                 float baseY = _terrain.SampleHeight((float)heroX, (float)heroY);
@@ -552,8 +541,8 @@ namespace MuGodotClient
             if (_worldEnvironment == null)
                 return;
 
-            // Exponential fog accumulates along the longer view ray. Reduce
-            // its density as the camera pulls back so maximum zoom stays clear.
+            // 指数雾会沿较长的视线累积。随着摄像机拉远降低雾密度，
+            // 使最大缩放距离下画面仍保持清晰。
             float scale = _cameraZoom > 1f ? 1f / (_cameraZoom * _cameraZoom) : 1f;
             _worldEnvironment.FogDensity = _baseFogDensity * scale;
         }
@@ -611,7 +600,7 @@ namespace MuGodotClient
             return sb.ToString();
         }
 
-        /// <summary>Re-applies equipped items/effects when the server updates equipment.</summary>
+        /// <summary>服务端更新装备后重新应用已装备道具及其特效。</summary>
         private void RefreshHeroEquipmentIfChanged()
         {
             if (!_isOnline || _player == null || _dataRoot == null
@@ -673,10 +662,9 @@ namespace MuGodotClient
         }
 
         /// <summary>
-        /// Keeps Godot actors in sync with the shared ScopeManager: spawns a
-        /// BMD actor for every player/NPC that appears in scope, moves the
-        /// existing ones and removes the ones that left. Runs on the main
-        /// thread only (polled from _Process).
+        /// 保持 Godot 角色实体与共享 ScopeManager 同步：为每个进入视野的玩家/NPC
+        /// 生成 BMD 角色实体，更新已有实体，并移除离开视野的实体。仅在主线程运行
+        /// （由 _Process 轮询驱动）。
         /// </summary>
         private void SyncScopeActors()
         {
@@ -687,13 +675,13 @@ namespace MuGodotClient
             foreach (var obj in _scope.GetScopeItems(Client.Main.Core.Models.ScopeObjectType.Player).Cast<Client.Main.Core.Models.PlayerScopeObject>())
             {
                 if (obj.Id == _state.Id)
-                    continue; // the hero is rendered locally already
+                    continue; // 主角已由本地渲染
                 desired[obj.Id] = (obj.PositionX, obj.PositionY, (ushort)0, true, obj.AppearanceData);
             }
             foreach (var obj in _scope.GetScopeItems(Client.Main.Core.Models.ScopeObjectType.Npc).Cast<Client.Main.Core.Models.NpcScopeObject>())
                 desired[obj.Id] = (obj.PositionX, obj.PositionY, obj.TypeNumber, false, ReadOnlyMemory<byte>.Empty);
 
-            // Remove actors whose objects left the scope.
+            // 移除已离开视野的对象对应的角色实体。
             foreach (var id in _scopeActors.Keys
                          .Where(id => !desired.ContainsKey(id) && !_dyingActors.Contains(id)).ToList())
             {
@@ -712,11 +700,11 @@ namespace MuGodotClient
                     continue;
                 if (_scopeActors.TryGetValue(id, out var actor))
                 {
-                    // Logical position changed → glide there instead of snapping
-                    // (the hero-facing/walk-action switch lives in the actor).
+                    // 逻辑位置变化 → 平滑滑行到目标而不是瞬移
+                    // （朝向与行走动作切换由角色实体内部处理）。
                     var target = new Vector3(info.x * TerrainSpike.TileSize, 0, info.y * TerrainSpike.TileSize);
                     var flatDelta = new Vector2(actor.Position.X - target.X, actor.Position.Z - target.Z);
-                    if (flatDelta.Length() > 40f) // ~0.4 tile
+                    if (flatDelta.Length() > 40f) // 约 0.4 个地块
                     {
                         var walkTarget = new Vector3(target.X, actor.Position.Y, target.Z);
                         actor.BeginMoveTo(walkTarget,
@@ -873,8 +861,7 @@ namespace MuGodotClient
                 if (System.IO.File.Exists(candidate))
                     return candidate;
             }
-            // Biped skeleton reads clearly as "standing"; Monster01 is a
-            // four-legged crawler whose idle pose looks like lying down.
+            // 双足骨架站姿更清晰；Monster01 是四足爬行怪，待机姿势看起来像趴着。
             var fallback = $"{_dataRoot}/Monster/DarkSkeletonWarrior.bmd";
             if (File.Exists(fallback))
                 return fallback;
@@ -884,12 +871,11 @@ namespace MuGodotClient
 
         private void PlaceActor(BmdCompositeCharacter actor, byte x, byte y)
         {
-            // Y comes from the actor's ground snapping; XZ from the tile.
+            // Y 来自角色实体的地面吸附；XZ 来自地块坐标。
             actor.Position = new Vector3(x * TerrainSpike.TileSize, actor.Position.Y, y * TerrainSpike.TileSize);
         }
 
-        /// <summary>Server chat line (already marshalled to the main thread):
-        /// renders it and blips a message sound when the file exists.</summary>
+        /// <summary>服务端聊天消息（已封送至主线程）：显示消息，并在音效文件存在时播放提示音。</summary>
         private void OnChatMessage(byte type, string text)
         {
             if (GodotObject.IsInstanceValid(_chat))
@@ -1281,26 +1267,25 @@ namespace MuGodotClient
 
         private void PopulateOfflineEquipment()
         {
-            // Equipment slots: 0 left hand, 1 right hand, 2 helm, 3 armor,
-            // 4 pants, 5 gloves, 6 boots, 7 wings, 8 pet.
-            _state.AddOrUpdateInventoryItem(1, MakeDemoItem(0, 5, 13, excellent: true)); // Sword 06 +13 Excellent
-            _state.AddOrUpdateInventoryItem(2, MakeDemoItem(7, 9, 9, ancient: true));      // HelmMale10 +9 Ancient
-            _state.AddOrUpdateInventoryItem(3, MakeDemoItem(8, 9, 9, excellent: true));    // ArmorMale10 +9 Excellent
-            _state.AddOrUpdateInventoryItem(4, MakeDemoItem(9, 9, 9, excellent: true));    // PantMale10 +9 Excellent
-            _state.AddOrUpdateInventoryItem(5, MakeDemoItem(10, 9, 9, excellent: true));   // GloveMale10 +9 Excellent
-            _state.AddOrUpdateInventoryItem(6, MakeDemoItem(11, 9, 9, excellent: true));   // BootMale10 +9 Excellent
+            // 装备槽位：0 左手，1 右手，2 头盔，3 护甲，4 护腿，5 手套，6 靴子，7 翅膀，8 宠物。
+            _state.AddOrUpdateInventoryItem(1, MakeDemoItem(0, 5, 13, excellent: true)); // 剑 06 +13 卓越
+            _state.AddOrUpdateInventoryItem(2, MakeDemoItem(7, 9, 9, ancient: true));      // 头盔 10 +9 远古
+            _state.AddOrUpdateInventoryItem(3, MakeDemoItem(8, 9, 9, excellent: true));    // 护甲 10 +9 卓越
+            _state.AddOrUpdateInventoryItem(4, MakeDemoItem(9, 9, 9, excellent: true));    // 护腿 10 +9 卓越
+            _state.AddOrUpdateInventoryItem(5, MakeDemoItem(10, 9, 9, excellent: true));   // 手套 10 +9 卓越
+            _state.AddOrUpdateInventoryItem(6, MakeDemoItem(11, 9, 9, excellent: true));   // 靴子 10 +9 卓越
             if (OS.GetEnvironment("MU_SPIKE_DEMO_WINGS") != "0")
             {
                 byte wingIndex = byte.TryParse(OS.GetEnvironment("MU_SPIKE_DEMO_WING"), out byte customWing)
                     ? customWing
                     : (byte)3;
-                _state.AddOrUpdateInventoryItem(7, MakeDemoItem(12, wingIndex, 9));        // Wing04 by default
+                _state.AddOrUpdateInventoryItem(7, MakeDemoItem(12, wingIndex, 9));        // 默认 Wing04
             }
             if (byte.TryParse(OS.GetEnvironment("MU_SPIKE_DEMO_PET_ITEM"), out byte petItem))
-                _state.AddOrUpdateInventoryItem(8, MakeDemoItem(13, petItem));            // helper/mount slot
+                _state.AddOrUpdateInventoryItem(8, MakeDemoItem(13, petItem));            // 辅助/坐骑槽位
         }
 
-        /// <summary>12-byte S6 item data: number at [0], level in [1] bits 3..6, excellent [3], ancient [4], group in [5] high nibble.</summary>
+        /// <summary>12 字节 S6 道具数据：[0] 编号，[1] 第 3..6 位等级，[3] 卓越，[4] 远古，[5] 高半字节为分组。</summary>
         private static byte[] MakeDemoItem(byte group, byte number, byte level = 0, bool excellent = false, bool ancient = false)
         {
             var data = new byte[12];
@@ -1315,7 +1300,8 @@ namespace MuGodotClient
             return data;
         }
 
-        /// <summary>Shop row click → C3 0x32 buy request (offline: local).</summary>
+        /// <summary>点击商店行 → 发送 C3 0x32 购买请求（离线时本地处理）。</summary>
+        /// <param name="shopSlot">商店槽位。</param>
         private void OnShopBuy(byte shopSlot)
         {
             if (Net.GameSession.Client is { ConnectionManager.IsConnected: true } client)
@@ -1324,7 +1310,7 @@ namespace MuGodotClient
             }
             else if (_demoShopWares != null && shopSlot < _demoShopWares.Count)
             {
-                // Offline demo: put the ware into a free bag slot directly.
+                // 离线演示：直接把商品放入空闲背包槽位。
                 var items = _state.GetInventoryItems();
                 for (byte slot = 12; slot < 76; slot++)
                 {
@@ -1348,7 +1334,10 @@ namespace MuGodotClient
 
         private System.Collections.Generic.List<Net.GameSession.StoreItem>? _demoShopWares;
 
-        /// <summary>Drag & drop between inventory slots → C3 0x32 request.</summary>
+        /// <summary>在背包槽位间拖放 → 发送 C3 0x32 请求。</summary>
+        /// <param name="fromSlot">源槽位。</param>
+        /// <param name="toSlot">目标槽位。</param>
+        /// <param name="itemData">被移动道具的原始数据。</param>
         private void OnInventoryItemMove(byte fromSlot, byte toSlot, byte[] itemData)
         {
             if (Net.GameSession.Client is { ConnectionManager.IsConnected: true } client)
@@ -1358,7 +1347,7 @@ namespace MuGodotClient
             }
             else
             {
-                // Offline demo: apply locally for interaction testing.
+                // 离线演示：本地应用移动，便于交互测试。
                 _state.RemoveInventoryItem(fromSlot);
                 _state.AddOrUpdateInventoryItem(toSlot, itemData);
                 _inventory.RefreshFrom(_state);
@@ -1366,10 +1355,7 @@ namespace MuGodotClient
         }
 
 
-        /// <summary>
-        /// The original client renders a soft dark ellipse under each actor;
-        /// replicate that instead of relying on shadow-map resolution.
-        /// </summary>
+        /// <summary>原客户端会在每个角色实体下方渲染柔和的深色椭圆；这里复刻该效果，而不依赖阴影贴图精度。</summary>
         private static MeshInstance3D BuildBlobShadow()
         {
             var gradient = new Gradient();
@@ -1402,13 +1388,11 @@ namespace MuGodotClient
             return shadow;
         }
 
-        // Close-up mode for visual verification (MU_SPIKE_CLOSEUP=1): tight framing
-        // on the actor instead of the wide terrain view.
+        // 用于视觉核对的近景模式（MU_SPIKE_CLOSEUP=1）：紧贴角色实体取景，而不是宽视野地形。
         private readonly bool _closeup = OS.GetEnvironment("MU_SPIKE_CLOSEUP") == "1";
 
-        // Once the model is built, reframe the camera on its bounding box.
-        // View direction mirrors the original client: fixed oblique angle,
-        // ~45° azimuth and depression, never orbiting with the actor.
+        // 模型构建完成后按包围盒重新取景。视角方向与原客户端一致：固定斜视角，
+        // 约 45° 方位角与俯角，不随角色旋转环绕。
         private static readonly Vector3 ViewDirection = new Vector3(0.52f, 0.68f, 0.52f).Normalized();
         private const float MinimumCameraRadius = 220f;
         private const float CameraZoomStep = 0.88f;
@@ -1436,10 +1420,10 @@ namespace MuGodotClient
             _camera.LookAt(center, Vector3.Up);
         }
 
-        // ───────────────────────── movement ─────────────────────────
+        // ───────────────────────── 移动 ─────────────────────────
 
-        // Original client movement: 16-direction quantized facing, walk ~3 tiles/s,
-        // run ~5 tiles/s, terrain-following height. MU world units: 1 tile = 100.
+        // 原客户端移动：16 方向量化朝向，行走约 3 地块/秒，奔跑约 5 地块/秒，
+        // 高度贴合地形。MU 世界单位：1 地块 = 100。
         private const float WalkSpeed = 300f;
         private const float RunSpeed = 375f;
         private bool _moving;
@@ -1454,9 +1438,8 @@ namespace MuGodotClient
         private int HeroWalkAction => _player != null && _player.IsRiding ? _player.RidingWalkAction : ActionWalkSword;
         private int HeroRunAction => _player != null && _player.IsRiding ? _player.RidingRunAction : ActionRunSword;
 
-        // Monster BMDs keep the classic action order: 0 = idle stance,
-        // 1 = walk. (The hero's action indices must NOT leak into NPCs —
-        // Monster01 has only 7 actions and index 7 clamps onto the death pose.)
+        // 怪物 BMD 保持经典动作顺序：0 = 待机姿态，1 = 行走。
+        // （主角的动作索引绝不能用于 NPC——Monster01 只有 7 个动作，索引 7 会被钳制到死亡姿态。）
         private const int NpcIdleAction = 0;
         private const int NpcWalkAction = 1;
 
@@ -1730,16 +1713,16 @@ namespace MuGodotClient
                 return;
             }
 
-            // Screen-relative input (W = away from camera), rotated into world space
-            // by the fixed camera yaw, so movement matches what the player sees.
+            // 屏幕相对输入（W 为远离摄像机方向），按固定摄像机偏航旋转到世界空间，
+            // 使移动方向与玩家所见一致。
             float ix = (Input.IsKeyPressed(Godot.Key.D) || Input.IsKeyPressed(Godot.Key.Right) ? 1 : 0)
                      - (Input.IsKeyPressed(Godot.Key.A) || Input.IsKeyPressed(Godot.Key.Left) ? 1 : 0);
             float iy = (Input.IsKeyPressed(Godot.Key.S) || Input.IsKeyPressed(Godot.Key.Down) ? 1 : 0)
                      - (Input.IsKeyPressed(Godot.Key.W) || Input.IsKeyPressed(Godot.Key.Up) ? 1 : 0);
             var input = new Vector2(ix, iy);
 
-            // Automated movement proof (MU_SPIKE_AUTOMOVE=1): walk "north" from
-            // t=1.5s, stop at t=5s; captures then show the travelled position.
+            // 自动移动验证（MU_SPIKE_AUTOMOVE=1）：从 t=1.5s 开始向北行走，t=5s 停止；
+            // 抓帧可显示移动后的位置。
             if (_autoMove)
             {
                 input = _elapsed is >= 1.5f and < 5.0f ? new Vector2(0, -1) : Vector2.Zero;
@@ -1754,19 +1737,17 @@ namespace MuGodotClient
                 _mousePath.Clear();
                 _mousePathIndex = 0;
                 _pendingAttackTargetId = null;
-                // Camera-space -> world-space on the ground plane. "right" is
-                // lookDir × up in Godot's right-handed system — flipping the
-                // components the other way mirrored the strafe controls.
+                // 地面平面上摄像机空间 → 世界空间。在 Godot 右手系中 "right" 为
+                // lookDir × up——若将分量翻转方向相反，会导致横移控制镜像。
                 var forward = new Vector3(-ViewDirection.X, 0, -ViewDirection.Z).Normalized();
                 var right = new Vector3(-forward.Z, 0, forward.X);
                 var moveDir = (forward * -input.Y + right * input.X).Normalized();
 
                 float speed = running ? RunSpeed : WalkSpeed;
-                // A delayed frame must not skip an intermediate protocol tile.
+                // 延迟帧不能跳过中间协议地块。
                 var next = _player.GlobalPosition + moveDir * speed * Mathf.Min((float)delta, 0.09f);
 
-                // Keep inside the 256x256 tile map (Y is handled by the
-                // actor's ground snapping).
+                // 保持在 256×256 地块地图范围内（Y 由角色实体的地面吸附处理）。
                 const float limit = 255f * TerrainSpike.TileSize;
                 next.X = Mathf.Clamp(next.X, 0, limit);
                 next.Z = Mathf.Clamp(next.Z, 0, limit);
@@ -1781,7 +1762,7 @@ namespace MuGodotClient
                 }
                 _player.GlobalPosition = next;
 
-                // MU quantizes facing to 16 directions (22.5° steps).
+                // MU 将朝向量化为 16 个方向（每步 22.5°）。
                 float heading = Mathf.Atan2(moveDir.X, moveDir.Z);
                 float snapped = Mathf.Snapped(heading, Mathf.Pi / 8f);
                 _player.Rotation = new Vector3(0, snapped + Mathf.Pi, 0);
@@ -1817,9 +1798,7 @@ namespace MuGodotClient
             }
         }
 
-        /// <summary>
-        /// Sends the tile transition using the same direction mapping as the MonoGame client.
-        /// </summary>
+        /// <summary>使用与 MonoGame 客户端相同的方向映射发送地块切换请求。</summary>
         private static async Task ReportHeroWalkAsync(Vector2I source, Vector2I target)
         {
             if (Net.GameSession.Client is not { ConnectionManager.IsConnected: true } client)
@@ -1836,20 +1815,18 @@ namespace MuGodotClient
             }
         }
 
-        /// <summary>Camera follows with the fixed MU oblique direction, smoothly.</summary>
+        /// <summary>摄像机以固定 MU 斜视角平滑跟随。</summary>
         private void UpdateCameraFollow(double delta)
         {
             if (_player?.Mesh == null)
                 return;
 
             var aabb = _player.GetAabb();
-            // Follow a frozen local anchor (sealed after the parts load): the
-            // live AABB center changes every animation frame and made the
-            // camera jitter.
+            // 跟随冻结的局部锚点（部件加载后固定）：实时 AABB 中心每帧都会变化，
+            // 曾导致摄像机抖动。
             var center = _player.GlobalPosition + _player.FocusOffset;
 
-            // On the first pass (or after parts change) recompute the framing
-            // distance from the bounding box; afterwards keep following only.
+            // 首次（或部件变化后）根据包围盒重新计算取景距离；之后仅保持跟随。
             if (!_cameraInitialized || _player.PartCount != _reframedPartCount)
             {
                 _reframedPartCount = _player.PartCount;
@@ -1865,7 +1842,7 @@ namespace MuGodotClient
             _camera.LookAt(center, Vector3.Up);
         }
 
-        // Self-capture frames from the viewport (enabled via MU_SPIKE_CAPTURE=1).
+        // 从视口自动抓帧（通过 MU_SPIKE_CAPTURE=1 开启）。
         private double _captureTimer;
         private int _captures;
         private readonly bool _captureEnabled = OS.GetEnvironment("MU_SPIKE_CAPTURE") == "1";
@@ -1885,18 +1862,17 @@ namespace MuGodotClient
             UpdateAttackDemo(delta);
 
             _captureTimer += delta;
-            // Capture only once the composite character mesh exists, so frames
-            // actually contain the animated actor (loading takes a few seconds).
+            // 仅在组合角色网格存在后抓帧，确保画面中确实包含动画角色（加载需要数秒）。
             if (_captureEnabled && _player?.Mesh != null && _captures < _captureLimit && _captureTimer >= _captureInterval)
             {
                 _captureTimer = 0;
-                // Headless runs use the dummy renderer: GetTexture() is null there.
+                // 无头运行使用虚拟渲染器：GetTexture() 返回 null。
                 var tex = GetViewport().GetTexture();
                 var img = tex?.GetImage();
                 if (img == null)
                 {
                     GD.PrintErr("capture unavailable (headless/dummy renderer)");
-                    _captures = _captureLimit; // stop retrying every frame
+                    _captures = _captureLimit; // 停止逐帧重试
                 }
                 else
                 {
@@ -1920,9 +1896,8 @@ namespace MuGodotClient
                 SyncScopeActors();
             }
 
-            // Timed scope-demo relocation: mimics an incoming ObjectWalked
-            // (0xD4) by updating the shared scope state; the actor glide,
-            // facing and walk/idle switch are driven by the regular sync.
+            // 定时视野演示位移：通过更新共享视野状态模拟收到的 ObjectWalked（0xD4）；
+            // 角色滑行、朝向与行走/待机切换由常规同步逻辑驱动。
             if (_scopeDemoMoveAt > 0 && _elapsed >= _scopeDemoMoveAt)
                 {
                     _scopeDemoMoveAt = -1;
@@ -1953,7 +1928,7 @@ namespace MuGodotClient
                 : "离线演示";
             string mapName = Client.Main.Core.Utilities.MapDatabase.GetMapName(_state.MapId);
             _hud.SetInfoText($"{mapName} ({_heroTile.X}, {_heroTile.Y}) · {status} | parts={_player?.PartCount} | action={action} frames={frames} | fps={Engine.GetFramesPerSecond()}");
-            // Live vitals from the shared CharacterState (Client.Core).
+            // 来自共享 CharacterState（Client.Core）的实时属性。
             float expPercent = _state.ExperienceForNextLevel > 0
                 ? 100f * _state.Experience / (float)_state.ExperienceForNextLevel
                 : 0f;
@@ -2010,7 +1985,7 @@ namespace MuGodotClient
             _ = BasicAttackAsync();
         }
 
-        /// <summary>SafeZone tiles hide mounts and switch rider actions back to ground poses.</summary>
+        /// <summary>SafeZone 地块会隐藏坐骑，并将骑乘者动作切回地面姿态。</summary>
         private void UpdateMountSafeZones()
         {
             if (_terrain == null)

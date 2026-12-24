@@ -14,10 +14,10 @@ using Pipelines.Sockets.Unofficial; // Requires the Pipelines.Sockets.Unofficial
 namespace Client.Main.Networking
 {
     /// <summary>
-    /// Manages TCP network connections, including establishing, maintaining, and disconnecting connections.
-    /// Handles encryption and decryption pipelines using SimpleModulus and Xor32 algorithms.
-    /// Supports sequential connections to different endpoints (e.g., Connect Server then Game Server).
-    /// Implements IAsyncDisposable for proper resource management.
+    /// 管理 TCP 网络连接，包括建立、维护和断开连接。
+    /// 使用 SimpleModulus 和 Xor32 算法处理加密与解密管线。
+    /// 支持依次连接不同端点，例如先连接 Connect Server，再连接 Game Server。
+    /// 实现 IAsyncDisposable，以便正确管理资源。
     /// </summary>
     public class ConnectionManager : IAsyncDisposable
     {
@@ -26,29 +26,29 @@ namespace Client.Main.Networking
         private readonly SimpleModulusKeys _encryptKeys; // Encryption keys for SimpleModulus
         private readonly SimpleModulusKeys _decryptKeys; // Decryption keys for SimpleModulus
 
-        // --- State Fields ---
-        // These are volatile during the connect/disconnect cycle
+        // --- 状态字段 ---
+        // 这些字段在连接和断开周期内可能频繁变化。
         private SocketConnection _socketConnection;    // Underlying socket connection
         private IConnection _connection;               // Abstraction for network connection (potentially encrypted)
         private CancellationTokenSource _receiveCts;   // Controls the receive loop for the CURRENT connection
 
         /// <summary>
-        /// Gets the current network connection. Throws an exception if the connection is not initialized or has been disconnected.
+        /// 获取当前网络连接。连接尚未初始化或已断开时抛出异常。
         /// </summary>
         public IConnection Connection => _connection ?? throw new InvalidOperationException("Connection has not been initialized or is disconnected.");
 
         /// <summary>
-        /// Gets a value indicating whether the current network connection is established and active.
-        /// Checks both the connection object and its underlying Connected property.
+        /// 获取当前网络连接是否已建立并处于活动状态。
+        /// 同时检查连接对象及其底层 Connected 属性。
         /// </summary>
         public bool IsConnected => _connection?.Connected ?? false;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="ConnectionManager"/> class.
+        /// 初始化 <see cref="ConnectionManager"/> 类的新实例。
         /// </summary>
-        /// <param name="loggerFactory">The logger factory used to create loggers.</param>
-        /// <param name="encryptKeys">The SimpleModulus keys for encryption.</param>
-        /// <param name="decryptKeys">The SimpleModulus keys for decryption.</param>
+        /// <param name="loggerFactory">用于创建日志记录器的日志记录器工厂。</param>
+        /// <param name="encryptKeys">用于加密的 SimpleModulus 密钥。</param>
+        /// <param name="decryptKeys">用于解密的 SimpleModulus 密钥。</param>
         public ConnectionManager(ILoggerFactory loggerFactory, SimpleModulusKeys encryptKeys, SimpleModulusKeys decryptKeys)
         {
             _loggerFactory = loggerFactory;
@@ -59,16 +59,16 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Establishes a TCP connection to the specified host and port.
-        /// Configures the packet processing pipeline, including optional encryption.
-        /// Creates connection resources but DOES NOT start the receiving loop automatically.
-        /// Uses local variables for new resources and assigns them to class fields only upon full success.
+        /// 与指定主机和端口建立 TCP 连接。
+        /// 配置数据包处理管线，包括可选的加密流程。
+        /// 创建连接资源，但不会自动启动接收循环。
+        /// 先使用局部变量保存新资源，只有全部成功后才赋给类字段。
         /// </summary>
-        /// <param name="host">The host name or IP address of the server.</param>
-        /// <param name="port">The port number of the server.</param>
-        /// <param name="useEncryption">True to enable encryption (SimpleModulus and Xor32), false for a raw, unencrypted connection.</param>
-        /// <param name="cancellationToken">A cancellation token that can be used to cancel the connection attempt.</param>
-        /// <returns>True if the connection infrastructure was successfully established; otherwise, false.</returns>
+        /// <param name="host">服务端的主机名或 IP 地址。</param>
+        /// <param name="port">服务端端口号。</param>
+        /// <param name="useEncryption">启用 SimpleModulus 和 Xor32 加密时为 <see langword="true"/>；使用未加密原始连接时为 <see langword="false"/>。</param>
+        /// <param name="cancellationToken">用于取消连接尝试的取消令牌。</param>
+        /// <returns>连接基础设施建立成功时返回 <see langword="true"/>，否则返回 <see langword="false"/>。</returns>
         public async Task<bool> ConnectAsync(string host, int port, bool useEncryption, CancellationToken cancellationToken = default)
         {
             if (IsConnected)
@@ -79,18 +79,18 @@ namespace Client.Main.Networking
 
             _logger.LogInformation("🔌 Attempting connection infrastructure setup for {Host}:{Port} (Encryption: {UseEncryption})...", host, port, useEncryption);
 
-            // --- STEP 1: Ensure previous connection state is fully cleaned up ---
+            // --- 第 1 步：确保完整清理之前的连接状态 ---
             await CleanupCurrentConnectionAsync();
             _logger.LogDebug("Pre-connection cleanup completed.");
 
-            // --- STEP 2: Create NEW resources using LOCAL variables ---
+            // --- 第 2 步：使用局部变量创建新资源 ---
             SocketConnection newSocketConn = null;
             IConnection newConnection = null;
             CancellationTokenSource newReceiveCts = null;
 
             try
             {
-                // Resolve host name to IP addresses and select the first IPv4 address
+                // 将主机名解析为 IP 地址，并选择首个 IPv4 地址。
                 var ipAddress = (await Dns.GetHostAddressesAsync(host, cancellationToken))
                     .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
                 if (ipAddress == null)
@@ -100,7 +100,7 @@ namespace Client.Main.Networking
                 }
                 var endPoint = new IPEndPoint(ipAddress, port);
 
-                // Create new SocketConnection
+                // 创建新的 SocketConnection。
                 var pipeOptions = new PipeOptions();
                 newSocketConn = await SocketConnection.ConnectAsync(endPoint, pipeOptions);
                 _logger.LogInformation("✔️ Socket connected to {EndPoint}. Socket HashCode: {HashCode}", endPoint, newSocketConn.GetHashCode());
@@ -108,7 +108,7 @@ namespace Client.Main.Networking
                 var connectionLogger = _loggerFactory.CreateLogger<Connection>();
                 IDuplexPipe transportPipe = newSocketConn;
 
-                // Setup encryption pipeline if requested
+                // 按请求配置加密管线。
                 if (useEncryption)
                 {
                     var decryptor = new PipelinedSimpleModulusDecryptor(transportPipe.Input, _decryptKeys);
@@ -123,11 +123,11 @@ namespace Client.Main.Networking
                     _logger.LogInformation("🔓 Raw (unencrypted) pipeline established for new connection. Connection HashCode: {HashCode}", newConnection.GetHashCode());
                 }
 
-                // Create a specific CancellationTokenSource for this connection's receive loop but DO NOT start the loop here.
+                // 为当前连接的接收循环创建专用 CancellationTokenSource，但此处不启动循环。
                 newReceiveCts = new CancellationTokenSource();
                 _logger.LogDebug("Created new CTS HashCode {CtsHash} for Connection HashCode {ConnHash}", newReceiveCts.GetHashCode(), newConnection.GetHashCode());
 
-                // --- STEP 3: Assign NEW resources to class fields ONLY AFTER success ---
+                // --- 第 3 步：仅在成功后把新资源赋给类字段 ---
                 _socketConnection = newSocketConn;
                 _connection = newConnection;
                 _receiveCts = newReceiveCts;
@@ -162,10 +162,10 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Starts the background packet receiving loop for the established connection.
-        /// Should only be called after ConnectAsync returns true.
+        /// 为已建立的连接启动后台数据包接收循环。
+        /// 仅应在 ConnectAsync 返回 <see langword="true"/> 后调用。
         /// </summary>
-        /// <param name="externalCancellationToken">Optional external cancellation token to link with the internal CTS.</param>
+        /// <param name="externalCancellationToken">与内部取消令牌源关联的可选外部取消令牌。</param>
         public void StartReceiving(CancellationToken externalCancellationToken = default)
         {
             var currentConnection = _connection;
@@ -197,7 +197,7 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Gracefully disconnects the current active network connection.
+        /// 正常断开当前活动的网络连接。
         /// </summary>
         public async Task DisconnectAsync()
         {
@@ -249,7 +249,7 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Cleans up resources associated with the CURRENT connection fields.
+        /// 清理与当前连接字段关联的资源。
         /// </summary>
         private async Task CleanupCurrentConnectionAsync()
         {
@@ -300,7 +300,7 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Helper method to clean up resources created temporarily during a failed ConnectAsync attempt.
+        /// 用于清理 ConnectAsync 尝试失败时临时创建资源的辅助方法。
         /// </summary>
         private async Task CleanupTemporaryResourcesAsync(SocketConnection socketConn, IConnection conn, CancellationTokenSource cts)
         {
@@ -320,7 +320,7 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Asynchronously disposes of the ConnectionManager, ensuring all resources are released.
+        /// 异步释放 ConnectionManager，确保所有资源均已释放。
         /// </summary>
         public async ValueTask DisposeAsync()
         {

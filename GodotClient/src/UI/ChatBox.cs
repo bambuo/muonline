@@ -1,8 +1,7 @@
 // GodotClient/src/UI/ChatBox.cs
-// MU-style chat log: translucent dark panel with the gold trim, docked above
-// the HP bar in the bottom-left corner. Recent messages fade out a few
-// seconds after arrival; the message color follows the wire message type
-// (golden center notices, blue normal chat, green guild notices).
+// MU 风格聊天记录：带金色边框的半透明深色面板，停靠在左下角生命条上方。
+// 新消息在到达数秒后淡出；消息颜色随协议消息类型变化
+// （金色居中公告、蓝色普通聊天、绿色公会公告）。
 
 using System;
 using System.Collections.Generic;
@@ -25,7 +24,7 @@ namespace MuGodotClient.UI
 
         public override void _Ready()
         {
-            // Above the HUD HP bar (bottom bar sits at ~-66, bars above it).
+            // 位于 HUD 生命条上方（底栏约在 -66，状态条在其上方）。
             SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
             OffsetLeft = 14;
             OffsetTop = -300;
@@ -36,7 +35,7 @@ namespace MuGodotClient.UI
             var panel = new PanelContainer();
             panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             var flat = MuTheme.PanelStyle(6);
-            flat.BgColor = new Color(0.02f, 0.02f, 0.04f, 0.55f); // translucent
+            flat.BgColor = new Color(0.02f, 0.02f, 0.04f, 0.55f); // 半透明
             panel.AddThemeStyleboxOverride("panel", flat);
             AddChild(panel);
 
@@ -81,7 +80,9 @@ namespace MuGodotClient.UI
             _input.Hide();
         }
 
-        /// <summary>Adds one chat line (main thread only).</summary>
+        /// <summary>添加一行聊天消息（仅可在主线程调用）。</summary>
+        /// <param name="text">消息正文。</param>
+        /// <param name="type">消息类型，用于选择文字颜色。</param>
         public void AddMessage(string text, MessageType type)
         {
             var label = new Label
@@ -110,7 +111,7 @@ namespace MuGodotClient.UI
 
         public override void _Process(double delta)
         {
-            // Fade old messages out; recent ones stay fully opaque.
+            // 让旧消息淡出；最近的消息保持完全不透明。
             for (int i = _messages.Count - 1; i >= 0; i--)
             {
                 var label = _messages[i];
@@ -123,11 +124,11 @@ namespace MuGodotClient.UI
                 float alpha = label.Modulate.A;
                 if (alpha >= 1f)
                 {
-                    // Not yet fading: delay via a per-label meta timer.
+                    // 尚未开始淡出：通过每个标签的元数据计时器延迟。
                     double age = (double)(label.GetMeta("age", 0.0)) + delta;
                     label.SetMeta("age", age);
                     if (age >= FadeDelaySeconds)
-                        label.Modulate = new Color(1, 1, 1, 0.999f); // start fading
+                        label.Modulate = new Color(1, 1, 1, 0.999f); // 开始淡出
                 }
                 else
                 {

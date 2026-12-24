@@ -79,7 +79,7 @@ namespace Client.Editor
             switch (textureData.Format)
             {
                 case TextureSurfaceFormat.Color:
-                    // Nothing todo, already in Color format
+                    // 无需处理，数据已经是 Color 格式。
                     break;
                 case TextureSurfaceFormat.Dxt3:
                     data = DecompressDxt3(

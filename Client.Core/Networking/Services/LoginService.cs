@@ -7,12 +7,12 @@ using System;
 namespace Client.Main.Networking.Services
 {
     /// <summary>
-    /// Handles login requests: encrypts credentials and sends the login packet
-    /// including client version and serial information.
+    /// 处理登录请求：加密凭据并发送登录数据包，
+    /// 其中包含客户端版本和序列号信息。
     /// </summary>
     public class LoginService
     {
-        // ───────────────────────── Fields ─────────────────────────
+        // ───────────────────────── 字段 ─────────────────────────
 
         private readonly ConnectionManager _connectionManager;
         private readonly ILogger<LoginService> _logger;
@@ -20,7 +20,7 @@ namespace Client.Main.Networking.Services
         private readonly byte[] _clientSerial;
         private readonly byte[] _xor3Keys;
 
-        // ─────────────────────── Constructor ───────────────────────
+        // ─────────────────────── 构造函数 ───────────────────────
 
         public LoginService(
             ConnectionManager connectionManager,
@@ -36,14 +36,14 @@ namespace Client.Main.Networking.Services
             _xor3Keys = xor3Keys;
         }
 
-        // ──────────────────────── Public API ───────────────────────
+        // ──────────────────────── 公共 API ───────────────────────
 
         /// <summary>
-        /// Sends a login request using the specified username and password.
-        /// Credentials are encrypted with XOR3 before sending.
+        /// 使用指定用户名和密码发送登录请求。
+        /// 发送前使用 XOR3 加密凭据。
         /// </summary>
-        /// <param name="username">The account username.</param>
-        /// <param name="password">The account password.</param>
+        /// <param name="username">账号用户名。</param>
+        /// <param name="password">账号密码。</param>
         public async Task SendLoginRequestAsync(string username, string password)
         {
             if (!_connectionManager.IsConnected)

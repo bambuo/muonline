@@ -8,7 +8,7 @@ using System;
 namespace MuAndroid
 {
     /// <summary>
-    /// Event args for text input on Android.
+    /// Android 文本输入事件参数。
     /// </summary>
     public class TextInputEventArgs : EventArgs
     {
@@ -23,22 +23,22 @@ namespace MuAndroid
     }
 
     /// <summary>
-    /// Helper for showing and hiding the Android soft keyboard.
+    /// 用于显示和隐藏 Android 软键盘的辅助类。
     /// </summary>
     public static class AndroidKeyboard
     {
         /// <summary>
-        /// Gets or sets the activity used to access the InputMethodManager.
+        /// 获取或设置用于访问 InputMethodManager 的 Activity。
         /// </summary>
         public static Activity Activity { get; set; }
 
         /// <summary>
-        /// Event fired when text is input on Android (from soft keyboard or physical keyboard).
+        /// 在 Android 上输入文本时触发的事件，来源可以是软键盘或物理键盘。
         /// </summary>
         public static event EventHandler<TextInputEventArgs> TextInput;
 
         /// <summary>
-        /// Shows the soft keyboard.
+        /// 显示软键盘。
         /// </summary>
         public static void Show()
         {
@@ -47,7 +47,7 @@ namespace MuAndroid
                 return;
             }
 
-            // Keyboard methods must be called on the Android UI thread
+            // 键盘相关方法必须在 Android UI 线程上调用。
             Activity.RunOnUiThread(() =>
             {
                 var imm = Activity.GetSystemService(Context.InputMethodService) as InputMethodManager;
@@ -55,28 +55,28 @@ namespace MuAndroid
 
                 if (imm != null && view != null)
                 {
-                    // FIX: Force view to accept focus in touch mode
-                    // Sometimes MonoGame's SurfaceView doesn't want to accept focus in touch mode by default,
-                    // which causes RequestFocus() to fail and keyboard to show/hide immediately.
+                    // 修复：强制视图在触摸模式下接受焦点。
+                    // MonoGame 的 SurfaceView 有时默认不会在触摸模式下接受焦点，
+                    // 这会导致 RequestFocus() 失败，并使键盘立即显示后又隐藏。
                     view.Focusable = true;
                     view.FocusableInTouchMode = true;
 
-                    // Request focus to ensure the view can accept keyboard input
+                    // 请求焦点，确保视图可以接收键盘输入。
                     view.RequestFocus();
-                    // Use Forced flag to ensure keyboard shows even if system thinks otherwise
+                    // 使用 Forced 标志，确保即使系统判断不应显示也会显示键盘。
                     imm.ShowSoftInput(view, ShowFlags.Forced);
                 }
             });
         }
 
         /// <summary>
-        /// Hides the soft keyboard.
+        /// 隐藏软键盘。
         /// </summary>
         public static void Hide()
         {
             if (Activity == null) return;
 
-            // Keyboard methods must be called on the Android UI thread
+            // 键盘相关方法必须在 Android UI 线程上调用。
             Activity.RunOnUiThread(() =>
             {
                 var imm = Activity.GetSystemService(Context.InputMethodService) as InputMethodManager;
@@ -90,14 +90,14 @@ namespace MuAndroid
         }
 
         /// <summary>
-        /// Raises TextInput event (called from MainActivity keyboard handler).
+        /// 触发 <see cref="TextInput"/> 事件，由 MainActivity 的键盘处理器调用。
         /// </summary>
         public static void RaiseTextInput(char character, Keys key)
         {
             var args = new TextInputEventArgs(character, key);
 
-            // Android activity callbacks run on the UI thread; marshal to the game thread
-            // before touching game/UI state to avoid races with the update/draw loop.
+            // Android Activity 回调运行在 UI 线程上；访问游戏或界面状态前
+            // 需要切换回游戏线程，避免与更新和绘制循环发生竞争。
             if (MuGame.Instance == null)
             {
                 TextInput?.Invoke(null, args);

@@ -1,6 +1,6 @@
 // Client.Main/MathTypes/MathHelper.cs
-// Engine-agnostic replacement for Microsoft.Xna.Framework.MathHelper.
-// API-compatible with the XNA implementation so call sites do not change.
+// Microsoft.Xna.Framework.MathHelper 的引擎无关替代类型。
+// API 与 XNA 实现兼容，因此调用点无需修改。
 
 using System;
 
@@ -105,7 +105,7 @@ namespace Client.Main.MathTypes
         public static bool IsPowerOfTwo(int x)
             => x > 0 && (x & (x - 1)) == 0;
 
-        // Mirrors the .NET Reference Source Hermite used by XNA's SmoothStep.
+        // 复现 XNA 的 SmoothStep 所使用的 .NET Reference Source Hermite 实现。
         private static float Hermite(float value1, float value2, float amount)
         {
             float tSquared = amount * amount;

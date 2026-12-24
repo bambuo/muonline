@@ -1,11 +1,9 @@
 // GodotClient/src/BmdModel.cs
-// Spike: renders a BMD model (parsed by Client.Data) inside Godot.
+// 试验实现：在 Godot 中渲染由 Client.Data 解析的 BMD 模型。
 //
-// Strategy: replicate the MonoGame client's CPU-side rigid-bone deformation.
-// Each frame we recompute the bone matrix cascade and transform vertices on the
-// CPU, then rebuild the ArrayMesh. This mirrors the original client's semantics
-// (per-frame bone matrices, NLERP between keyframes, fan-unrolled quads) and
-// sidesteps any matrix-convention mismatch with Godot's scene graph.
+// 策略：复刻 MonoGame 客户端在 CPU 侧的刚性骨骼变形。每帧重新计算骨骼矩阵级联，
+// 在 CPU 上变换顶点并重建 ArrayMesh，从而保持原客户端语义（逐帧骨骼矩阵、
+// 关键帧间 NLERP、扇形展开四边形），同时规避与 Godot 场景图之间的矩阵约定差异。
 
 using System;
 using System.Collections.Generic;
@@ -13,7 +11,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Client.Data.BMD;
 using Godot;
-// Bare Vector2/Vector3/Quaternion below refer to Godot types; numeric math uses SNu.*.
+// 下方直接使用的 Vector2/Vector3/Quaternion 为 Godot 类型；数值计算使用 SNu.*。
 using SNu = System.Numerics;
 
 namespace MuGodotClient
@@ -29,8 +27,8 @@ namespace MuGodotClient
         public bool ForceAlphaBlend { get; set; }
 
         private BMD _bmd;
-        // MU renders characters as part meshes (armor/weapon) driven by a shared
-        // skeleton file (player.bmd) that carries the full animation set.
+        // MU 将角色渲染为由共享骨架文件（player.bmd）驱动的部件网格（护甲/武器），
+        // 该骨架文件包含完整动画集。
         private BMD _skeleton;
         private SNu.Matrix4x4[] _boneWorld;
         private float _animTime;
@@ -53,7 +51,7 @@ namespace MuGodotClient
         internal static async Task<Mesh> BakeStaticAsync(string path, string dataRoot,
             Dictionary<string, StandardMaterial3D> materials, IReadOnlyDictionary<string, string> siblingFiles)
         {
-            // The node is only a mesh builder. Repeated scenery instances share the baked resource.
+            // 该节点仅用于构建网格；重复的场景实例共享烘焙资源。
             var model = new BmdModel { DataRoot = dataRoot };
             try
             {
@@ -223,7 +221,7 @@ namespace MuGodotClient
             if (action.NumAnimationKeys <= 1)
                 return;
 
-            // Original client advances frames by play speed; MU actions are ~24fps.
+            // 原客户端按播放速度推进帧；MU 动作帧率约为 24fps。
             _animTime += (float)delta * 24f * action.PlaySpeed;
             float frameF = _animTime % action.NumAnimationKeys;
             int frame0 = (int)frameF;
@@ -233,10 +231,9 @@ namespace MuGodotClient
             BuildMeshSurfaces(frame0, frame1, t);
         }
 
-        // Mirrors ModelObject.Animation: per-bone local transform from keyframes,
-        // cascaded through parents with row-vector multiplication order.
-        // With a shared skeleton, keyframes come from the skeleton file while the
-        // bone hierarchy/vertex binding stays with the part mesh (matched by name).
+        // 与 ModelObject.Animation 保持一致：逐骨骼从关键帧计算局部变换，
+        // 按行向量乘法顺序沿父级级联。使用共享骨架时，关键帧来自骨架文件，
+        // 而骨骼层级/顶点绑定保留在部件网格中（按名称匹配）。
         private System.Collections.Generic.Dictionary<string, int> _skeletonBoneIndex;
 
         private BMDTextureBone SkeletonBoneFor(BMDTextureBone partBone, int partIndex)
@@ -246,7 +243,7 @@ namespace MuGodotClient
             _skeletonBoneIndex ??= BuildBoneIndex(_skeleton);
             if (_skeletonBoneIndex.TryGetValue(partBone.Name, out int idx))
                 return _skeleton.Bones[idx];
-            return partBone; // fall back to the part's own (static) keyframes
+            return partBone; // 回退到部件自身的（静态）关键帧
         }
 
         private static System.Collections.Generic.Dictionary<string, int> BuildBoneIndex(BMD bmd)

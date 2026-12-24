@@ -1,11 +1,11 @@
 // Client.Main/MathTypes/XnaInterop.cs
-// Boundary glue between the engine-agnostic math types (System.Numerics + Client.Main.MathTypes)
-// and the MonoGame types that remain during the migration window.
+// 引擎无关数学类型（System.Numerics 与 Client.Main.MathTypes）
+// 与迁移期间保留的 MonoGame 类型之间的边界适配代码。
 //
-// MIGRATION NOTE: this entire file is MonoGame-only glue and gets deleted when the
-// Godot port drops the MonoGame dependency. Conversions live in partial continuations
-// of the MathTypes so call sites compile without changes (implicit conversions),
-// while the type definitions themselves stay engine-free.
+// 迁移说明：整个文件仅用于 MonoGame 适配，在 Godot 移植移除 MonoGame 依赖后删除。
+// 转换逻辑位于 MathTypes 的 partial 延续部分，
+// 调用点无需修改即可通过隐式转换编译，
+// 而类型定义本身保持不依赖引擎。
 
 using System.Numerics;
 using XnaVector2 = Microsoft.Xna.Framework.Vector2;
@@ -24,8 +24,8 @@ using XnaContainmentType = Microsoft.Xna.Framework.ContainmentType;
 namespace Client.Main.MathTypes
 {
     /// <summary>
-    /// Delegating wrapper over the MonoGame BoundingFrustum for the few render-side
-    /// culling call sites. Replaced by Godot's own culling during the engine port.
+    /// 对 MonoGame BoundingFrustum 的委托封装，仅用于少量渲染侧
+    /// 剔除调用点；引擎移植时改用 Godot 自带的剔除机制。
     /// </summary>
     public sealed class BoundingFrustum
     {
@@ -36,8 +36,8 @@ namespace Client.Main.MathTypes
             _inner = new XnaBoundingFrustum(matrix.ToXna());
         }
 
-        // Named Matrix4x4 (not Matrix) on purpose: the batch rename already
-        // retyped member access on these call sites.
+        // 有意命名为 Matrix4x4 而非 Matrix：批量重命名已经
+        // 重新确定了这些调用点的成员访问类型。
         public Matrix4x4 Matrix4x4
         {
             get => _inner.Matrix.ToNumerics();
@@ -80,7 +80,7 @@ namespace Client.Main.MathTypes
     }
 
     /// <summary>
-    /// XNA-compatible instance-method syntax on System.Numerics types.
+    /// 为 System.Numerics 类型提供兼容 XNA 的实例方法语法。
     /// </summary>
     public static class NumericsExtensions
     {
@@ -104,9 +104,9 @@ namespace Client.Main.MathTypes
     }
 
     /// <summary>
-    /// Explicit vector/matrix conversions across the boundary (kept explicit on purpose:
-    /// System.Numerics and XNA vectors have heavily overlapping surface area, implicit
-    /// conversions would make overload resolution ambiguous).
+    /// 跨越边界的显式向量与矩阵转换。刻意保留显式转换，是因为
+    /// System.Numerics 与 XNA 向量具有大量重叠接口，若提供隐式转换
+    /// 会使重载解析产生歧义。
     /// </summary>
     public static class VectorInteropExtensions
     {

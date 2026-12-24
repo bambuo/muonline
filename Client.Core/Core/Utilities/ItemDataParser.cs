@@ -3,7 +3,7 @@ using System;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    /// Helpers for parsing extended (5-15 bytes) MU item data packets used by Season 6 clients.
+    /// 用于解析 Season 6 客户端所使用的扩展 MU 道具数据包（5-15 字节）的辅助方法。
     /// </summary>
     public static class ItemDataParser
     {

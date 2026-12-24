@@ -4,7 +4,7 @@ using MUnique.OpenMU.Network.Packets;
 
 namespace Client.Main.Scenes.SelectCharacter
 {
-    /// <summary>A character entry as delivered by the character-list packet.</summary>
+    /// <summary>角色列表数据包提供的角色条目。</summary>
     public readonly record struct CharacterListEntry(
         string Name,
         CharacterClassNumber Class,
@@ -12,10 +12,10 @@ namespace Client.Main.Scenes.SelectCharacter
         byte[] Appearance);
 
     /// <summary>
-    /// Engine-agnostic selection state for the character selection screen:
-    /// the character list, the active index and double-click detection.
-    /// Extracted from <c>CharacterSelectionController</c>, which keeps the
-    /// MonoGame object/label management on top of this state.
+    /// 角色选择界面中与引擎无关的选择状态，
+    /// 包括角色列表、当前激活索引和双击检测。
+    /// 该状态从 <c>CharacterSelectionController</c> 提取，控制器继续负责
+    /// 在此状态之上管理 MonoGame 对象和标签。
     /// </summary>
     public sealed class CharacterSelectionState
     {
@@ -30,7 +30,7 @@ namespace Client.Main.Scenes.SelectCharacter
                 ? _entries[ActiveIndex]
                 : null;
 
-        /// <summary>Replaces the list and resets the selection (no characters active).</summary>
+        /// <summary>替换列表并重置选择状态，使没有角色处于激活状态。</summary>
         public void Reset(IEnumerable<CharacterListEntry> entries)
         {
             _entries.Clear();
@@ -46,9 +46,9 @@ namespace Client.Main.Scenes.SelectCharacter
         }
 
         /// <summary>
-        /// Attempts to activate the entry at <paramref name="index"/>.
-        /// Returns false for empty lists or out-of-range indexes; sets
-        /// <paramref name="changed"/> to false when the index was already active.
+        /// 尝试激活位于 <paramref name="index"/> 的条目。
+        /// 列表为空或索引越界时返回 <see langword="false"/>；如果该索引原本已处于激活状态，
+        /// 则将 <paramref name="changed"/> 设为 <see langword="false"/>。
         /// </summary>
         public bool TryActivate(int index, out bool changed)
         {
@@ -73,9 +73,9 @@ namespace Client.Main.Scenes.SelectCharacter
     }
 
     /// <summary>
-    /// Detects consecutive clicks on the same key within a time threshold.
-    /// Extracted from the double-click handling in
-    /// <c>CharacterSelectionController</c>.
+    /// 检测在时间阈值内对同一键的连续点击。
+    /// 该逻辑提取自
+    /// <c>CharacterSelectionController</c> 的双击处理。
     /// </summary>
     public sealed class DoubleClickDetector
     {
@@ -89,7 +89,7 @@ namespace Client.Main.Scenes.SelectCharacter
             ThresholdMs = thresholdMs;
         }
 
-        /// <summary>Registers a click and returns true when it completes a double click.</summary>
+        /// <summary>记录一次点击，并在构成双击时返回 <see langword="true"/>。</summary>
         public bool RegisterClick(string key)
         {
             DateTime now = DateTime.UtcNow;

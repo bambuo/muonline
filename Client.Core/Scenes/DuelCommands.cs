@@ -14,16 +14,15 @@ namespace Client.Main.Scenes
     }
 
     /// <summary>
-    /// Engine-agnostic duel logic extracted from <c>GameSceneDuelController</c>:
-    /// chat command parsing, target search rules, request validation and chaos
-    /// castle restrictions. The controller keeps only engine-side plumbing
-    /// (player objects, chat window, network calls).
+    /// 从 <c>GameSceneDuelController</c> 提取的与引擎无关的决斗逻辑，
+    /// 包括聊天命令解析、目标搜索规则、请求校验以及混沌城堡限制。控制器仅保留引擎侧连接代码，
+    /// 例如玩家对象、聊天窗口和网络调用。
     /// </summary>
     public static class DuelRules
     {
         public const int MinimumDuelLevel = 30;
 
-        /// <summary>World indexes (1-based map ids) where duel commands are blocked.</summary>
+        /// <summary>禁止使用决斗命令的世界索引，即从 1 开始的地图 ID。</summary>
         public static bool IsChaosCastleWorld(int worldIndex)
         {
             int mapId = worldIndex - 1;
@@ -39,7 +38,7 @@ namespace Client.Main.Scenes
             return false;
         }
 
-        /// <summary>Parses "/duelstart [name]" and "/duelend" chat commands.</summary>
+        /// <summary>解析 "/duelstart [name]" 和 "/duelend" 聊天命令。</summary>
         public static DuelChatCommand TryParseChatCommand(string message, out string targetName)
         {
             targetName = null;
@@ -66,7 +65,7 @@ namespace Client.Main.Scenes
             return DuelChatCommand.None;
         }
 
-        /// <summary>True when the given player id is the current duel opponent.</summary>
+        /// <summary>给定玩家 ID 是当前决斗对手时返回 <see langword="true"/>。</summary>
         public static bool IsDuelAttackTarget(CharacterState state, ushort targetNetworkId)
         {
             if (state == null || !state.IsDuelActive)
@@ -79,11 +78,11 @@ namespace Client.Main.Scenes
             return targetNetworkId == enemyId;
         }
 
-        /// <summary>Direction a player must face to be opposite of <paramref name="direction"/>.</summary>
+        /// <summary>玩家需要面向的方向，以与 <paramref name="direction"/> 相反。</summary>
         public static Direction GetOppositeDirection(Direction direction)
             => (Direction)(((int)direction + 4) & 7);
 
-        /// <summary>Shared validation for duel requests; returns false with a player-facing reason.</summary>
+        /// <summary>决斗请求的共享校验；失败时返回 <see langword="false"/> 并提供面向玩家的原因。</summary>
         public static bool CanRequestDuel(
             CharacterState state,
             in Vector2 heroLocation,
@@ -142,7 +141,7 @@ namespace Client.Main.Scenes
             return true;
         }
 
-        /// <summary>Searches duel candidates by name, or by adjacency + facing.</summary>
+        /// <summary>按名称查找决斗候选人，或按相邻位置和朝向查找。</summary>
         public static DuelTargetCandidate? FindDuelTarget(
             IReadOnlyList<DuelTargetCandidate> candidates,
             ushort heroNetworkId,
@@ -184,7 +183,7 @@ namespace Client.Main.Scenes
         }
     }
 
-    /// <summary>Engine-neutral description of a player that can be invited to a duel.</summary>
+    /// <summary>可被邀请参加决斗的玩家的引擎中立描述。</summary>
     public readonly record struct DuelTargetCandidate(
         ushort NetworkId,
         string Name,

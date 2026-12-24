@@ -1,5 +1,5 @@
 // GodotClient/src/UI/MuTheme.cs
-// Shared MU look: dark panels with warm gold trim, reused by HUD and dialogs.
+// 统一的 MU 视觉风格：带暖金色边框的深色面板，供 HUD 与对话框复用。
 
 using Godot;
 

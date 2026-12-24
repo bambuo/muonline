@@ -16,7 +16,7 @@ namespace MuIos
         }
 
         /// <summary>
-        /// The main entry point for the application.
+        /// 应用程序的主入口点。
         /// </summary>
         static void Main(string[] args)
         {

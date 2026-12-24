@@ -23,7 +23,7 @@ namespace Client.Main.Networking
 {
     public sealed class NetworkManager : IAsyncDisposable
     {
-        // Fields
+        // 字段。
         private static readonly SimpleModulusKeys EncryptKeys = PipelinedSimpleModulusEncryptor.DefaultClientKey;
         private static readonly SimpleModulusKeys DecryptKeys = PipelinedSimpleModulusDecryptor.DefaultClientKey;
         private static readonly byte[] Xor3Keys = DefaultKeys.Xor3Keys;
@@ -54,7 +54,7 @@ namespace Client.Main.Networking
         private string _currentHost = string.Empty; // Host of current connection
         private int _currentPort; // Port of current connection
 
-        // Events
+        // 事件。
         public event EventHandler<ClientConnectionState> ConnectionStateChanged;
         public event EventHandler<List<ServerInfo>> ServerListReceived;
         public event EventHandler<string> ErrorOccurred;
@@ -64,7 +64,7 @@ namespace Client.Main.Networking
         public event EventHandler<LoginResponse.LoginResult> LoginFailed;
         public event EventHandler<LogOutType> LogoutResponseReceived;
 
-        // Properties
+        // 属性。
         public ClientConnectionState CurrentState => _currentState;
         public bool IsConnected => _connectionManager.IsConnected;
         public CharacterState GetCharacterState() => _characterState;
@@ -80,7 +80,7 @@ namespace Client.Main.Networking
         public IReadOnlyList<(string Name, CharacterClassNumber Class, ushort Level, byte[] Appearance)> GetCachedCharacterList()
             => _lastCharacterList is null ? Array.Empty<(string, CharacterClassNumber, ushort, byte[])>() : new List<(string, CharacterClassNumber, ushort, byte[])>(_lastCharacterList);
 
-        // Constructors
+        // 构造函数。
         public NetworkManager(
             ILoggerFactory loggerFactory,
             INetworkSettings settings,
@@ -128,23 +128,23 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Registers platform-specific packet handlers (implementations living in the
-        /// engine head, e.g. world/scope handlers that cannot move into Client.Core).
-        /// Must be called before the first packet is routed.
+        /// 注册平台特定的数据包处理器；这些实现位于
+        /// 引擎入口项目，例如无法迁入 Client.Core 的世界和视野处理器。
+        /// 必须在路由首个数据包之前调用。
         /// </summary>
         public void RegisterPlatformPacketHandlers(IEnumerable<IGamePacketHandler> handlers)
             => _packetRouter.RegisterPlatformHandlers(handlers);
 
-        // Public Methods
+        // 公共方法。
         public IReadOnlyDictionary<byte, byte> GetDirectionMap()
         {
             return _serverDirectionMap;
         }
 
         /// <summary>
-        /// Sends a public chat message (including party, guild, gens with prefixes) to the server.
+        /// 向服务端发送公共聊天消息，包括带前缀的队伍、战盟和阵营聊天。
         /// </summary>
-        /// <param name="message">The message content, potentially including prefixes like ~, @, $.</param>
+        /// <param name="message">消息内容，可以包含 ~、@、$ 等前缀。</param>
         public async Task SendPublicChatMessageAsync(string message)
         {
             if (!IsConnected || _currentState < ClientConnectionState.InGame)
@@ -176,10 +176,10 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Sends a whisper message to the specified receiver.
+        /// 向指定接收者发送密语消息。
         /// </summary>
-        /// <param name="receiver">The name of the character to receive the whisper.</param>
-        /// <param name="message">The message content.</param>
+        /// <param name="receiver">接收密语的角色名称。</param>
+        /// <param name="message">消息内容。</param>
         public async Task SendWhisperMessageAsync(string receiver, string message)
         {
             if (!IsConnected || _currentState < ClientConnectionState.InGame)
@@ -203,14 +203,14 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Gets a read-only view of the currently cached server list.
+        /// 获取当前缓存服务器列表的只读视图。
         /// </summary>
-        /// <returns>A read-only list of ServerInfo objects.</returns>
+        /// <returns>由 <see cref="ServerInfo"/> 对象组成的只读列表。</returns>
         public IReadOnlyList<ServerInfo> GetCachedServerList()
         {
-            // Return a copy or ReadOnly view to prevent external modification.
-            // ToList() creates a new list (a copy).
-            // Or use ReadOnlyCollection for a more efficient read-only view:
+            // 返回副本或只读视图，防止外部修改缓存。
+            // ToList() 会创建新列表，即返回副本。
+            // 也可以使用 ReadOnlyCollection 提供更高效的只读视图：
             return new ReadOnlyCollection<ServerInfo>(_serverList);
         }
 
@@ -224,10 +224,10 @@ namespace Client.Main.Networking
             => _characterService.SendHitRequestAsync(targetId, attackAnimation, lookingDirection);
 
         /// <summary>
-        /// Sends a warp command request to the server.
+        /// 向服务端发送传送命令请求。
         /// </summary>
-        /// <param name="warpInfoIndex">The index of the warp destination.</param>
-        /// <param name="commandKey">Optional command key, if required by the server (default is 0).</param>
+        /// <param name="warpInfoIndex">传送目的地的索引。</param>
+        /// <param name="commandKey">服务端需要的可选命令密钥，默认为 0。</param>
         public async Task SendWarpRequestAsync(ushort warpInfoIndex, uint commandKey = 0)
         {
             if (!IsConnected || _currentState < ClientConnectionState.InGame)
@@ -272,8 +272,8 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Disconnects any existing Connect Server connection and reconnects using the current settings.
-        /// Useful when host/port are changed at runtime (e.g., from UI).
+        /// 断开现有 Connect Server 连接，并使用当前设置重新连接。
+        /// 适用于运行时（例如从界面）修改主机或端口后的重连。
         /// </summary>
         public async Task ForceReconnectToConnectServerAsync()
         {
@@ -297,7 +297,7 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Updates the connect server host/port used for subsequent connections.
+        /// 更新后续连接使用的 Connect Server 主机和端口。
         /// </summary>
         public void UpdateConnectServerSettings(string host, int port)
         {
@@ -372,10 +372,10 @@ namespace Client.Main.Networking
         }
 
         /// <summary>
-        /// Sends a login request using the provided username and password.
+        /// 使用给定的用户名和密码发送登录请求。
         /// </summary>
-        /// <param name="username">Username from UI.</param>
-        /// <param name="password">Password from UI.</param>
+        /// <param name="username">界面输入的用户名。</param>
+        /// <param name="password">界面输入的密码。</param>
         public async Task SendLoginRequestAsync(string username, string password)
         {
             if (_currentState != ClientConnectionState.ConnectedToGameServer && _currentState != ClientConnectionState.Authenticating) // Allow retry in Authenticating state
@@ -401,7 +401,7 @@ namespace Client.Main.Networking
             await _characterService.SelectCharacterAsync(characterName);
         }
 
-        // Internal Methods
+        // 内部方法。
         public void ProcessCharacterRespawn(ushort mapId, byte x, byte y, byte direction)
         {
             _logger.LogInformation("ProcessCharacterRespawn: MapID={MapId}, X={X}, Y={Y}, Direction={Direction}", mapId, x, y, direction);
@@ -415,7 +415,7 @@ namespace Client.Main.Networking
             {
                 try
                 {
-                    // Avoid racing with SelectCharacterScene which will switch to GameScene
+                    // 避免与即将切换到 GameScene 的 SelectCharacterScene 发生竞争。
                     if (_sceneNavigator.IsSelectingCharacter)
                     {
                         _logger.LogInformation("ProcessCharacterRespawn: Currently in SelectCharacterScene; deferring scene change to it.");
@@ -440,7 +440,7 @@ namespace Client.Main.Networking
                         _logger.LogInformation("ProcessCharacterRespawn: Map has changed. Requesting world change to map {MapId}", mapId);
                         if (await _sceneNavigator.TryChangeMapAsync(mapId))
                         {
-                            // World change requested; the scene navigator drives the map transition.
+                            // 已请求地图切换，由场景导航器驱动过渡。
                         }
                         else
                         {
@@ -502,13 +502,13 @@ namespace Client.Main.Networking
 
         internal void ProcessCharacterList(List<(string Name, CharacterClassNumber Class, ushort Level, byte[] Appearance)> characters)
         {            // If we receive a character list while in-game (e.g., returning to character selection),
-            // normalize the state back to ConnectedToGameServer so UI can select a character without rejection.
+            // 将状态恢复为 ConnectedToGameServer，确保界面可以正常选择角色而不被拒绝。
             if (_currentState == ClientConnectionState.InGame)
             {
                 _logger.LogInformation("ProcessCharacterList: Current state is InGame; switching to ConnectedToGameServer for character selection.");
                 UpdateState(ClientConnectionState.ConnectedToGameServer);
             }
-            // Cache the last received list for potential fallback usage
+            // 缓存最近一次收到的列表，以便必要时回退使用。
             try { _lastCharacterList = characters?.Select(c => (c.Name, c.Class, c.Level, c.Appearance?.ToArray() ?? Array.Empty<byte>())).ToList() ?? new(); }
             catch { _lastCharacterList = characters ?? new(); }
             _logger.LogInformation(">>> ProcessCharacterList: Received list with {Count} characters. Raising event on UI thread...", characters?.Count ?? 0);
@@ -595,11 +595,11 @@ namespace Client.Main.Networking
         internal void ProcessLoginSuccess()
         {
             _logger.LogInformation(">>> ProcessLoginSuccess: Login OK. Updating state back to ConnectedToGameServer and requesting character list...");
-            // Change state back to allow character selection
+            // 恢复状态以允许选择角色。
             UpdateState(ClientConnectionState.ConnectedToGameServer);
-            // Raise LoginSuccess event for UI
+            // 为界面触发 LoginSuccess 事件。
             CoreRuntime.ScheduleOnMainThread(() => LoginSuccess?.Invoke(this, EventArgs.Empty));
-            // Send character list request
+            // 发送角色列表请求。
             _ = _characterService.RequestCharacterListAsync();
             _logger.LogInformation("<<< ProcessLoginSuccess: State updated and CharacterList requested.");
         }
@@ -703,17 +703,17 @@ namespace Client.Main.Networking
             }
             catch (Exception ex) { _logger.LogError(ex, "--- ProcessCharacterInformation: Exception during EnteredGame event invocation."); }
 
-            // Legacy quest state list (A0) - required for classic class-change quest UI (Sebina/Marlon/Devin).
+            // 旧版任务状态列表（A0），经典转职任务界面（Sebina、Marlon、Devin）需要该数据。
             _ = _characterService.RequestLegacyQuestStateListAsync();
 
             _logger.LogInformation("<<< ProcessCharacterInformation: State updated and EnteredGame event raised.");
         }
 
         /// <summary>
-        /// Pings the current server.
+        /// 对当前服务器执行 Ping 检测。
         /// </summary>
-        /// <param name="timeoutMs">The timeout for the ping in milliseconds.</param>
-        /// <returns>The round-trip time in milliseconds, or null if the ping failed or host is not set.</returns>
+        /// <param name="timeoutMs">Ping 超时时间，单位为毫秒。</param>
+        /// <returns>往返延迟，单位为毫秒；Ping 失败或未设置主机时返回 null。</returns>
         public async Task<int?> PingServerAsync(int timeoutMs = 1000)
         {
             if (string.IsNullOrWhiteSpace(_currentHost))
@@ -732,7 +732,7 @@ namespace Client.Main.Networking
             }
         }
 
-        // Private Methods
+        // 私有方法。
         private ValueTask HandlePacketAsync(ReadOnlySequence<byte> sequence)
         {
             return new ValueTask(_packetRouter.RoutePacketAsync(sequence));
@@ -1014,7 +1014,7 @@ namespace Client.Main.Networking
             return result;
         }
 
-        // IAsyncDisposable Implementation
+        // IAsyncDisposable 实现。
         public async ValueTask DisposeAsync()
         {
             _logger.LogInformation("Disposing NetworkManager...");

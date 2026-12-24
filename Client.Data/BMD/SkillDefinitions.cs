@@ -3,19 +3,19 @@ using System.Collections.Generic;
 namespace Client.Data.BMD
 {
     /// <summary>
-    /// Static definitions for skills based on original MU client source code.
-    /// Provides skill type and animation mappings that are not stored in BMD files.
+    /// 根据原版 MU 客户端源码整理的静态技能定义。
+    /// 提供未存储在 BMD 文件中的技能类型与动画映射。
     /// </summary>
     public static class SkillDefinitions
     {
         /// <summary>
-        /// Mapping of skill IDs to their types (AREA/TARGET/SELF).
-        /// Based on SendRequestMagic vs SendRequestMagicContinue in original client.
+        /// 技能 ID 到类型（AREA/TARGET/SELF）的映射。
+        /// 对应原版客户端中的 SendRequestMagic 与 SendRequestMagicContinue 调用。
         /// </summary>
         private static readonly Dictionary<int, SkillType> SkillTypes = new()
         {
-            // ID 1-10: Wizard Skills
-            { 1, SkillType.Target },   // Poison
+            // ID 1-10：魔法师技能。
+            { 1, SkillType.Target },   // 毒咒
             { 2, SkillType.Target },   // Meteorite
             { 3, SkillType.Target },   // Lightning
             { 4, SkillType.Target },   // Fire Ball
@@ -26,7 +26,7 @@ namespace Client.Data.BMD
             { 9, SkillType.Area },   // Evil Spirit
             { 10, SkillType.Area },    // Hellfire
 
-            // ID 11-25: Mixed Skills
+            // ID 11-25：通用技能。
             { 11, SkillType.Target },  // Power Wave
             { 12, SkillType.Area },  // Aqua Beam
             { 13, SkillType.Area },    // Cometfall
@@ -43,7 +43,7 @@ namespace Client.Data.BMD
             { 24, SkillType.Target },  // Triple Shot
             { 26, SkillType.Target },  // Heal
 
-            // ID 27-52: Elf/Summoner Skills
+            // ID 27-52：弓箭手与召唤术士技能。
             { 27, SkillType.Self },    // Greater Defense
             { 28, SkillType.Self },    // Greater Damage
             { 30, SkillType.Self },    // Summon Goblin
@@ -68,7 +68,7 @@ namespace Client.Data.BMD
             { 51, SkillType.Target },  // Ice Arrow
             { 52, SkillType.Target },  // Penetration
 
-            // ID 55-79: Dark Lord/Mixed Skills
+            // ID 55-79：魔剑士与通用技能。
             { 55, SkillType.Area },    // Fire Slash
             { 56, SkillType.Target },  // Power Slash
             { 57, SkillType.Area },    // Spiral Slash
@@ -92,7 +92,7 @@ namespace Client.Data.BMD
             { 78, SkillType.Area },    // Fire Scream
             { 79, SkillType.Area },    // Explosion
 
-            // ID 200-225: Summoner Skills
+            // ID 200-225：召唤术士技能。
             { 200, SkillType.Self },   // Summon Monster
             { 201, SkillType.Self },   // Magic Attack Immunity
             { 202, SkillType.Self },   // Physical Attack Immunity
@@ -113,7 +113,7 @@ namespace Client.Data.BMD
             { 224, SkillType.Target }, // Requiem
             { 225, SkillType.Area },   // Pollution
 
-            // ID 230-270: Dark Lord/Rage Fighter Skills
+            // ID 230-270：黑暗领主与狂战士技能。
             { 230, SkillType.Area },   // Lightning Shock
             { 232, SkillType.Area },   // Strike of Destruction
             { 233, SkillType.Self },   // Expansion of Wizardry
@@ -134,48 +134,54 @@ namespace Client.Data.BMD
             { 269, SkillType.Target }, // Charge
             { 270, SkillType.Target }, // Phoenix Shot
 
-            // ID 495: Earth Prison
+            // ID 495：大地牢笼。
             { 495, SkillType.Area },   // Earth Prison
 
-            // ID 565: Blood Howling
+            // ID 565：血之咆哮。
             { 565, SkillType.Self },   // Blood Howling
         };
 
         /// <summary>
-        /// Mapping of skill IDs to their animation IDs.
-        /// Based on SetAction calls in original client ZzzInterface.cpp.
-        /// Returns -1 for skills using generic magic/attack animations.
+        /// 技能 ID 到动画 ID 的映射。
+        /// 根据原版客户端 ZzzInterface.cpp 中的 SetAction 调用整理。
+        /// 使用通用魔法或攻击动画的技能返回 -1。
         /// </summary>
         private static readonly Dictionary<int, int> SkillAnimations = BuildSkillAnimations();
 
         /// <summary>
-        /// Mapping of skill IDs to their sound file paths.
-        /// Based on original client sound effects for each skill.
+        /// 技能 ID 到音效文件路径的映射。
+        /// 根据原版客户端各技能的音效配置整理。
         /// </summary>
         private static readonly Dictionary<int, string> SkillSounds = BuildSkillSounds();
 
         /// <summary>
-        /// Gets the skill type for a given skill ID.
-        /// Returns TARGET by default if not found.
+        /// 获取指定技能 ID 的技能类型。
+        /// 未找到时默认返回 <see cref="SkillType.Target"/>。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>技能类型。</returns>
         public static SkillType GetSkillType(int skillId)
         {
             return SkillTypes.TryGetValue(skillId, out var type) ? type : SkillType.Target;
         }
 
         /// <summary>
-        /// Gets the animation ID for a given skill ID.
-        /// Returns -1 if the skill uses generic magic/attack animation.
+        /// 获取指定技能 ID 对应的动画 ID。
+        /// 使用通用魔法或攻击动画时返回 -1。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>动画 ID；无专用动画时返回 -1。</returns>
         public static int GetSkillAnimation(int skillId)
         {
             return SkillAnimations.TryGetValue(skillId, out var animId) ? animId : -1;
         }
 
         /// <summary>
-        /// Gets the sound file path for a given skill ID.
-        /// Returns null if the skill has no specific sound mapping.
+        /// 获取指定技能 ID 对应的音效文件路径。
+        /// 技能没有专用音效映射时返回 <see langword="null"/>。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>音效文件路径；没有映射时返回 <see langword="null"/>。</returns>
         public static string? GetSkillSound(int skillId)
         {
             return SkillSounds.TryGetValue(skillId, out var soundPath) ? soundPath : null;
@@ -189,19 +195,19 @@ namespace Client.Data.BMD
             {
                 if (!map.TryAdd(skillId, animationId))
                 {
-                    // Prefer the first mapping we encountered (matches Main 5.2 behaviour).
+                    // 保留首次遇到的映射，与原版 Main 5.2 的行为一致。
                     return;
                 }
             }
 
-            // WARRIOR/KNIGHT SKILLS
+            // 剑士 / 骑士技能。
             Add(22, 63);    // Cyclone → PlayerAttackSkillSword4
             Add(19, 62);    // Falling Slash → PlayerAttackSkillWheel
             Add(43, 71);    // Death Stab → PlayerAttackDeathstab
             Add(41, 65);    // Twisting Slash → PlayerAttackSkillWheel
             Add(42, 66);    // Rageful Blow → PlayerAttackSkillFuryStrike
 
-            // WIZARD/SUMMONER SKILLS
+            // 魔法师 / 召唤术士技能。
             Add(6, 151);    // Teleport → PlayerSkillTeleport
             Add(10, 154);   // HellFire → PlayerSkillHell
             Add(13, 154);   // Cometfall → PlayerSkillHell
@@ -216,7 +222,7 @@ namespace Client.Data.BMD
             Add(222, 156);  // Innovation → PlayerSkillSleep
             Add(218, 166);  // Berserker → PlayerSkillSleep
 
-            // DARK LORD SKILLS
+            // 黑暗领主技能。
             Add(78, 184);   // Fire Scream → PlayerSkillFlamestrike
             Add(232, 176);  // Strike of Destruction → PlayerSkillBlowOfDestruction
             Add(64, 71);    // Increase Critical Damage → PlayerSkillVitality
@@ -224,12 +230,12 @@ namespace Client.Data.BMD
             Add(56, 146);   // Power Slash → PlayerAttackTwoHandSwordTwo
             Add(57, 65);    // Spiral Slash → PlayerAttackSkillWheel
 
-            // ELF SKILLS
+            // 弓箭手技能。
             Add(234, 246);  // Recovery → PlayerRecoverSkill
             Add(46, 178);   // Starfall → PlayerSkillMultishotBowStand
             Add(235, 178);  // Multi-Shot → PlayerSkillMultishotBowStand
 
-            // RAGE FIGHTER SKILLS
+            // 狂战士技能。
             Add(260, 247);  // Killing Blow → PlayerSkillThrust
             Add(261, 248);  // Beast Uppercut → PlayerSkillStamp
             Add(262, 249);  // Chain Drive → PlayerSkillGiantswing
@@ -239,7 +245,7 @@ namespace Client.Data.BMD
             Add(270, 254);  // Phoenix Shot → PlayerSkillPhoenixShot
             Add(48, 255);   // Swell Life → PlayerSkillAttUpOurforces
 
-            // SPECIAL SKILLS
+            // 特殊技能。
             Add(67, 140);   // Stun → PlayerAttackStun
             Add(76, 102);   // Plasma Storm → PlayerFenrirSkill
             Add(565, 257);  // Blood Howling → PlayerSkillBloodHowling
@@ -248,24 +254,30 @@ namespace Client.Data.BMD
         }
 
         /// <summary>
-        /// Checks if a skill is an area/directional skill.
+        /// 判断技能是否为范围或方向性技能。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>为范围或方向性技能时返回 <see langword="true"/>。</returns>
         public static bool IsAreaSkill(int skillId)
         {
             return GetSkillType(skillId) == SkillType.Area;
         }
 
         /// <summary>
-        /// Checks if a skill is a target-required skill.
+        /// 判断技能是否需要选择目标。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>需要选择目标时返回 <see langword="true"/>。</returns>
         public static bool IsTargetSkill(int skillId)
         {
             return GetSkillType(skillId) == SkillType.Target;
         }
 
         /// <summary>
-        /// Checks if a skill is a self-cast skill.
+        /// 判断技能是否对自身施放。
         /// </summary>
+        /// <param name="skillId">技能 ID。</param>
+        /// <returns>对自身施放时返回 <see langword="true"/>。</returns>
         public static bool IsSelfSkill(int skillId)
         {
             return GetSkillType(skillId) == SkillType.Self;
@@ -275,7 +287,7 @@ namespace Client.Data.BMD
         {
             var map = new Dictionary<int, string>();
 
-            // WARRIOR/KNIGHT SKILLS
+            // 剑士 / 骑士技能。
             map[18] = "Sound/sKnightDefense.wav";        // Defense (ID 18)
             map[19] = "Sound/sKnightSkill1.wav";         // Falling Slash (ID 19)
             map[20] = "Sound/sKnightSkill2.wav";         // Lunge (ID 20)
@@ -283,11 +295,11 @@ namespace Client.Data.BMD
             map[22] = "Sound/sKnightSkill4.wav";         // Cyclone (ID 22)
             map[41] = "Sound/sKnightSkill4.wav";         // Twisting Slash (ID 41)
 
-            // ELF SKILLS
+            // 弓箭手技能。
             map[26] = "Sound/sKnightDefense.wav";        // Healing (ID 26)
             map[24] = "Sound/eRaidShoot.wav";            // Triple Shot (ID 24)
 
-            // WIZARD SKILLS
+            // 魔法师技能。
             map[4] = "Sound/sMagic.wav";                 // Fireball (ID 4)
             map[11] = "Sound/sMagic.wav";                // Power Wave (ID 11)
             map[3] = "Sound/eThunder.wav";               // Lightning (ID 3)
@@ -306,7 +318,7 @@ namespace Client.Data.BMD
             map[16] = "Sound/eSoulBarrier.wav";          // Soul Barrier (ID 16)
             map[17] = "Sound/sMagic.wav";                // Energy Ball (ID 17)
 
-            // MIXED SKILLS
+            // 通用技能。
             map[52] = "Sound/ePiercing.wav";             // Penetration (ID 52)
             map[51] = "Sound/eIceArrow.wav";             // Ice Arrow (ID 51)
             map[49] = "Sound/sKnightSkill1.wav";         // Fire Breath (ID 49)
@@ -314,12 +326,12 @@ namespace Client.Data.BMD
             map[48] = "Sound/eSwellLife.wav";            // Greater Fortitude (ID 48)
             map[56] = "Sound/eRaidShoot.wav";            // Raid (ID 56)
 
-            // DARK LORD SKILLS
+            // 黑暗领主技能。
             map[62] = "Sound/sDarkEarthQuake.wav";       // Earthshake (ID 62)
             map[61] = "Sound/eFirebust.wav";             // Fire Burst (ID 61)
             map[78] = "Sound/Darklord_firescream.wav";   // Fire Scream (ID 78)
 
-            // SUMMONER SKILLS
+            // 召唤术士技能。
             map[214] = "Sound/SE_Ch_summoner_skill07_lifedrain.wav";      // Drain Life (ID 214)
             map[219] = "Sound/SE_Ch_summoner_skill03_sleep.wav";          // Sleep (ID 219)
             map[215] = "Sound/SE_Ch_summoner_skill08_chainlightning.wav"; // Chain Lightning (ID 215)
@@ -327,7 +339,7 @@ namespace Client.Data.BMD
             map[221] = "Sound/SE_Ch_summoner_weakness.wav";               // Weakness (ID 221)
             map[222] = "Sound/SE_Ch_summoner_innovation.wav";             // Innovation (ID 222)
 
-            // MASTER SKILLS
+            // 大师技能。
             map[218] = "Sound/Berserker.wav";            // Berserker (ID 218)
             map[230] = "Sound/lightning_shock.wav";      // Lightning Shock (ID 230)
             map[237] = "Sound/gigantic_storm.wav";       // Gigantic Storm (ID 237)
@@ -338,7 +350,7 @@ namespace Client.Data.BMD
             map[235] = "Sound/multi_shot.wav";           // Multi-Shot (ID 235)
             map[234] = "Sound/recover.wav";              // Recovery (ID 234)
 
-            // RAGE FIGHTER SKILLS
+            // 狂战士技能。
             map[263] = "Sound/Ragefighter/Rage_Darkside.wav";    // Darkside (ID 263)
             map[265] = "Sound/Ragefighter/Rage_Dragonlower.wav"; // Dragon Lore (ID 265)
             map[264] = "Sound/Ragefighter/Rage_Dragonkick.wav";  // Dragon Slayer (ID 264)

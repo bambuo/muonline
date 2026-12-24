@@ -1,8 +1,7 @@
 // GodotClient/src/UI/InventoryWindow.cs
-// MU-style inventory window: dark panel with the gold trim, 8×8 slot grid
-// (slots 12..75 in S6 numbering). Each occupied slot renders the item's real
-// BMD model as a cached 64×64 thumbnail; until it is ready (or when the data
-// pack has no icon model) the slot shows its group tint and item number.
+// MU 风格背包窗口：带金色边框的深色面板，8×8 槽位网格（S6 编号 12..75）。
+// 每个已占用槽位都会将道具的真实 BMD 模型渲染为缓存的 64×64 缩略图；
+// 在缩略图准备完成前（或数据包没有对应图标模型时），槽位显示分组底色与道具编号。
 
 using System.Collections.Generic;
 using Godot;
@@ -11,14 +10,13 @@ namespace MuGodotClient.UI
 {
     public partial class InventoryWindow : PanelContainer
     {
-        private const int FirstBagSlot = 12;   // 0..11 = equipped, 12.. = bag
+        private const int FirstBagSlot = 12;   // 0..11 为已装备槽位，12 起为背包
         private const int Columns = 8;
         private const int Rows = 8;
 
         private readonly Dictionary<byte, Panel> _slots = new();
 
-        /// <summary>Raised when the player drags an item between slots:
-        /// (fromSlot, toSlot, itemData) — the host sends the 0x32 request.</summary>
+        /// <summary>玩家在槽位之间拖拽道具时触发：(fromSlot, toSlot, itemData)，宿主据此发送 0x32 请求。</summary>
         public event System.Action<byte, byte, byte[]>? ItemMoveRequested;
 
         private Client.Main.Core.Client.CharacterState _state;
@@ -28,8 +26,7 @@ namespace MuGodotClient.UI
         {
             AddThemeStyleboxOverride("panel", MuTheme.PanelStyle(6));
 
-            // Right side of the screen, vertically centered — the original
-            // client docks the inventory on the right.
+            // 位于屏幕右侧并垂直居中——与原客户端一样停靠在右侧。
             SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
             OffsetLeft = -300;
             OffsetRight = -20;
@@ -95,7 +92,8 @@ namespace MuGodotClient.UI
             }
         }
 
-        /// <summary>Re-renders the grid from the shared CharacterState.</summary>
+        /// <summary>根据共享的 CharacterState 重新渲染网格。</summary>
+        /// <param name="state">当前角色状态。</param>
         public void RefreshFrom(Client.Main.Core.Client.CharacterState state)
         {
             _state = state;
@@ -155,12 +153,12 @@ namespace MuGodotClient.UI
             }
         }
 
-        // ── drag & drop: Godot control drag protocol ──
+        // ── 拖放：Godot 控件拖拽协议 ──
 
         private void MakeSlotDraggable(Panel cell, byte slot)
         {
-            // _GetDragData/_CanDropData/_DropData are instance methods on the
-            // control itself — hook them through a thin subclass.
+            // _GetDragData/_CanDropData/_DropData 是控件自身的实例方法，
+            // 因此通过一个轻量级子类进行挂接。
             var hook = new SlotCell(this, slot)
             {
                 CustomMinimumSize = new Vector2(32, 32),
@@ -187,7 +185,7 @@ namespace MuGodotClient.UI
                 if (items == null || !items.TryGetValue(_slot, out var data))
                     return default;
 
-                // Drag preview: the slot icon follows the cursor.
+                // 拖拽预览：槽位图标跟随光标移动。
                 var preview = new TextureRect
                 {
                     Texture = GetParent().GetChildOrNull<TextureRect>(0)?.Texture,
@@ -231,21 +229,23 @@ namespace MuGodotClient.UI
             BorderWidthLeft = 1, BorderWidthRight = 1,
         };
 
-        /// <summary>Distinguishing tint per classic item group.</summary>
+        /// <summary>经典道具分组对应的区分底色。</summary>
+        /// <param name="group">道具分组编号。</param>
+        /// <returns>该分组的槽位底色。</returns>
         private static Color GroupColor(byte group) => group switch
         {
-            0 => new Color(0.55f, 0.30f, 0.25f),   // swords
-            1 => new Color(0.30f, 0.45f, 0.55f),   // axes/spears
-            2 => new Color(0.30f, 0.55f, 0.35f),   // bows
-            4 => new Color(0.60f, 0.50f, 0.20f),   // scepters
-            5 => new Color(0.45f, 0.30f, 0.55f),   // staves
-            7 => new Color(0.70f, 0.45f, 0.20f),   // helms
-            8 => new Color(0.20f, 0.45f, 0.60f),   // armor
-            9 => new Color(0.25f, 0.40f, 0.55f),   // pants
-            10 => new Color(0.55f, 0.40f, 0.60f),  // gloves
-            11 => new Color(0.45f, 0.35f, 0.25f),  // boots
-            13 => new Color(0.80f, 0.55f, 0.15f),  // jewels
-            14 => new Color(0.75f, 0.25f, 0.25f),  // potions
+            0 => new Color(0.55f, 0.30f, 0.25f),   // 剑
+            1 => new Color(0.30f, 0.45f, 0.55f),   // 斧/矛
+            2 => new Color(0.30f, 0.55f, 0.35f),   // 弓
+            4 => new Color(0.60f, 0.50f, 0.20f),   // 权杖
+            5 => new Color(0.45f, 0.30f, 0.55f),   // 法杖
+            7 => new Color(0.70f, 0.45f, 0.20f),   // 头盔
+            8 => new Color(0.20f, 0.45f, 0.60f),   // 铠甲
+            9 => new Color(0.25f, 0.40f, 0.55f),   // 护腿
+            10 => new Color(0.55f, 0.40f, 0.60f),  // 手套
+            11 => new Color(0.45f, 0.35f, 0.25f),  // 靴子
+            13 => new Color(0.80f, 0.55f, 0.15f),  // 珠宝
+            14 => new Color(0.75f, 0.25f, 0.25f),  // 药水
             _ => new Color(0.45f, 0.45f, 0.48f),
         };
     }

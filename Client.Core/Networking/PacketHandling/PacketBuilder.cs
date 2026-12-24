@@ -10,14 +10,14 @@ using MUnique.OpenMU.Network.Packets.ConnectServer;
 namespace Client.Main.Networking.PacketHandling
 {
     /// <summary>
-    /// Builds outgoing network packets for game and connect server communication.
+    /// 构建用于游戏服务器和连接服务器通信的传出网络数据包。
     /// </summary>
     public static class PacketBuilder
     {
-        // ──────────────────────── Game Server Packets ─────────────────────────
+        // ──────────────────────── 游戏服务器数据包 ─────────────────────────
 
         /// <summary>
-        /// Builds a login packet using the long-password format.
+        /// 使用长密码格式构建登录数据包。
         /// </summary>
         public static int BuildLoginPacket(
             IBufferWriter<byte> writer,
@@ -31,7 +31,7 @@ namespace Client.Main.Networking.PacketHandling
             var memory = writer.GetMemory(length).Slice(0, length);
             var packet = new LoginLongPassword(memory);
 
-            // Prepare spans to avoid allocations
+            // 准备 Span 以避免内存分配。
             Span<byte> userSpan = stackalloc byte[packet.Username.Length];
             Span<byte> passSpan = stackalloc byte[packet.Password.Length];
 
@@ -41,7 +41,7 @@ namespace Client.Main.Networking.PacketHandling
             userSpan.CopyTo(packet.Username);
             passSpan.CopyTo(packet.Password);
 
-            // XOR3 encryption in-place
+            // 原地执行 XOR3 加密。
             EncryptXor3(packet.Username, xor3Keys);
             EncryptXor3(packet.Password, xor3Keys);
 
@@ -53,7 +53,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet requesting the character list.
+        /// 构建请求角色列表的数据包。
         /// </summary>
         public static int BuildRequestCharacterListPacket(IBufferWriter<byte> writer)
         {
@@ -64,7 +64,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet for sending a public chat message.
+        /// 构建发送公共聊天消息的数据包。
         /// </summary>
         public static int BuildPublicChatMessagePacket(
             IBufferWriter<byte> writer,
@@ -82,7 +82,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a whisper (private chat) packet.
+        /// 构建密语（私聊）数据包。
         /// </summary>
         public static int BuildWhisperMessagePacket(
             IBufferWriter<byte> writer,
@@ -100,7 +100,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet to select a character by name.
+        /// 构建按名称选择角色的数据包。
         /// </summary>
         public static int BuildSelectCharacterPacket(
             IBufferWriter<byte> writer,
@@ -115,7 +115,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a logout request packet with the specified logout type.
+        /// 构建带指定登出类型的登出请求数据包。
         /// </summary>
         public static int BuildLogoutRequestPacket(
             IBufferWriter<byte> writer,
@@ -138,7 +138,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet for an instant move (teleport) request.
+        /// 构建瞬间移动（传送）请求数据包。
         /// </summary>
         public static int BuildInstantMoveRequestPacket(
             IBufferWriter<byte> writer,
@@ -155,7 +155,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a walk request packet with a sequence of direction steps.
+        /// 构建包含方向步序列的行走请求数据包。
         /// </summary>
         public static int BuildWalkRequestPacket(
             IBufferWriter<byte> writer,
@@ -189,7 +189,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet requesting to pick up an item by ID.
+        /// 构建按 ID 请求拾取道具的数据包。
         /// </summary>
         public static int BuildPickupItemRequestPacket(
             IBufferWriter<byte> writer,
@@ -216,13 +216,13 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet requesting to drop an inventory item onto the ground at the specified map tile.
+        /// 构建请求将背包道具丢到地图指定地块的数据包。
         /// </summary>
-        /// <param name="writer">The buffer writer.</param>
-        /// <param name="tileX">Target tile X on the map.</param>
-        /// <param name="tileY">Target tile Y on the map.</param>
-        /// <param name="inventorySlot">Inventory slot index (including server offset).</param>
-        /// <returns>The length of the built packet.</returns>
+        /// <param name="writer">缓冲区写入器。</param>
+        /// <param name="tileX">目标地块在地图上的 X 坐标。</param>
+        /// <param name="tileY">目标地块在地图上的 Y 坐标。</param>
+        /// <param name="inventorySlot">背包槽位索引，包含服务端偏移。</param>
+        /// <returns>构建出的数据包长度。</returns>
         public static int BuildDropItemRequestPacket(
             IBufferWriter<byte> writer,
             byte tileX,
@@ -239,7 +239,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a packet to request an animation or rotation.
+        /// 构建请求播放动画或转向的数据包。
         /// </summary>
         public static int BuildAnimationRequestPacket(
             IBufferWriter<byte> writer,
@@ -256,15 +256,15 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds an ItemMoveRequest (with item data), typically for Season 6.
+        /// 构建包含道具数据的 ItemMoveRequest，通常用于 Season 6。
         /// </summary>
-        /// <param name="writer">Output writer.</param>
-        /// <param name="fromStorage">Source storage kind.</param>
-        /// <param name="fromSlot">Source slot.</param>
-        /// <param name="itemData">Item raw data (expected length 12 for S6).</param>
-        /// <param name="toStorage">Target storage kind.</param>
-        /// <param name="toSlot">Target slot.</param>
-        /// <returns>Packet length.</returns>
+        /// <param name="writer">输出写入器。</param>
+        /// <param name="fromStorage">源存储类型。</param>
+        /// <param name="fromSlot">源槽位。</param>
+        /// <param name="itemData">道具原始数据，S6 中预期长度为 12 字节。</param>
+        /// <param name="toStorage">目标存储类型。</param>
+        /// <param name="toSlot">目标槽位。</param>
+        /// <returns>数据包长度。</returns>
         public static int BuildItemMoveRequestPacket(
             IBufferWriter<byte> writer,
             ItemStorageKind fromStorage,
@@ -278,7 +278,7 @@ namespace Client.Main.Networking.PacketHandling
             var packet = new ItemMoveRequest(memory);
             packet.FromStorage = fromStorage;
             packet.FromSlot = fromSlot;
-            // ItemData must fit into the packet span (12 bytes expected on S6)
+            // ItemData 必须能放入数据包缓冲区，S6 中预期为 12 字节。
             var dest = packet.ItemData;
             itemData.Slice(0, Math.Min(dest.Length, itemData.Length)).CopyTo(dest);
             packet.ToStorage = toStorage;
@@ -287,7 +287,7 @@ namespace Client.Main.Networking.PacketHandling
         }
 
         /// <summary>
-        /// Builds a short ItemMoveRequestExtended (storages + slots only).
+        /// 构建精简的 ItemMoveRequestExtended，仅包含存储类型和槽位。
         /// </summary>
         public static int BuildItemMoveRequestExtendedPacket(
             IBufferWriter<byte> writer,
@@ -308,7 +308,7 @@ namespace Client.Main.Networking.PacketHandling
 
 
         /// <summary>
-        /// Builds a skill usage request packet using TargetedSkill.
+        /// 使用 TargetedSkill 构建技能使用请求数据包。
         /// </summary>
         public static int BuildSkillRequestPacket(
             IBufferWriter<byte> writer,
@@ -327,7 +327,7 @@ namespace Client.Main.Networking.PacketHandling
 
 
         /// <summary>
-        /// Builds an area skill hit packet (damage application) for Season 6+ (C3 DB).
+        /// 构建用于 Season 6+ 的范围技能命中数据包以结算伤害（C3 DB）。
         /// </summary>
         public static int BuildAreaSkillHitPacket(
             IBufferWriter<byte> writer,
@@ -360,10 +360,10 @@ namespace Client.Main.Networking.PacketHandling
         }
 
 
-        // ──────────────────────────── Helpers ─────────────────────────────
+        // ──────────────────────────── 辅助方法 ─────────────────────────────
 
         /// <summary>
-        /// Applies XOR-3 encryption to the provided span in place.
+        /// 对传入的 Span 原地执行 XOR-3 加密。
         /// </summary>
         private static void EncryptXor3(Span<byte> data, byte[] xor3Keys)
         {

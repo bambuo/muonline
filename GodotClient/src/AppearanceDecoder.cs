@@ -1,8 +1,7 @@
 // GodotClient/src/AppearanceDecoder.cs
-// Decodes the Season 6 appearance blob into per-slot item numbers, groups,
-// item levels and Excellent/Ancient flags, plus wings and pet/helper flags.
-// Standard 18-byte blobs are decoded with the S6 bit layout; extended
-// 25/27-byte blobs come from the shared Client.Core AppearanceData parser.
+// 将 Season 6 外观数据解析为各槽位的道具编号、分组、道具等级与卓越/远古标志，
+// 以及翅膀和宠物/辅助道具标志。标准 18 字节数据使用 S6 位布局解析；
+// 扩展 25/27 字节数据复用 Client.Core 中的 AppearanceData 解析器。
 
 using System;
 using System.IO;
@@ -10,7 +9,7 @@ using Client.Main.Models;
 
 namespace MuGodotClient
 {
-    /// <summary>Per-slot item data decoded from the appearance blob.</summary>
+    /// <summary>从外观数据解析出的各槽位道具信息。</summary>
     public readonly record struct DecodedAppearance(
         int CharacterClassNumber,
         int Helm, int Armor, int Pants, int Gloves, int Boots,
@@ -46,7 +45,7 @@ namespace MuGodotClient
 
         public int WingLevel { get; init; }
         public int WingType { get; init; }
-        /// <summary>Exact wing item index for extended appearance; -1 otherwise.</summary>
+        /// <summary>扩展外观中的精确翅膀道具索引；其他格式为 -1。</summary>
         public int WingItemIndex { get; init; } = -1;
         public bool HasWings => WingItemIndex >= 0 || (WingLevel > 0 && WingType > 0);
 
@@ -63,9 +62,9 @@ namespace MuGodotClient
 
     public static class AppearanceDecoder
     {
-        // Armor-slot layout (from AppearanceSerializer.WritePreviewCharSet):
-        //   item number = low nibble + (empty/multi bit ? 16 : 0) + groupNibble * 32
-        //   an all-ones pattern (0xFF / 0x1FF) marks an empty slot.
+        // 防具槽位布局（来自 AppearanceSerializer.WritePreviewCharSet）：
+        //   道具编号 = 低半字节 + （空位/多位标志 ? 16 : 0）+ groupNibble * 32
+        //   全 1 模式（0xFF / 0x1FF）表示空槽位。
         private readonly record struct SlotRead(int ByteIndex, bool HighNibble, byte EmptyMask, int GroupIndex, bool GroupHigh);
 
         private static readonly SlotRead Helm = new(3, true, 0x80, 13, false);
@@ -79,9 +78,8 @@ namespace MuGodotClient
             if (appearance.Length < 18)
                 return DecodedAppearance.Empty;
 
-            // Client.Core already knows the standard 18-byte and extended
-            // 25/27-byte layouts, including the glow level / Excellent / Ancient
-            // bits. Reuse it for the flags while keeping the S6 slot decoder below.
+            // Client.Core 已支持标准 18 字节与扩展 25/27 字节布局，包括流光等级、
+            // 卓越/远古位；这里复用其标志解析，同时保留下方 S6 槽位解码逻辑。
             var flags = new AppearanceData(appearance.ToArray());
             var wing = flags.WingInfo;
 
@@ -187,7 +185,7 @@ namespace MuGodotClient
             bool multiBit = (a[9] & slot.EmptyMask) != 0;
             int groupNibble = slot.GroupHigh ? (a[slot.GroupIndex] >> 4) & 0x0F : a[slot.GroupIndex] & 0x0F;
 
-            // The empty marker sets every bit of the number (0x1FF).
+            // 空槽标记会把编号的所有位都置 1（0x1FF）。
             if (nibble == 0x0F && multiBit && groupNibble == 0x0F)
                 return -1;
             return nibble + (multiBit ? 16 : 0) + groupNibble * 32;
@@ -206,7 +204,7 @@ namespace MuGodotClient
             return (a[groupByte] >> 5) & 0x07;
         }
 
-        /// <summary>Armor-class slot → Player part file (null when empty/missing).</summary>
+        /// <summary>防具槽位 → Player 部件文件（空槽或缺失时返回 null）。</summary>
         public static string ResolveArmorPart(string dataRoot, string prefix, int number)
         {
             if (number <= 0)
@@ -220,7 +218,7 @@ namespace MuGodotClient
             return null;
         }
 
-        /// <summary>Right/left hand item → Item model file (null when empty/missing).</summary>
+        /// <summary>左右手道具 → Item 模型文件（空槽或缺失时返回 null）。</summary>
         public static string ResolveWeaponPart(string dataRoot, int handNumber, int group = 0)
         {
             if (handNumber <= 0)
@@ -231,8 +229,7 @@ namespace MuGodotClient
                 if (resolved != null)
                     return resolved;
             }
-            // Fallback for an appearance value whose group is missing: the
-            // historical implementation only knew the SwordNN naming scheme.
+            // 外观分组缺失时的回退：历史实现只认识 SwordNN 命名规则。
             var legacy = $"{dataRoot}/Item/Sword{handNumber:D2}.bmd";
             return File.Exists(legacy) ? legacy : null;
         }

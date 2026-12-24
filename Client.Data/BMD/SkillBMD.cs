@@ -1,17 +1,17 @@
 namespace Client.Data.BMD
 {
     /// <summary>
-    /// Skill types based on usage pattern (Area/Target/Self).
+    /// 根据施放方式划分的技能类型（范围、目标、自身）。
     /// </summary>
     public enum SkillType : byte
     {
-        Target = 0,  // Requires target selection
-        Area = 1,    // Area effect / directional
-        Self = 2     // Self-cast / buff
+        Target = 0,  // 需要选择目标。
+        Area = 1,    // 范围效果或方向性技能。
+        Self = 2     // 对自身施放或施加增益。
     }
 
     /// <summary>
-    /// Skill use type classification.
+    /// 技能使用类型分类。
     /// </summary>
     public enum SkillUseType : byte
     {
@@ -23,7 +23,7 @@ namespace Client.Data.BMD
     }
 
     /// <summary>
-    /// Type of skill effect.
+    /// 技能效果类型。
     /// </summary>
     public enum TypeSkill : int
     {
@@ -35,84 +35,84 @@ namespace Client.Data.BMD
     }
 
     /// <summary>
-    /// Represents a skill definition loaded from <c>skill*.bmd</c> files.
-    /// Field layout matches the original MU client <c>SKILL_ATTRIBUTE</c>.
+    /// 表示从 <c>skill*.bmd</c> 文件加载的技能定义。
+    /// 字段布局与原版 MU 客户端的 <c>SKILL_ATTRIBUTE</c> 一致。
     /// </summary>
     public sealed class SkillBMD
     {
-        /// <summary>Maximum number of duty class requirements stored per skill.</summary>
+        /// <summary>每个技能保存的职责职业要求数量上限。</summary>
         public const int MaxDutyClass = 3;
 
-        /// <summary>Maximum number of class requirements stored per skill.</summary>
+        /// <summary>每个技能保存的职业要求数量上限。</summary>
         public const int MaxClass = 7;
 
-        /// <summary>Skill name (UTF-8 in file, exposed as UTF-16 string).</summary>
+        /// <summary>技能名称（文件中使用 UTF-8 编码，对外以 UTF-16 字符串表示）。</summary>
         public string Name { get; set; } = string.Empty;
 
-        /// <summary>Required character level.</summary>
+        /// <summary>所需角色等级。</summary>
         public ushort RequiredLevel { get; set; }
 
-        /// <summary>Base damage value.</summary>
+        /// <summary>基础伤害值。</summary>
         public ushort Damage { get; set; }
 
-        /// <summary>Mana cost per cast.</summary>
+        /// <summary>每次施放消耗的魔法值。</summary>
         public ushort ManaCost { get; set; }
 
-        /// <summary>Ability Gauge (AG) cost per cast.</summary>
+        /// <summary>每次施放消耗的技能值（AG）。</summary>
         public ushort AbilityGaugeCost { get; set; }
 
-        /// <summary>Effective range of the skill.</summary>
+        /// <summary>技能的有效距离。</summary>
         public uint Distance { get; set; }
 
-        /// <summary>Cooldown delay in milliseconds.</summary>
+        /// <summary>冷却时间，单位为毫秒。</summary>
         public int Delay { get; set; }
 
-        /// <summary>Required Energy stat.</summary>
+        /// <summary>所需智力属性。</summary>
         public int RequiredEnergy { get; set; }
 
-        /// <summary>Required Command/Leadership stat.</summary>
+        /// <summary>所需统率属性。</summary>
         public ushort RequiredLeadership { get; set; }
 
-        /// <summary>Mastery group (original client terminology).</summary>
+        /// <summary>大师技能分组（沿用原版客户端术语）。</summary>
         public byte MasteryType { get; set; }
 
-        /// <summary>Skill use type (normal, master, brand, etc.).</summary>
+        /// <summary>技能使用类型（普通、大师、印记等）。</summary>
         public byte SkillUseType { get; set; }
 
-        /// <summary>Brand identifier (DWORD in the original client).</summary>
+        /// <summary>印记标识符（原版客户端中为 DWORD）。</summary>
         public uint SkillBrand { get; set; }
 
-        /// <summary>Required kill count.</summary>
+        /// <summary>所需击杀数量。</summary>
         public byte KillCount { get; set; }
 
-        /// <summary>Per-duty class requirements (length = <see cref="MaxDutyClass"/>).</summary>
+        /// <summary>各职责职业的要求（长度为 <see cref="MaxDutyClass"/>）。</summary>
         public byte[] RequireDutyClass { get; } = new byte[MaxDutyClass];
 
-        /// <summary>Per-class requirements (length = <see cref="MaxClass"/>).</summary>
+        /// <summary>各职业的要求（长度为 <see cref="MaxClass"/>）。</summary>
         public byte[] RequireClass { get; } = new byte[MaxClass];
 
-        /// <summary>Skill rank value from the client data.</summary>
+        /// <summary>客户端数据中记录的技能阶级值。</summary>
         public byte SkillRank { get; set; }
 
-        /// <summary>Icon index used in UI.</summary>
+        /// <summary>界面使用的技能图标索引。</summary>
         public ushort MagicIcon { get; set; }
 
-        /// <summary>High-level skill classification used by the client.</summary>
+        /// <summary>客户端使用的高层技能分类。</summary>
         public TypeSkill Type { get; set; } = TypeSkill.None;
 
-        /// <summary>Required Strength stat.</summary>
+        /// <summary>所需力量属性。</summary>
         public int RequiredStrength { get; set; }
 
-        /// <summary>Required Dexterity stat.</summary>
+        /// <summary>所需敏捷属性。</summary>
         public int RequiredDexterity { get; set; }
 
-        /// <summary>Item skill flag (0 = normal skill).</summary>
+        /// <summary>道具技能标记（0 表示普通技能）。</summary>
         public byte ItemSkill { get; set; }
 
-        /// <summary>True if the skill deals damage.</summary>
+        /// <summary>指示技能是否造成伤害。</summary>
         public bool IsDamage { get; set; }
 
-        /// <summary>Effect ID used by the client (see original resources).</summary>
+        /// <summary>客户端使用的效果 ID（参见原始资源）。</summary>
         public ushort Effect { get; set; }
 
     }

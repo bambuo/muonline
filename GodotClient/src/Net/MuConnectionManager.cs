@@ -1,7 +1,7 @@
 // GodotClient/src/Net/MuConnectionManager.cs
-// Ported from Client.Main/Networking/ConnectionManager.cs for the Godot client.
-// Same connection semantics: sequential ConnectServer -> GameServer connections,
-// optional SimpleModulus+Xor32 encryption, event-driven packet receive loop.
+// 从 Client.Main/Networking/ConnectionManager.cs 移植到 Godot 客户端。
+// 保持相同的连接语义：顺序建立 ConnectServer → GameServer 连接，
+// 可选启用 SimpleModulus+Xor32 加密，以及事件驱动的数据包接收循环。
 
 using System;
 using System.Linq;
@@ -102,7 +102,7 @@ namespace MuGodotClient.Net
             }
         }
 
-        /// <summary>Starts the background receive loop after a successful ConnectAsync.</summary>
+        /// <summary>在 ConnectAsync 成功后启动后台接收循环。</summary>
         public void StartReceiving()
         {
             var connection = _connection;
@@ -135,7 +135,7 @@ namespace MuGodotClient.Net
             if (connection != null)
             {
                 try { await connection.DisconnectAsync(); }
-                catch { /* ignore */ }
+                catch { /* 忽略 */ }
             }
 
             if (socket != null)
@@ -151,7 +151,7 @@ namespace MuGodotClient.Net
             cts?.Dispose();
             if (connection != null)
             {
-                try { await connection.DisconnectAsync(); } catch { /* ignore */ }
+                try { await connection.DisconnectAsync(); } catch { /* 忽略 */ }
             }
             socket?.Dispose();
         }

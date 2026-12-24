@@ -1,13 +1,13 @@
 // Client.Main/MathTypes/VectorExtensions.cs
-// Extension helpers XNA offered but System.Numerics does not.
+// 提供 XNA 支持而 System.Numerics 不支持的扩展辅助方法。
 
 using System.Numerics;
 
 namespace Client.Main.MathTypes
 {
     /// <summary>
-    /// XNA-style canonical direction vectors (right-handed, Forward = -Z).
-    /// System.Numerics has no such static properties.
+    /// 兼容 XNA 风格的规范方向向量（右手坐标系，Forward = -Z）。
+    /// System.Numerics 没有对应的静态属性。
     /// </summary>
     public static class Vectors
     {
@@ -29,7 +29,7 @@ namespace Client.Main.MathTypes
         public static Vector2 ToVector2(this Point p) => new(p.X, p.Y);
         public static Point ToPoint(this Vector2 v) => new((int)v.X, (int)v.Y);
 
-        /// <summary>XNA Matrix had a linear indexer over M11..M44; System.Numerics does not.</summary>
+        /// <summary>XNA Matrix 支持对 M11..M44 的线性索引器，System.Numerics 不支持。</summary>
         public static float GetElement(this Matrix4x4 m, int index) => index switch
         {
             0 => m.M11, 1 => m.M12, 2 => m.M13, 3 => m.M14,
@@ -39,7 +39,7 @@ namespace Client.Main.MathTypes
             _ => throw new System.IndexOutOfRangeException(),
         };
 
-        // XNA Matrix base-vector accessors, method syntax.
+        // 兼容 XNA Matrix 的基础向量访问器，使用方法语法。
         public static Vector3 Right(this Matrix4x4 m) => new(m.M11, m.M12, m.M13);
         public static Vector3 Left(this Matrix4x4 m) => -new Vector3(m.M11, m.M12, m.M13);
         public static Vector3 Up(this Matrix4x4 m) => new(m.M21, m.M22, m.M23);

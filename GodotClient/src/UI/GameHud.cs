@@ -1,8 +1,7 @@
 // GodotClient/src/UI/GameHud.cs
-// MU-style HUD laid out with responsive anchors: HP orb bottom-left, MP orb
-// bottom-right, skill/exp bars along the frame. Dark panels with gold trim,
-// matching the original client's palette. All values are placeholder until
-// CharacterState is wired into the scene flow.
+// 使用响应式锚点布局的 MU 风格 HUD：左下为生命球、右下为魔法球，
+// 经验/技能条沿画面边缘排列。深色面板配金色边框，配色与原客户端一致。
+// 在 CharacterState 接入场景流程前，所有数值均为占位值。
 
 using Godot;
 
@@ -23,8 +22,8 @@ namespace MuGodotClient.UI
 
         public override void _Ready()
         {
-            // Anchors AND offsets: a code-created root Control under a CanvasLayer
-            // gets no size from anchors alone.
+            // 同时设置锚点与偏移：代码创建的根 Control 放在 CanvasLayer 下时，
+            // 仅靠锚点无法获得尺寸。
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             MouseFilter = MouseFilterEnum.Ignore;
 
@@ -70,7 +69,7 @@ namespace MuGodotClient.UI
             bottom.AddThemeConstantOverride("separation", 14);
             AddChild(bottom);
 
-            // HP orb (bottom-left)
+            // 生命球（左下）
             var hpPanel = MakePanel();
             bottom.AddChild(hpPanel);
             var hpBox = new VBoxContainer();
@@ -84,7 +83,7 @@ namespace MuGodotClient.UI
             _hpText = MakeValueText();
             hpBox.AddChild(_hpText);
 
-            // Skill quick slots (center)
+            // 技能快捷栏（居中）
             var center = MakePanel();
             center.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             bottom.AddChild(center);
@@ -95,7 +94,7 @@ namespace MuGodotClient.UI
             for (int i = 0; i < 8; i++)
                 _skillBar.AddChild(MakeSlot(i == 0 ? "Q" : (i + 1).ToString()));
 
-            // MP orb (bottom-right)
+            // 魔法球（右下）
             var mpPanel = MakePanel();
             bottom.AddChild(mpPanel);
             var mpBox = new VBoxContainer();
@@ -137,7 +136,7 @@ namespace MuGodotClient.UI
             _expBar.Value = Mathf.Clamp(expPercent, 0, 100);
         }
 
-        // ───────────────────────── style helpers ─────────────────────────
+        // ───────────────────────── 样式辅助方法 ─────────────────────────
 
         private static PanelContainer MakePanel()
         {
@@ -230,8 +229,10 @@ namespace MuGodotClient.UI
             return slot;
         }
 
-        /// <summary>Quick-bar slot: draws the original skill icon when available
-        /// (slot index 0..7, the Q slot is 0), otherwise a text caption.</summary>
+        /// <summary>快捷栏槽位：存在原版技能图标时显示图标（槽位 0..7，Q 键为 0），否则显示文字标题。</summary>
+        /// <param name="slotIndex">快捷栏槽位索引（0..7）。</param>
+        /// <param name="caption">无图标时显示的文字标题。</param>
+        /// <param name="icon">可选的技能图标纹理。</param>
         public void SetQuickSkill(int slotIndex, string caption, Texture2D icon = null)
         {
             if (slotIndex < 0 || slotIndex >= _skillBar.GetChildCount())

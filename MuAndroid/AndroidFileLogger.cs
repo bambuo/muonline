@@ -12,8 +12,8 @@ using System.Threading.Tasks;
 namespace MuAndroid
 {
     /// <summary>
-    /// File logger provider for Android that writes logs to Downloads folder.
-    /// Uses MediaStore API for Android 10+ compatibility.
+    /// Android 文件日志提供程序，将日志写入 Downloads 文件夹。
+    /// 使用 MediaStore API 兼容 Android 10 及以上版本。
     /// </summary>
     public class AndroidFileLoggerProvider : ILoggerProvider
     {
@@ -100,7 +100,7 @@ namespace MuAndroid
             var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             var fileName = $"MuAndroid_{timestamp}.log";
 
-            // Try legacy path first (Android < 10)
+            // 优先尝试旧版存储路径（Android 10 之前）。
             try
             {
                 var downloadsPath = Android.OS.Environment
@@ -110,16 +110,16 @@ namespace MuAndroid
                 _logFilePath = Path.Combine(downloadsPath, fileName);
                 Directory.CreateDirectory(downloadsPath);
 
-                // Test write
+                // 测试写入。
                 File.WriteAllText(_logFilePath, $"=== MuAndroid Log Started at {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===\n");
             }
             catch
             {
-                // Android 10+ requires MediaStore API
+                // Android 10 及以上版本需要使用 MediaStore API。
                 _logFilePath = CreateFileViaMediaStore(fileName);
             }
 
-            // Start background writer thread
+            // 启动后台写入线程。
             _writerThread = new Thread(WriterLoop)
             {
                 IsBackground = true,
@@ -130,7 +130,7 @@ namespace MuAndroid
 
         private string CreateFileViaMediaStore(string fileName)
         {
-            // MediaStore API is only available on Android 10+ (API 29)
+            // MediaStore API 仅在 Android 10 及以上版本（API 29）中可用。
             if (!OperatingSystem.IsAndroidVersionAtLeast(29))
                 return null;
 
@@ -170,7 +170,7 @@ namespace MuAndroid
                 }
                 catch (OperationCanceledException)
                 {
-                    // Logger is being disposed
+                    // 日志记录器正在释放。
                 }
             }
         }
@@ -183,18 +183,18 @@ namespace MuAndroid
             {
                 try
                 {
-                    // Wait for log entry with timeout
+                    // 等待日志条目，并设置超时。
                     if (_logQueue.TryTake(out var logEntry, 500, _cts.Token))
                     {
                         buffer.AppendLine(logEntry);
 
-                        // Batch write: collect more entries if available
+                        // 批量写入：如果还有日志条目，则继续收集。
                         while (_logQueue.TryTake(out logEntry, 0) && buffer.Length < 32768)
                         {
                             buffer.AppendLine(logEntry);
                         }
 
-                        // Write to file
+                        // 写入文件。
                         FlushToFile(buffer.ToString());
                         buffer.Clear();
                     }
@@ -209,7 +209,7 @@ namespace MuAndroid
                 }
             }
 
-            // Final flush
+            // 最终刷新。
             if (buffer.Length > 0)
             {
                 FlushToFile(buffer.ToString());
@@ -227,7 +227,7 @@ namespace MuAndroid
             }
             catch
             {
-                // If legacy path fails, try MediaStore
+                // 旧版路径写入失败时，改用 MediaStore。
                 FlushViaMediaStore(content);
             }
         }
@@ -242,7 +242,7 @@ namespace MuAndroid
                 var ctx = Application.Context;
                 var fileName = Path.GetFileName(_logFilePath);
 
-                // Query for existing file
+                // 查询已存在的文件。
                 var selection = $"{MediaStore.IMediaColumns.DisplayName} = ?";
                 var selectionArgs = new[] { fileName };
 

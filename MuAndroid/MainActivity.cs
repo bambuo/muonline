@@ -34,17 +34,17 @@ namespace MuAndroid
         private View _view;
 
         /// <summary>
-        /// Gets the current MainActivity instance.
+        /// 获取当前的 <see cref="MainActivity"/> 实例。
         /// </summary>
         public static MainActivity Instance { get; private set; }
 
         /// <summary>
-        /// Actual screen width in pixels (set before game creation).
+        /// 实际屏幕宽度，单位为像素；在创建游戏实例之前设置。
         /// </summary>
         public static int ScreenWidth { get; private set; }
 
         /// <summary>
-        /// Actual screen height in pixels (set before game creation).
+        /// 实际屏幕高度，单位为像素；在创建游戏实例之前设置。
         /// </summary>
         public static int ScreenHeight { get; private set; }
 
@@ -64,7 +64,7 @@ namespace MuAndroid
         }
 
         /// <summary>
-        /// Gets the real screen size, accounting for navigation bars, notches, etc.
+        /// 获取实际屏幕尺寸，并计入导航栏、刘海等区域。
         /// </summary>
         private void DetermineScreenSize()
         {
@@ -81,7 +81,7 @@ namespace MuAndroid
                 {
                     var displayMetrics = new DisplayMetrics();
 
-                    // Try to get real metrics (includes nav bar, status bar areas)
+                    // 尝试获取真实度量值，其中包含导航栏和状态栏区域。
                     if (Build.VERSION.SdkInt >= BuildVersionCodes.JellyBeanMr1)
                     {
                         WindowManager.DefaultDisplay.GetRealMetrics(displayMetrics);
@@ -95,7 +95,7 @@ namespace MuAndroid
                     ScreenHeight = displayMetrics.HeightPixels;
                 }
 
-                // Ensure landscape orientation (width > height)
+                // 确保采用横向尺寸（宽度大于高度）。
                 if (ScreenHeight > ScreenWidth)
                 {
                     (ScreenWidth, ScreenHeight) = (ScreenHeight, ScreenWidth);
@@ -106,7 +106,7 @@ namespace MuAndroid
             catch (Exception ex)
             {
                 Android.Util.Log.Error("MuAndroid", $"Failed to determine screen size: {ex.Message}");
-                // Fallback
+                // 使用兜底尺寸。
                 ScreenWidth = 1920;
                 ScreenHeight = 1080;
             }
@@ -221,15 +221,15 @@ namespace MuAndroid
                 return decompressedData;
             };
 
-            // Set window flags that don't require InsetsController
+            // 设置不依赖 InsetsController 的窗口标志。
             Window.AddFlags(WindowManagerFlags.KeepScreenOn);
             Window.AddFlags(WindowManagerFlags.Fullscreen);
             RequestLegacyWritePermission();
 
-            // IMPORTANT: Determine screen size BEFORE creating the game
+            // 重要：必须在创建游戏实例之前确定屏幕尺寸。
             DetermineScreenSize();
 
-            // Global crash handler
+            // 注册全局崩溃处理器。
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             {
                 var exception = (Exception)e.ExceptionObject;
@@ -265,8 +265,8 @@ namespace MuAndroid
                 _view = (View)_game.Services.GetService(typeof(View));
                 SetContentView(_view);
 
-                // IMPORTANT: Configure immersive mode AFTER SetContentView
-                // This ensures the DecorView is fully initialized
+                // 重要：必须在 SetContentView 之后配置沉浸模式，
+                // 以确保 DecorView 已完成初始化。
                 HideSystemUI();
 
                 _game.Run();
@@ -283,7 +283,7 @@ namespace MuAndroid
         }
 
         /// <summary>
-        /// Configures immersive fullscreen mode. Must be called after SetContentView.
+        /// 配置沉浸式全屏模式，必须在调用 <c>SetContentView</c> 之后执行。
         /// </summary>
         private void HideSystemUI()
         {
@@ -291,7 +291,7 @@ namespace MuAndroid
             {
                 Window.SetDecorFitsSystemWindows(false);
 
-                // Try to get controller from view first, then window
+                // 优先从视图获取控制器，再回退到窗口。
                 var controller = _view?.WindowInsetsController ?? Window.InsetsController;
 
                 if (controller != null)
@@ -303,7 +303,7 @@ namespace MuAndroid
             }
             else
             {
-#pragma warning disable CS0618 // Obsolete for newer Android versions
+#pragma warning disable CS0618 // 在较新的 Android 版本中已过时。
                 Window.DecorView.SystemUiVisibility = (StatusBarVisibility)(
                     SystemUiFlags.ImmersiveSticky |
                     SystemUiFlags.Fullscreen |
@@ -319,47 +319,47 @@ namespace MuAndroid
             => base.OnRequestPermissionsResult(req, p, res);
 
         /// <summary>
-        /// Intercept key events from soft keyboard and forward to AndroidKeyboard.
+        /// 拦截软键盘按键事件并转发给 <see cref="AndroidKeyboard"/>。
         /// </summary>
         public override bool OnKeyDown(Keycode keyCode, KeyEvent e)
         {
-            // Convert Android Keycode to character
+            // 将 Android Keycode 转换为字符。
             char character = GetCharacterFromKeyEvent(keyCode, e);
 
-            // Convert Android Keycode to MonoGame Keys
+            // 将 Android Keycode 转换为 MonoGame Keys。
             var mgKey = ConvertToMonoGameKeys(keyCode);
 
-            // Debug logging
+            // 输出调试日志。
             Android.Util.Log.Debug("MainActivity", $"OnKeyDown: keyCode={keyCode}, char='{character}' (0x{(int)character:X2}), mgKey={mgKey}");
 
-            // Raise event for TextFieldControl
+            // 触发供 TextFieldControl 使用的事件。
             AndroidKeyboard.RaiseTextInput(character, mgKey);
 
-            // Let the base handle system keys (back, home, etc.)
+            // 交由基类处理系统按键（返回键、主页键等）。
             return base.OnKeyDown(keyCode, e);
         }
 
         private static char GetCharacterFromKeyEvent(Keycode keyCode, KeyEvent e)
         {
-            // Handle special keys first (they don't return valid unicode chars)
+            // 先处理不会返回有效 Unicode 字符的特殊按键。
             switch (keyCode)
             {
                 case Keycode.Del:
-                    return '\b';        // Backspace (ASCII 8)
+                    return '\b';        // 退格键（ASCII 8）。
                 case Keycode.Enter:
-                    return '\r';        // Enter (ASCII 13)
+                    return '\r';        // 回车键（ASCII 13）。
                 case Keycode.Space:
-                    return ' ';         // Space (ASCII 32)
+                    return ' ';         // 空格键（ASCII 32）。
             }
 
-            // Use KeyCharacterMap to get the actual character for regular keys
+            // 使用 KeyCharacterMap 获取普通按键对应的实际字符。
             var unicodeChar = e.GetUnicodeChar(e.MetaState);
-            if (unicodeChar > 0 && unicodeChar < 127) // Valid ASCII
+            if (unicodeChar > 0 && unicodeChar < 127) // 有效的 ASCII 字符。
             {
                 return (char)unicodeChar;
             }
 
-            return '\0'; // Unknown/unsupported key
+            return '\0'; // 未知或不支持的按键。
         }
 
         private Microsoft.Xna.Framework.Input.Keys ConvertToMonoGameKeys(Keycode keyCode)

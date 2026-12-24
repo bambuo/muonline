@@ -11,8 +11,8 @@ using MUnique.OpenMU.Network.Packets;
 namespace Client.Main.Core.Client
 {
     /// <summary>
-    /// Manages objects that are currently within the player's scope of view or interaction range.
-    /// This class is responsible for tracking players, NPCs, items, and money that are visible to the client.
+    /// 管理当前位于玩家视野或交互范围内的对象。
+    /// 该类负责跟踪客户端可见的玩家、NPC、道具和金币。
     /// </summary>
     public class ScopeManager
     {
@@ -25,10 +25,10 @@ namespace Client.Main.Core.Client
         private readonly object _poolLock = new();
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="ScopeManager"/> class.
+        /// 初始化 <see cref="ScopeManager"/> 类的新实例。
         /// </summary>
-        /// <param name="loggerFactory">The logger factory used to create a logger for this scope manager.</param>
-        /// <param name="characterState">The character state which provides information about the player's current status and position.</param>
+        /// <param name="loggerFactory">用于为视野管理器创建日志记录器的日志记录器工厂。</param>
+        /// <param name="characterState">提供玩家当前状态与位置信息的角色状态。</param>
         public ScopeManager(ILoggerFactory loggerFactory, CharacterState characterState)
         {
             _logger = loggerFactory.CreateLogger<ScopeManager>();
@@ -36,19 +36,19 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates a player object in the scope.
-        /// If a player with the same masked ID already exists, its information is updated; otherwise, a new player is added.
+        /// 在视野中添加或更新玩家对象。
+        /// 如果相同掩码 ID 的玩家已存在，则更新其信息；否则添加新玩家。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the player.</param>
-        /// <param name="rawId">The raw ID of the player.</param>
-        /// <param name="x">The X-coordinate of the player's position.</param>
-        /// <param name="y">The Y-coordinate of the player's position.</param>
-        /// <param name="name">The name of the player.</param>
+        /// <param name="maskedId">玩家的掩码 ID。</param>
+        /// <param name="rawId">玩家的原始 ID。</param>
+        /// <param name="x">玩家位置的 X 坐标。</param>
+        /// <param name="y">玩家位置的 Y 坐标。</param>
+        /// <param name="name">玩家名称。</param>
         public void AddOrUpdatePlayerInScope(ushort maskedId, ushort rawId, byte x, byte y, string name)
         {
             if (_objectsInScope.TryGetValue(maskedId, out var existing) && existing is PlayerScopeObject existingPlayer)
             {
-                // Fast-path: mutate existing to avoid allocations
+                // 快速路径：直接修改现有对象，避免内存分配。
                 existingPlayer.PositionX = x;
                 existingPlayer.PositionY = y;
                 existingPlayer.Name = name;
@@ -56,7 +56,7 @@ namespace Client.Main.Core.Client
             }
             else
             {
-                // Replace mismatched type or missing entry
+                // 替换类型不匹配的条目，或补入缺失条目。
                 if (existing != null)
                 {
                     ReturnScopeObject(existing);
@@ -68,15 +68,15 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates an NPC object in the scope.
-        /// If an NPC with the same masked ID already exists, its information is updated; otherwise, a new NPC is added.
+        /// 在视野中添加或更新 NPC 对象。
+        /// 如果相同掩码 ID 的 NPC 已存在，则更新其信息；否则添加新 NPC。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the NPC.</param>
-        /// <param name="rawId">The raw ID of the NPC.</param>
-        /// <param name="x">The X-coordinate of the NPC's position.</param>
-        /// <param name="y">The Y-coordinate of the NPC's position.</param>
-        /// <param name="typeNumber">The type number of the NPC.</param>
-        /// <param name="name">The optional name of the NPC.</param>
+        /// <param name="maskedId">NPC 的掩码 ID。</param>
+        /// <param name="rawId">NPC 的原始 ID。</param>
+        /// <param name="x">NPC 位置的 X 坐标。</param>
+        /// <param name="y">NPC 位置的 Y 坐标。</param>
+        /// <param name="typeNumber">NPC 的类型编号。</param>
+        /// <param name="name">NPC 的可选名称。</param>
         public void AddOrUpdateNpcInScope(ushort maskedId, ushort rawId, byte x, byte y, ushort typeNumber, string name = null)
         {
             if (_objectsInScope.TryGetValue(maskedId, out var existing) && existing is NpcScopeObject existingNpc)
@@ -100,21 +100,21 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates an item object in the scope.
-        /// If an item with the same masked ID already exists, its information is updated; otherwise, a new item is added.
+        /// 在视野中添加或更新道具对象。
+        /// 如果相同掩码 ID 的道具已存在，则更新其信息；否则添加新道具。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the item.</param>
-        /// <param name="rawId">The raw ID of the item.</param>
-        /// <param name="x">The X-coordinate of the item's position.</param>
-        /// <param name="y">The Y-coordinate of the item's position.</param>
-        /// <param name="itemData">The raw data of the item.</param>
+        /// <param name="maskedId">道具的掩码 ID。</param>
+        /// <param name="rawId">道具的原始 ID。</param>
+        /// <param name="x">道具位置的 X 坐标。</param>
+        /// <param name="y">道具位置的 Y 坐标。</param>
+        /// <param name="itemData">道具的原始数据。</param>
         public void AddOrUpdateItemInScope(ushort maskedId, ushort rawId, byte x, byte y, ReadOnlySpan<byte> itemData)
         {
             if (_objectsInScope.TryGetValue(maskedId, out var existing) && existing is ItemScopeObject existingItem)
             {
                 existingItem.PositionX = x;
                 existingItem.PositionY = y;
-                // Item data itself usually doesn't change while on the ground, so no update needed for ItemData/Description
+                // 道具在地面上时其数据通常不会变化，因此无需更新 ItemData 和 Description。
                 existingItem.LastUpdate = DateTime.UtcNow;
             }
             else
@@ -126,14 +126,14 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates money object in the scope.
-        /// If money with the same masked ID already exists, its information is updated; otherwise, new money is added.
+        /// 在视野中添加或更新金币对象。
+        /// 如果相同掩码 ID 的金币已存在，则更新其信息；否则添加新的金币对象。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the money.</param>
-        /// <param name="rawId">The raw ID of the money.</param>
-        /// <param name="x">The X-coordinate of the money's position.</param>
-        /// <param name="y">The Y-coordinate of the money's position.</param>
-        /// <param name="amount">The amount of money.</param>
+        /// <param name="maskedId">金币对象的掩码 ID。</param>
+        /// <param name="rawId">金币对象的原始 ID。</param>
+        /// <param name="x">金币位置的 X 坐标。</param>
+        /// <param name="y">金币位置的 Y 坐标。</param>
+        /// <param name="amount">金币数量。</param>
         public void AddOrUpdateMoneyInScope(ushort maskedId, ushort rawId, byte x, byte y, uint amount)
         {
             if (_objectsInScope.TryGetValue(maskedId, out var existing) && existing is MoneyScopeObject existingMoney)
@@ -156,10 +156,10 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Removes an object from the scope based on its masked ID.
+        /// 根据掩码 ID 从视野中移除对象。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the object to remove.</param>
-        /// <returns><c>true</c> if the object was successfully removed; otherwise, <c>false</c>.</returns>
+        /// <param name="maskedId">要移除对象的掩码 ID。</param>
+        /// <returns>对象成功移除时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
         public bool RemoveObjectFromScope(ushort maskedId)
         {
             if (_objectsInScope.TryRemove(maskedId, out var removedObject))
@@ -170,7 +170,7 @@ namespace Client.Main.Core.Client
             }
             else
             {
-                // Only log if we're at trace level to reduce log spam
+                // 仅在跟踪日志级别记录，以减少日志刷屏。
                 if (_logger.IsEnabled(LogLevel.Trace))
                 {
                     _logger.LogTrace("🔭 Scope Remove: ID {Id:X4} - Failed (Not Found)", maskedId);
@@ -180,12 +180,12 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Tries to update the position of an object in the scope.
+        /// 尝试更新视野中对象的位置。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the object to update.</param>
-        /// <param name="x">The new X-coordinate.</param>
-        /// <param name="y">The new Y-coordinate.</param>
-        /// <returns><c>true</c> if the object's position was updated; otherwise, <c>false</c> if the object was not found in scope.</returns>
+        /// <param name="maskedId">要更新对象的掩码 ID。</param>
+        /// <param name="x">新的 X 坐标。</param>
+        /// <param name="y">新的 Y 坐标。</param>
+        /// <returns>对象位置更新成功时返回 <c>true</c>；视野中未找到对象时返回 <c>false</c>。</returns>
         public bool TryUpdateScopeObjectPosition(ushort maskedId, byte x, byte y)
         {
             if (_objectsInScope.TryGetValue(maskedId, out ScopeObject scopeObject))
@@ -198,7 +198,7 @@ namespace Client.Main.Core.Client
             return false;
         }
 
-        // ---------- Pools ----------
+        // ---------- 对象池 ----------
         private PlayerScopeObject RentPlayer(ushort maskedId, ushort rawId, byte x, byte y, string name)
         {
             lock (_poolLock)
@@ -269,31 +269,31 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Checks if the scope contains an object with the specified masked ID.
+        /// 检查视野中是否存在指定掩码 ID 的对象。
         /// </summary>
-        /// <param name="maskedId">The masked ID to check for.</param>
-        /// <returns><c>true</c> if an object with the given ID is in the scope; otherwise, <c>false</c>.</returns>
+        /// <param name="maskedId">要检查的掩码 ID。</param>
+        /// <returns>视野中存在该 ID 的对象时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
         public bool ScopeContains(ushort maskedId)
         {
             return _objectsInScope.ContainsKey(maskedId);
         }
 
         /// <summary>
-        /// Gets all objects in the scope of a specific type.
+        /// 获取视野中指定类型的所有对象。
         /// </summary>
-        /// <param name="type">The <see cref="ScopeObjectType"/> to filter by.</param>
-        /// <returns>An enumerable collection of <see cref="ScopeObject"/> of the specified type.</returns>
+        /// <param name="type">用于筛选的 <see cref="ScopeObjectType"/>。</param>
+        /// <returns>指定类型的 <see cref="ScopeObject"/> 可枚举集合。</returns>
         public IEnumerable<ScopeObject> GetScopeItems(ScopeObjectType type)
         {
-            // Return a snapshot to avoid issues with collection modification during iteration
+            // 返回快照，避免遍历期间修改集合导致问题。
             return _objectsInScope.Values.Where(obj => obj.ObjectType == type).ToList();
         }
 
         /// <summary>
-        /// Gets a scope object by its masked ID.
+        /// 按掩码 ID 获取视野对象。
         /// </summary>
-        /// <param name="maskedId">The masked ID of the object to retrieve.</param>
-        /// <returns>The scope object if found, otherwise <c>null</c>.</returns>
+        /// <param name="maskedId">要获取对象的掩码 ID。</param>
+        /// <returns>找到时返回视野对象，否则返回 <c>null</c>。</returns>
         public ScopeObject GetScopeObjectByMaskedId(ushort maskedId)
         {
             _objectsInScope.TryGetValue(maskedId, out var scopeObject);
@@ -301,8 +301,8 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Clears only dropped items and money from scope during map transitions.
-        /// This handles cases where server doesn't send OutOfScope packets for items during warp.
+        /// 地图切换时仅清除视野中的地面掉落物和金币。
+        /// 用于处理传送期间服务端未发送道具 OutOfScope 数据包的情况。
         /// </summary>
         public void ClearDroppedItemsFromScope()
         {
@@ -330,9 +330,9 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Clears the scope, removing all objects. Optionally keeps the player's own character in scope.
+        /// 清空视野并移除所有对象，可选择保留玩家自身角色。
         /// </summary>
-        /// <param name="clearSelf">If set to <c>true</c>, clears even the player's own character from scope. Default is <c>false</c>.</param>
+        /// <param name="clearSelf">设为 <c>true</c> 时连玩家自身角色也一并清除，默认为 <c>false</c>。</param>
         public void ClearScope(bool clearSelf = false)
         {
             if (clearSelf || _characterState.Id == 0xFFFF)
@@ -342,7 +342,7 @@ namespace Client.Main.Core.Client
             }
             else
             {
-                // Keep self, remove others
+                // 保留自身，移除其他对象。
                 if (_objectsInScope.TryGetValue(_characterState.Id, out var self))
                 {
                     _objectsInScope.Clear();
@@ -351,7 +351,7 @@ namespace Client.Main.Core.Client
                 }
                 else
                 {
-                    // This case should ideally not happen if Id is set, but handle defensively
+                    // 正常情况下设置 Id 后不应进入此分支，这里进行防御性处理。
                     _objectsInScope.Clear();
                     _logger.LogWarning("🔭 Scope Cleared (All - Self ID {Id:X4} not found in scope).", _characterState.Id);
                 }
@@ -359,9 +359,9 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets a formatted string representation of all objects currently in scope.
+        /// 获取当前视野中所有对象的格式化字符串表示。
         /// </summary>
-        /// <returns>A string that lists all objects in scope, using their <see cref="ScopeObject.ToString()"/> representation.</returns>
+        /// <returns>列出视野中所有对象的字符串，各项使用 <see cref="ScopeObject.ToString()"/> 的结果。</returns>
         public string GetScopeListDisplay()
         {
             var sb = new StringBuilder();
@@ -382,11 +382,11 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Tries to get the name of a scope object based on its raw ID.
+        /// 尝试按原始 ID 获取视野对象的名称。
         /// </summary>
-        /// <param name="rawId">The raw ID of the object.</param>
-        /// <param name="name">When this method returns, contains the name of the object, or <c>null</c> if the object is not found or has no name.</param>
-        /// <returns><c>true</c> if the object's name was successfully retrieved; otherwise, <c>false</c>.</returns>
+        /// <param name="rawId">对象的原始 ID。</param>
+        /// <param name="name">方法返回时包含对象名称；对象不存在或没有名称时为 <c>null</c>。</param>
+        /// <returns>成功获取对象名称时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
         public bool TryGetScopeObjectName(ushort rawId, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out string name)
         {
             ushort maskedId = (ushort)(rawId & 0x7FFF); // Always mask the raw ID before lookup
@@ -401,9 +401,9 @@ namespace Client.Main.Core.Client
                     case ScopeObjectType.Npc:
                     case ScopeObjectType.Monster:
                         var npcObject = (NpcScopeObject)scopeObject;
-                        // Use NpcDatabase primarily
+                        // 优先使用 NpcDatabase。
                         name = NpcDatabase.GetNpcName(npcObject.TypeNumber);
-                        // Fallback to Name property if DB fails but Name exists (though unlikely needed now)
+                        // 数据库查询失败但 Name 存在时回退到 Name 属性；当前通常不需要此回退。
                         if (name.StartsWith("Unknown") && !string.IsNullOrWhiteSpace(npcObject.Name))
                         {
                             name = npcObject.Name;
@@ -428,17 +428,17 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Finds the raw ID of the nearest pickupable item (Item or Money) in scope.
+        /// 在视野中查找最近可拾取对象（道具或金币）的原始 ID。
         /// </summary>
-        /// <param name="outOfRange">Set to true if an item was found but is out of pickup range.</param>
-        /// <returns>The raw ID of the nearest pickupable item, or <c>null</c> if no items or money are in pickup range.</returns>
+        /// <param name="outOfRange">找到对象但超出拾取范围时设为 <c>true</c>。</param>
+        /// <returns>最近可拾取对象的原始 ID；拾取范围内没有道具或金币时返回 <c>null</c>。</returns>
         public ushort? FindNearestPickupItemRawId(out bool outOfRange)
         {
             outOfRange = false;
             double minDistanceSq = double.MaxValue;
             ScopeObject nearestObject = null;
 
-            // Consider both ItemScopeObject and MoneyScopeObject as pickupable items
+            // 将 ItemScopeObject 和 MoneyScopeObject 都视为可拾取对象。
             var groundItems = GetScopeItems(ScopeObjectType.Item).Concat(GetScopeItems(ScopeObjectType.Money));
 
             foreach (var obj in groundItems)
@@ -476,22 +476,22 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Finds the raw ID of the nearest pickupable item (Item or Money) in scope.
+        /// 在视野中查找最近可拾取对象（道具或金币）的原始 ID。
         /// </summary>
-        /// <returns>The raw ID of the nearest pickupable item, or <c>null</c> if no items or money are in pickup range.</returns>
+        /// <returns>最近可拾取对象的原始 ID；拾取范围内没有道具或金币时返回 <c>null</c>。</returns>
         public ushort? FindNearestPickupItemRawId()
         {
             return FindNearestPickupItemRawId(out _);
         }
 
         /// <summary>
-        /// Calculates the squared distance between two points.
+        /// 计算两点之间的距离平方。
         /// </summary>
-        /// <param name="x1">The X-coordinate of the first point.</param>
-        /// <param name="y1">The Y-coordinate of the first point.</param>
-        /// <param name="x2">The X-coordinate of the second point.</param>
-        /// <param name="y2">The Y-coordinate of the second point.</param>
-        /// <returns>The squared distance between the two points.</returns>
+        /// <param name="x1">第一个点的 X 坐标。</param>
+        /// <param name="y1">第一个点的 Y 坐标。</param>
+        /// <param name="x2">第二个点的 X 坐标。</param>
+        /// <param name="y2">第二个点的 Y 坐标。</param>
+        /// <returns>两点之间距离的平方。</returns>
         private static double DistanceSquared(double x1, double y1, double x2, double y2)
         {
             double dx = x1 - x2;

@@ -3,14 +3,14 @@
     partial class CTextureEditor
     {
         /// <summary> 
-        /// Variable del diseñador necesaria.
+        /// 设计器所需的组件容器变量。
         /// </summary>
         private System.ComponentModel.IContainer components = null;
 
         /// <summary> 
-        /// Limpiar los recursos que se estén usando.
+        /// 清理正在使用的所有资源。
         /// </summary>
-        /// <param name="disposing">true si los recursos administrados se deben desechar; false en caso contrario.</param>
+        /// <param name="disposing">托管资源需要释放时为 <see langword="true"/>，否则为 <see langword="false"/>。</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -23,8 +23,7 @@
         #region Código generado por el Diseñador de componentes
 
         /// <summary> 
-        /// Método necesario para admitir el Diseñador. No se puede modificar
-        /// el contenido de este método con el editor de código.
+        /// 设计器支持所需的方法，请勿使用代码编辑器修改此方法的内容。
         /// </summary>
         private void InitializeComponent()
         {

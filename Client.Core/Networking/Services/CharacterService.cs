@@ -11,8 +11,8 @@ using Client.Main.Core.Client;
 namespace Client.Main.Networking.Services
 {
     /// <summary>
-    /// Manages sending character‐related packets to the game server,
-    /// including character list requests, character selection, movement, and animations.
+    /// 管理向游戏服务端发送角色相关数据包，
+    /// 包括角色列表请求、角色选择、移动和动画。
     /// </summary>
     public class CharacterService
     {
@@ -20,8 +20,8 @@ namespace Client.Main.Networking.Services
         private readonly ILogger<CharacterService> _logger;
 
         /// <summary>
-        /// Tracks the last character name that was requested for deletion.
-        /// Used to update the cached character list after successful deletion.
+        /// 记录最近一次请求删除的角色名称。
+        /// 用于在删除成功后更新缓存的角色列表。
         /// </summary>
         public string LastDeletedCharacterName { get; set; }
 
@@ -34,11 +34,11 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to drop an item from inventory onto the ground at the specified tile.
+        /// 请求将背包中的道具丢到指定地块。
         /// </summary>
-        /// <param name="tileX">Target tile X.</param>
-        /// <param name="tileY">Target tile Y.</param>
-        /// <param name="inventorySlot">Inventory slot index (including server offset, e.g. 12 + y*8 + x).</param>
+        /// <param name="tileX">目标地块的 X 坐标。</param>
+        /// <param name="tileY">目标地块的 Y 坐标。</param>
+        /// <param name="inventorySlot">背包槽位索引，包含服务端偏移，例如 12 + y*8 + x。</param>
         public async Task SendDropItemRequestAsync(byte tileX, byte tileY, byte inventorySlot)
         {
             if (!_connectionManager.IsConnected)
@@ -61,7 +61,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Requests the list of characters for the current account.
+        /// 请求当前账号的角色列表。
         /// </summary>
         public async Task RequestCharacterListAsync()
         {
@@ -85,10 +85,10 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to create a new character.
+        /// 请求创建新角色。
         /// </summary>
-        /// <param name="characterName">The name of the new character.</param>
-        /// <param name="characterClass">The class of the new character.</param>
+        /// <param name="characterName">新角色的名称。</param>
+        /// <param name="characterClass">新角色的职业。</param>
         public async Task SendCreateCharacterRequestAsync(string characterName, CharacterClassNumber characterClass)
         {
             if (!_connectionManager.IsConnected)
@@ -113,10 +113,10 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to delete a character.
+        /// 请求删除角色。
         /// </summary>
-        /// <param name="characterName">The name of the character to delete.</param>
-        /// <param name="securityCode">The security code (default empty string for no security).</param>
+        /// <param name="characterName">要删除的角色名称。</param>
+        /// <param name="securityCode">安全码；未启用安全码时默认为空字符串。</param>
         public async Task SendDeleteCharacterRequestAsync(string characterName, string securityCode = "")
         {
             if (!_connectionManager.IsConnected)
@@ -125,7 +125,7 @@ namespace Client.Main.Networking.Services
                 return;
             }
 
-            // Track the character name for use in the response handler
+            // 记录角色名称，供响应处理器使用。
             LastDeletedCharacterName = characterName;
 
             _logger.LogInformation("Sending delete character request: Name={Name}...", characterName);
@@ -142,7 +142,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a party invite to another player.
+        /// 向其他玩家发送组队邀请。
         /// </summary>
         public async Task SendPartyInviteAsync(ushort targetPlayerId)
         {
@@ -170,7 +170,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a response to a party invitation.
+        /// 响应组队邀请。
         /// </summary>
         public async Task SendPartyResponseAsync(bool accepted, ushort requesterId)
         {
@@ -199,9 +199,9 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to kick a player from party (or leave party yourself).
+        /// 请求将玩家踢出队伍，或由当前玩家主动退出队伍。
         /// </summary>
-        /// <param name="playerIndex">Index of player to kick (or your own index to leave party)</param>
+        /// <param name="playerIndex">要踢出的玩家索引；传入自身索引表示退出队伍。</param>
         public async Task SendPartyKickRequestAsync(byte playerIndex)
         {
             if (!_connectionManager.IsConnected)
@@ -228,7 +228,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request for the current party list.
+        /// 请求当前队伍列表。
         /// </summary>
         public async Task RequestPartyListAsync()
         {
@@ -254,7 +254,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a response to a guild join invitation.
+        /// 响应战盟加入邀请。
         /// </summary>
         public async Task SendGuildJoinResponseAsync(bool accepted, ushort requesterId)
         {
@@ -283,7 +283,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a response to a trade request.
+        /// 响应交易请求。
         /// </summary>
         public async Task SendTradeResponseAsync(bool accepted)
         {
@@ -311,7 +311,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a trade request to another player.
+        /// 向其他玩家发送交易请求。
         /// </summary>
         public async Task SendTradeRequestAsync(ushort targetPlayerId)
         {
@@ -339,7 +339,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a duel start request to another player.
+        /// 向其他玩家发送决斗开始请求。
         /// </summary>
         public async Task SendDuelStartRequestAsync(ushort targetPlayerId, string targetPlayerName)
         {
@@ -368,7 +368,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a guild join request to the specified guild master (target player).
+        /// 向指定战盟盟主（目标玩家）发送加入战盟请求。
         /// </summary>
         public async Task SendGuildJoinRequestAsync(ushort guildMasterPlayerId)
         {
@@ -396,7 +396,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Requests the item list of another player's personal store.
+        /// 请求查看其他玩家个人商店的道具列表。
         /// </summary>
         public async Task SendPlayerStoreListRequestAsync(ushort targetPlayerId, string targetPlayerName)
         {
@@ -425,7 +425,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sets the money amount in the trade.
+        /// 设置交易中的金币数量。
         /// </summary>
         public async Task SendTradeMoneyAsync(uint amount)
         {
@@ -453,7 +453,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Toggles the trade confirmation button (check/uncheck).
+        /// 切换交易确认按钮状态（勾选或取消勾选）。
         /// </summary>
         public async Task SendTradeButtonAsync(bool pressed)
         {
@@ -496,7 +496,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Cancels the active trade.
+        /// 取消当前交易。
         /// </summary>
         public async Task SendTradeCancelAsync()
         {
@@ -535,7 +535,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a response to a duel request.
+        /// 响应决斗请求。
         /// </summary>
         public async Task SendDuelResponseAsync(bool accepted, ushort requesterId, string requesterName)
         {
@@ -565,7 +565,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to stop the currently running duel.
+        /// 请求停止当前正在进行的决斗。
         /// </summary>
         public async Task SendDuelStopRequestAsync()
         {
@@ -592,7 +592,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to join a duel channel as spectator.
+        /// 请求以观战者身份加入决斗频道。
         /// </summary>
         public async Task SendDuelChannelJoinRequestAsync(byte channelId)
         {
@@ -620,7 +620,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to quit the duel channel spectator mode.
+        /// 请求退出决斗频道观战模式。
         /// </summary>
         public async Task SendDuelChannelQuitRequestAsync()
         {
@@ -673,7 +673,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a logout request instructing the server how to transition the client out of the current game session.
+        /// 发送登出请求，告知服务端如何让客户端退出当前游戏会话。
         /// </summary>
         public async Task SendLogoutRequestAsync(LogOutType type)
         {
@@ -718,7 +718,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Selects the specified character on the game server.
+        /// 在游戏服务端选择指定角色。
         /// </summary>
         public async Task SelectCharacterAsync(string characterName)
         {
@@ -742,7 +742,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an instant move (teleport) request to the given coordinates.
+        /// 请求瞬间移动（传送）到指定坐标。
         /// </summary>
         public async Task SendInstantMoveRequestAsync(byte x, byte y)
         {
@@ -766,7 +766,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an animation request with the specified rotation and animation number.
+        /// 发送包含指定朝向和动画编号的动画请求。
         /// </summary>
         public async Task SendAnimationRequestAsync(byte rotation, byte animationNumber)
         {
@@ -793,7 +793,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a walk request along a path of direction steps.
+        /// 沿由方向步组成的路径发送行走请求。
         /// </summary>
         public async Task SendWalkRequestAsync(byte startX, byte startY, byte[] path)
         {
@@ -827,7 +827,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a hit request packet to the server.
+        /// 向服务端发送普通攻击请求数据包。
         /// </summary>
         public async Task SendHitRequestAsync(ushort targetId, byte attackAnimation, byte lookingDirection)
         {
@@ -854,7 +854,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a skill usage request packet to the server.
+        /// 向服务端发送技能使用请求数据包。
         /// </summary>
         public async Task SendSkillRequestAsync(ushort skillId, ushort targetId)
         {
@@ -881,7 +881,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a consume item request packet to the server (potions, jewels, etc.).
+        /// 向服务端发送消耗道具请求数据包，例如药水、宝石等。
         /// </summary>
         public async Task SendConsumeItemRequestAsync(byte itemSlot, byte targetSlot = 0)
         {
@@ -908,7 +908,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an area skill usage request packet to the server (buffs, area attacks, etc.).
+        /// 向服务端发送范围技能使用请求数据包，例如增益和范围攻击。
         /// </summary>
         public async Task SendAreaSkillRequestAsync(ushort skillId, byte targetX, byte targetY, byte rotation, ushort extraTargetId = 0, byte animationCounter = 0)
         {
@@ -935,7 +935,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an area skill hit packet (damage application) to the server (Season 6+: C3 DB).
+        /// 向服务端发送范围技能命中数据包以结算伤害（Season 6+：C3 DB）。
         /// </summary>
         public async Task SendAreaSkillHitAsync(ushort skillId, byte targetX, byte targetY, byte hitCounter, IReadOnlyList<ushort> targetIds, byte animationCounter)
         {
@@ -965,9 +965,9 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to increase a specific character stat attribute.
+        /// 请求提升角色的指定属性。
         /// </summary>
-        /// <param name="attribute">The attribute to be increased.</param>
+        /// <param name="attribute">要提升的属性。</param>
         public async Task SendIncreaseCharacterStatPointRequestAsync(CharacterStatAttribute attribute)
         {
             if (!_connectionManager.IsConnected)
@@ -989,9 +989,9 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to pick up a dropped item or money by its network ID.
+        /// 按网络 ID 请求拾取地面掉落物或金币。
         /// </summary>
-        /// <returns>True if the request was sent successfully, false otherwise.</returns>
+        /// <returns>请求发送成功时返回 <see langword="true"/>，否则返回 <see langword="false"/>。</returns>
         public async Task<bool> SendPickupItemRequestAsync(ushort itemId, TargetProtocolVersion version)
         {
             ushort itemIdMasked = (ushort)(itemId & 0x7FFF);
@@ -1004,7 +1004,7 @@ namespace Client.Main.Networking.Services
             _logger.LogInformation("Sending pickup item request for itemId: {ItemId}...", itemIdMasked);
             try
             {
-                // Using the ConnectionExtensions directly based on protocol version
+                // 根据协议版本直接使用 ConnectionExtensions。
                 switch (version)
                 {
                     case TargetProtocolVersion.Season6:
@@ -1026,7 +1026,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a talk-to-NPC request to the server for the specified NPC network id (masked).
+        /// 向服务端发送与指定 NPC 对话的请求，NPC 网络 ID 已做掩码处理。
         /// </summary>
         public async Task SendTalkToNpcRequestAsync(ushort npcNetworkId)
         {
@@ -1036,7 +1036,7 @@ namespace Client.Main.Networking.Services
                 return;
             }
 
-            // Ensure masked id (server expects 0x7FFF range)
+            // 确保 ID 已完成掩码；服务端要求位于 0x7FFF 范围内。
             ushort masked = (ushort)(npcNetworkId & 0x7FFF);
 
             _logger.LogInformation("Sending TalkToNpcRequest for NPC {NpcId:X4}...", masked);
@@ -1058,10 +1058,10 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to enter Devil Square (Charon NPC).
+        /// 请求进入恶魔广场（Charon NPC）。
         /// </summary>
-        /// <param name="squareLevel">Devil Square level index (0-based).</param>
-        /// <param name="ticketInventoryIndex">Inventory slot index of the Devil's Invitation (includes offset 12), or 0xFF.</param>
+        /// <param name="squareLevel">恶魔广场等级索引，从 0 开始。</param>
+        /// <param name="ticketInventoryIndex">恶魔邀请函的背包槽位索引（包含偏移 12），或 0xFF。</param>
         public async Task SendDevilSquareEnterRequestAsync(byte squareLevel, byte ticketInventoryIndex)
         {
             if (!_connectionManager.IsConnected)
@@ -1090,10 +1090,10 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to enter Blood Castle.
+        /// 请求进入血色城堡。
         /// </summary>
-        /// <param name="castleLevel">Blood Castle level (1-8).</param>
-        /// <param name="ticketInventoryIndex">Inventory slot index of the Blood Bone or Scroll of Archangel (includes offset 12), or 0xFF.</param>
+        /// <param name="castleLevel">血色城堡等级（1-8）。</param>
+        /// <param name="ticketInventoryIndex">血骨或大天使卷轴的背包槽位索引（包含偏移 12），或 0xFF。</param>
         public async Task SendBloodCastleEnterRequestAsync(byte castleLevel, byte ticketInventoryIndex)
         {
             if (!_connectionManager.IsConnected)
@@ -1122,7 +1122,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Requests the legacy quest state list (C1 A0). In the original client this is sent after entering the game world.
+        /// 请求旧版任务状态列表（C1 A0）。原版客户端在进入游戏世界后发送该请求。
         /// </summary>
         public async Task RequestLegacyQuestStateListAsync()
         {
@@ -1149,7 +1149,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a legacy quest progress request (C1 A2). SourceMain5.2 sends NewState=1 for progression.
+        /// 发送旧版任务进度请求（C1 A2）。SourceMain5.2 通过发送 NewState=1 推进进度。
         /// </summary>
         public async Task SendLegacyQuestProceedRequestAsync(byte questNumber)
         {
@@ -1178,7 +1178,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends EnterOnWerewolfRequest (C1 D0 07) to enter Barracks of Balgass during 3rd class quest.
+        /// 在第三次转职任务期间发送 EnterOnWerewolfRequest（C1 D0 07）进入巴卡斯兵营。
         /// </summary>
         public async Task SendEnterOnWerewolfRequestAsync()
         {
@@ -1205,7 +1205,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends EnterOnGatekeeperRequest (C1 D0 08) to enter Balgass Refuge during 3rd class quest.
+        /// 在第三次转职任务期间发送 EnterOnGatekeeperRequest（C1 D0 08）进入巴卡斯避难所。
         /// </summary>
         public async Task SendEnterOnGatekeeperRequestAsync()
         {
@@ -1232,7 +1232,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a close-NPC dialog request to the server.
+        /// 向服务端发送关闭 NPC 对话框的请求。
         /// </summary>
         public async Task SendCloseNpcRequestAsync()
         {
@@ -1260,7 +1260,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a chaos machine mix request (C1 86) with a mix type id.
+        /// 发送带有合成类型 ID 的混沌机器合成请求（C1 86）。
         /// </summary>
         public async Task SendChaosMachineMixRequestAsync(int mixType, byte socketSlot)
         {
@@ -1289,7 +1289,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends CraftingDialogCloseRequest (C1 87) to notify server that the crafting dialog was closed.
+        /// 发送 CraftingDialogCloseRequest（C1 87），通知服务端制作对话框已关闭。
         /// </summary>
         public async Task SendCraftingDialogCloseRequestAsync()
         {
@@ -1316,7 +1316,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Requests to move money between inventory and vault storage.
+        /// 请求在背包与仓库之间转移金币。
         /// </summary>
         public async Task SendVaultMoveMoneyAsync(VaultMoveMoneyRequest.VaultMoneyMoveDirection direction, uint amount)
         {
@@ -1345,7 +1345,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a buy request for the given NPC shop slot.
+        /// 请求购买 NPC 商店中的指定槽位。
         /// </summary>
         public async Task SendBuyItemFromNpcRequestAsync(byte shopSlot)
         {
@@ -1374,7 +1374,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to sell an item from the inventory to the currently opened NPC merchant.
+        /// 请求将背包中的道具出售给当前打开的 NPC 商人。
         /// </summary>
         public async Task SendSellItemToNpcRequestAsync(byte inventorySlot)
         {
@@ -1403,12 +1403,12 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an inventory item move request (drag and drop inside inventory) using the proper packet format for the protocol version.
+        /// 按对应协议版本的数据包格式发送背包道具移动请求（背包内拖放）。
         /// </summary>
-        /// <param name="fromSlot">Source slot index (including server offset).</param>
-        /// <param name="toSlot">Destination slot index (including server offset).</param>
-        /// <param name="version">Target protocol version.</param>
-        /// <param name="itemData">Raw item data for Season6 (12 bytes expected). Optional for other versions.</param>
+        /// <param name="fromSlot">源槽位索引，包含服务端偏移。</param>
+        /// <param name="toSlot">目标槽位索引，包含服务端偏移。</param>
+        /// <param name="version">目标协议版本。</param>
+        /// <param name="itemData">Season 6 的原始道具数据（预期为 12 字节）；其他版本可省略。</param>
         public async Task SendItemMoveRequestAsync(byte fromSlot, byte toSlot, TargetProtocolVersion version, byte[] itemData)
         {
             if (!_connectionManager.IsConnected)
@@ -1457,7 +1457,7 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends an item move between arbitrary storages (for example, Inventory ↔ Vault or Vault ↔ Vault).
+        /// 在任意存储空间之间移动道具，例如背包 ↔ 仓库或仓库 ↔ 仓库。
         /// </summary>
         public async Task SendStorageItemMoveAsync(
             ItemStorageKind fromStorage,
@@ -1559,8 +1559,8 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a request to an NPC to receive a buff.
-        /// Must be called after opening NPC dialog with SendTalkToNpcRequestAsync.
+        /// 向 NPC 请求施加增益效果。
+        /// 必须先通过 SendTalkToNpcRequestAsync 打开 NPC 对话框，再调用此方法。
         /// </summary>
         public async Task SendNpcBuffRequestAsync()
         {
@@ -1587,11 +1587,11 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Sends a complete sequence to get buff from Elf Soldier NPC:
-        /// 1. Opens dialog with NPC (TalkToNpcRequest)
-        /// 2. Requests buff (NpcBuffRequest)
+        /// 发送从精灵士兵 NPC 获取增益效果的完整流程：
+        /// 1. 打开 NPC 对话框（TalkToNpcRequest）。
+        /// 2. 请求施加增益（NpcBuffRequest）。
         /// </summary>
-        /// <param name="npcId">The network ID of the Elf Soldier NPC.</param>
+        /// <param name="npcId">精灵士兵 NPC 的网络 ID。</param>
         public async Task SendElfSoldierBuffSequenceAsync(ushort npcId)
         {
             if (!_connectionManager.IsConnected)
@@ -1602,26 +1602,26 @@ namespace Client.Main.Networking.Services
 
             _logger.LogInformation("Sending Elf Soldier buff sequence for NPC ID {NpcId}...", npcId);
 
-            // Step 1: Open dialog with NPC
+            // 第 1 步：打开 NPC 对话框。
             await SendTalkToNpcRequestAsync(npcId);
 
-            // Step 2: Small delay to ensure dialog is processed
+            // 第 2 步：短暂等待，确保对话框请求得到处理。
             await Task.Delay(100);
 
-            // Step 3: Request buff
+            // 第 3 步：请求施加增益。
             await SendNpcBuffRequestAsync();
 
-            // Step 4: Close NPC dialog
+            // 第 4 步：关闭 NPC 对话框。
             await SendCloseNpcRequestAsync();
 
             _logger.LogInformation("Elf Soldier buff sequence completed for NPC ID {NpcId}.", npcId);
         }
 
         /// <summary>
-        /// Sends a repair item request to the server (C1 34).
+        /// 向服务端发送修理道具请求（C1 34）。
         /// </summary>
-        /// <param name="inventorySlot">The inventory slot of the item to repair. Use 0xFF for "repair all".</param>
-        /// <param name="isSelfRepair">True if repairing from inventory (costs 2.5x more), false if using NPC shop.</param>
+        /// <param name="inventorySlot">待修理道具的背包槽位；使用 0xFF 表示“全部修理”。</param>
+        /// <param name="isSelfRepair">从背包直接修理时为 <see langword="true"/>（费用为 2.5 倍）；使用 NPC 商店修理时为 <see langword="false"/>。</param>
         public async Task SendRepairItemRequestAsync(byte inventorySlot, bool isSelfRepair)
         {
             if (!_connectionManager.IsConnected)

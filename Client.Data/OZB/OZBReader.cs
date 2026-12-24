@@ -29,14 +29,14 @@ namespace Client.Data.OZB
 
         private OZB ReadBM8(BinaryReader br, byte version)
         {
-            // header (14 bytes)
+            // 文件头（14 字节）。
             var type = br.ReadInt16();
             var size = br.ReadInt32();
             var res1 = br.ReadInt16();
             var res2 = br.ReadInt16();
             var offBits = br.ReadInt32();
 
-            // info (40 bytes)
+            // 信息头（40 字节）。
             var biSize = br.ReadInt32();
             var width = br.ReadInt32();
             var height = br.ReadInt32();
@@ -64,14 +64,14 @@ namespace Client.Data.OZB
 
         private OZB ReadBM6(BinaryReader br, byte version)
         {
-            // header
+            // 文件头。
             var type = br.ReadInt16();
             var size = br.ReadInt32();
             var res1 = br.ReadInt16();
             var res2 = br.ReadInt16();
             var offBits = br.ReadInt32();
 
-            // info
+            // 信息头。
             var biSize = br.ReadInt32();
             var width = br.ReadInt32();
             var height = br.ReadInt32();

@@ -31,7 +31,7 @@ namespace Client.Main.Controls.UI
         private const int SCROLL_WHEEL_STEP = 120; // standard mouse wheel delta
         private const float LINE_HEIGHT_FALLBACK = 15f;
 
-        // --- UI Textures ---
+        // --- 界面纹理 ---
         private Texture2D _texScrollTop;
         private Texture2D _texScrollMiddle;
         private Texture2D _texScrollBottom;
@@ -46,9 +46,9 @@ namespace Client.Main.Controls.UI
             "Interface/newui_scrollbar_stretch.jpg"
         };
 
-        // --- State ---
+        // --- 状态 ---
         private readonly Dictionary<MessageType, List<ChatMessage>> _messages;
-        // private readonly List<string> _filters; // Omitted filters for now
+        // private readonly List<string> _filters; // 暂省略过滤器。
         private SpriteFont _font;
         private SpriteFont _fontBold;
         private float _fontScale = 0.40f; // Font scale if needed
@@ -67,7 +67,7 @@ namespace Client.Main.Controls.UI
         private Rectangle _resizeHandleArea;
         private float _lineHeight; // Calculated line height from the font
 
-        // --- Public Properties ---
+        // --- 公共属性 ---
         public int Width { get; private set; }
         public MessageType CurrentViewType => _currentViewType;
         public int NumberOfShowingLines => _showingLines;
@@ -78,14 +78,14 @@ namespace Client.Main.Controls.UI
         public bool IsSysMsgVisible => _isSysMsgVisible; // Read-only public accessor
         public bool IsChatLogVisible => _isChatLogVisible; // Read-only public accessor
 
-        // --- Constructor ---
+        // --- 构造函数 ---
         public ChatLogWindow(int width = CHATLOG_WIDTH)
         {
             Width = width;
             _messages = new Dictionary<MessageType, List<ChatMessage>>();
-            // _filters = new List<string>(); // Omitted filters
+            // _filters = new List<string>(); // 暂省略过滤器。
 
-            // Initialize lists for all message types
+            // 为所有消息类型初始化列表。
             foreach (MessageType type in Enum.GetValues(typeof(MessageType)))
             {
                 if (type != MessageType.Unknown)
@@ -106,17 +106,17 @@ namespace Client.Main.Controls.UI
 
         public IEnumerable<string> GetPreloadTexturePaths() => s_chatLogTexturePaths;
 
-        // --- Loading Resources ---
+        // --- 加载资源 ---
         public override async Task Load()
         {
             _font = GraphicsManager.Instance.Font; // Use default font
-            // TODO: Load the bold font if available
+            // TODO：如果存在粗体字体则加载。
             // _fontBold = MuGame.Instance.Content.Load<SpriteFont>("Fonts/YourBoldFont");
             _fontBold = _font; // Fallback to default
 
             CalculateLineHeight(); // Calculate line height after loading font
 
-            // --- Loading Textures ---
+            // --- 加载纹理 ---
             try
             {
                 TextureLoader tl = TextureLoader.Instance;
@@ -130,44 +130,44 @@ namespace Client.Main.Controls.UI
             catch (Exception ex)
             {
                 Console.WriteLine($"[ChatLogWindow] Error loading textures: {ex.Message}");
-                // Use default pixel as fallback
+                // 使用默认像素作为兜底。
                 _texScrollTop = _texScrollMiddle = _texScrollBottom = _texScrollThumb = _texResizeHandle = GraphicsManager.Instance.Pixel;
             }
-            // --- End of Texture Loading ---
+            // --- 纹理加载结束 ---
 
             UpdateLayout(); // Recalculate layout after resources are loaded
             await base.Load();
         }
 
-        // --- Public Control Methods ---
+        // --- 公共控件方法 ---
 
         /// <summary>
-        /// Adds a message to the appropriate lists. Future network data will come here.
+        /// 将消息加入对应列表。后续网络数据也通过此入口写入。
         /// </summary>
         public void AddMessage(string senderId, string text, MessageType type)
         {
             if (string.IsNullOrEmpty(text) && string.IsNullOrEmpty(senderId)) return;
             if (!_messages.ContainsKey(type)) return; // Ignore unknown types
 
-            // TODO: In future, filtering logic will go here (CheckFilterText)
-            // C++ plays whisper sound for incoming chat messages that match a filter.
-            // For now, we'll play it for incoming whisper messages if the option is enabled.
-            // Adjust this logic if you implement filters and want the C++ behavior.
+            // TODO：后续在此添加过滤逻辑（CheckFilterText）。
+            // 原版 C++ 会为匹配过滤条件的传入聊天消息播放密语提示音。
+            // 当前仅在启用对应选项时，为传入的密语消息播放提示音。
+            // 实现过滤器并需要原版行为时，可调整此逻辑。
             if (type == MessageType.Whisper) // && (MuGame.Instance.GameOptions?.IsWhisperSoundEnabled ?? false)) // Assuming GameOptions exists and has this property
             {
                 SoundController.Instance.PlayBuffer("Sound/iWhisper.wav");
             }
 
 
-            // Split text into lines if too long
+            // 文本过长时拆分为多行。
             List<ChatMessage> splitLines = SplitText(senderId, text, type);
             if (splitLines.Count == 0) return; // Nothing to add
 
-            // Add to specific list (if not 'All')
+            // 加入对应类型列表，除非当前查看“全部”。
             if (type != MessageType.All)
             {
                 AddSplitLinesInternal(_messages[type], splitLines, MAX_MESSAGES_PER_TYPE);
-                // Update scroll only if this type is active
+                // 仅在该类型处于活动状态时更新滚动位置。
                 if (_currentViewType == type)
                 {
                     if (_scrollOffset == 0) ScrollToBottom(); // Auto-scroll if at bottom
@@ -175,9 +175,9 @@ namespace Client.Main.Controls.UI
                 }
             }
 
-            // Always add to 'All'
+            // 始终加入“全部”列表。
             AddSplitLinesInternal(_messages[MessageType.All], splitLines, MAX_TOTAL_MESSAGES);
-            // Update scroll if 'All' is active
+            // “全部”处于活动状态时更新滚动位置。
             if (_currentViewType == MessageType.All && type != MessageType.All)
             {
                 if (_scrollOffset == 0) ScrollToBottom();
@@ -191,13 +191,13 @@ namespace Client.Main.Controls.UI
 
         }
 
-        // Add methods to control visibility state if needed (called by ChatInputBoxControl)
+        // 按需添加控制可见状态的方法，由 ChatInputBoxControl 调用。
         public void ShowSystemMessages(bool show)
         {
             if (_isSysMsgVisible != show)
             {
                 _isSysMsgVisible = show;
-                // TODO: Add logic here if system messages are actually filtered/hidden based on this flag
+                // TODO：如果系统消息会根据此标志被过滤或隐藏，在此添加逻辑。
                 Console.WriteLine($"[ChatLog] System Messages Visible set to: {show}");
             }
         }
@@ -207,13 +207,13 @@ namespace Client.Main.Controls.UI
             if (_isChatLogVisible != show)
             {
                 _isChatLogVisible = show;
-                // TODO: Add logic here if chat messages are actually filtered/hidden based on this flag
+                // TODO：如果聊天消息会根据此标志被过滤或隐藏，在此添加逻辑。
                 Console.WriteLine($"[ChatLog] Chat Log Messages Visible set to: {show}");
             }
         }
 
         /// <summary>
-        /// Changes the currently displayed message type.
+        /// 切换当前显示的消息类型。
         /// </summary>
         public void ChangeViewType(MessageType newType)
         {
@@ -226,7 +226,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Cycles the number of displayed lines (like C++ F4/button).
+        /// 循环切换显示行数，对应原版 C++ 的 F4 或按钮操作。
         /// </summary>
         public void CycleSize()
         {
@@ -239,7 +239,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Sets a specific number of displayed lines.
+        /// 设置指定的显示行数。
         /// </summary>
         public void SetShowingLines(int lines)
         {
@@ -254,7 +254,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Shows or hides the frame (scrollbar, handle).
+        /// 显示或隐藏边框，包括滚动条和拖动手柄。
         /// </summary>
         public void ShowFrame(bool show)
         {
@@ -271,12 +271,12 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Toggles frame visibility.
+        /// 切换边框可见性。
         /// </summary>
         public void ToggleFrame() => ShowFrame(!_showFrame);
 
         /// <summary>
-        /// Cycles background transparency (like C++ button).
+        /// 循环切换背景透明度，对应原版 C++ 按钮操作。
         /// </summary>
         public void CycleBackgroundAlpha()
         {
@@ -288,7 +288,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Sets a specific background transparency.
+        /// 设置指定的背景透明度。
         /// </summary>
         public void SetBackgroundAlpha(float alpha)
         {
@@ -296,7 +296,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Scrolls the view by a specified number of lines (e.g., for PageUp/Down).
+        /// 按指定行数滚动视图，例如 PageUp 和 PageDown。
         /// </summary>
         public void ScrollLines(int lineDelta)
         {
@@ -308,7 +308,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Clears messages of a given type.
+        /// 清除指定类型的消息。
         /// </summary>
         public void Clear(MessageType type)
         {
@@ -324,7 +324,7 @@ namespace Client.Main.Controls.UI
         }
 
         /// <summary>
-        /// Clears all messages from all lists.
+        /// 清除所有列表中的全部消息。
         /// </summary>
         public void ClearAll()
         {
@@ -336,7 +336,7 @@ namespace Client.Main.Controls.UI
             UpdateScrollbar();
         }
 
-        // --- Update and Draw ---
+        // --- 更新与绘制 ---
 
         public override void Update(GameTime gameTime)
         {
@@ -351,10 +351,10 @@ namespace Client.Main.Controls.UI
 
             bool mouseInInteractableArea = DisplayRectangle.Contains(mouse.Position) || (_showFrame && _resizeHandleArea.Contains(mouse.Position));
 
-            // --- Mouse Input Handling ---
+            // --- 鼠标输入处理 ---
             if (mouseInInteractableArea || _isDraggingScrollbar || _isDraggingResize)
             {
-                // Mouse wheel (only in main window)
+                // 鼠标滚轮，仅在主窗口中生效。
                 if (DisplayRectangle.Contains(mouse.Position) && mouse.ScrollWheelValue != prevMouse.ScrollWheelValue)
                 {
                     int wheelDelta = mouse.ScrollWheelValue - prevMouse.ScrollWheelValue; // positive when wheel up
@@ -368,29 +368,29 @@ namespace Client.Main.Controls.UI
                     Scene?.SetMouseInputConsumed(); // prevent world zoom while scrolling chat
                 }
 
-                // Frame interactions (only when visible)
+                // 边框交互，仅在自身可见时生效。
                 if (_showFrame)
                 {
                     HandleScrollbarInteraction(mouse, prevMouse);
                     HandleResizeInteraction(mouse, prevMouse);
                 }
 
-                // Hover over message and right-click (when not dragging UI)
+                // 鼠标悬停消息并右键单击，仅在未拖动界面时生效。
                 if (DisplayRectangle.Contains(mouse.Position) && !_isDraggingScrollbar && !_isDraggingResize)
                 {
                     DetectHoveredMessage(mouse.Position);
 
-                    // PLACEHOLDER: Handle right-click for whisper
+                    // 占位实现：处理右键密语操作。
                     if (_hoveredMessageGlobalIndex != -1 && mouse.RightButton == ButtonState.Pressed && prevMouse.RightButton == ButtonState.Released)
                     {
                         var msgList = _messages[_currentViewType];
                         if (_hoveredMessageGlobalIndex < msgList.Count)
                         {
                             ChatMessage msg = msgList[_hoveredMessageGlobalIndex];
-                            // Check if whisper can be sent to this message type
+                            // 检查该消息类型是否允许发送密语。
                             if (!string.IsNullOrEmpty(msg.SenderID) && msg.Type != MessageType.System && msg.Type != MessageType.Error && msg.Type != MessageType.Unknown)
                             {
-                                // TODO: Invoke method in ChatInputBox to set whisper target
+                                // TODO：调用 ChatInputBox 中的方法设置密语目标。
                                 Console.WriteLine($"[ChatLog] PLACEHOLDER: Set Whisper Target -> {msg.SenderID}");
                             }
                         }
@@ -399,7 +399,7 @@ namespace Client.Main.Controls.UI
             }
             else
             {
-                // Stop dragging if the mouse leaves the area
+                // 鼠标离开区域时停止拖动。
                 if (_isDraggingScrollbar && mouse.LeftButton == ButtonState.Released) _isDraggingScrollbar = false;
                 if (_isDraggingResize && mouse.LeftButton == ButtonState.Released) _isDraggingResize = false;
             }
@@ -418,21 +418,21 @@ namespace Client.Main.Controls.UI
             float startX = DisplayRectangle.X + WND_LEFT_RIGHT_EDGE;
             float clientWidth = CalculateClientWidth();
 
-            // 1. Draw background (only when frame is visible)
+            // 1. 绘制背景，仅在边框可见时执行。
             if (_showFrame)
             {
                 Color bg = new Color(0, 0, 0) * _backgroundAlpha;
                 spriteBatch.Draw(GraphicsManager.Instance.Pixel, DisplayRectangle, bg);
             }
 
-            // 2. Draw messages
+            // 2. 绘制消息。
             if (totalLinesInView > 0 && _lineHeight > 0)
             {
                 int first = Math.Max(0, totalLinesInView - _showingLines - _scrollOffset);
                 int last = Math.Min(totalLinesInView - 1, first + _showingLines - 1);
                 float y = startY;
 
-                // Align to bottom if fewer messages than space
+                // 消息数量少于可用空间时底部对齐。
                 int drawCount = last - first + 1;
                 if (drawCount < _showingLines)
                     y += (_showingLines - drawCount) * _lineHeight;
@@ -446,10 +446,10 @@ namespace Client.Main.Controls.UI
                     var txtCol = GetMessageColor(msg.Type);
                     var bgCol = GetMessageBackgroundColor(msg.Type, _showFrame);
 
-                    // Draw message background if any
+                    // 如果存在消息背景则绘制。
                     if (bgCol.A > 0)
                     {
-                        // MeasureString can be slow, consider caching or estimating
+                        // MeasureString 可能较慢，可考虑缓存或估算。
                         float textWidth = font.MeasureString(text).ToNumerics().X * _fontScale;
                         float bgWidth = Math.Min(clientWidth, textWidth);
                         spriteBatch.Draw(GraphicsManager.Instance.Pixel,
@@ -457,10 +457,10 @@ namespace Client.Main.Controls.UI
                                 bgCol);
                     }
 
-                    // Hover effect (only when frame is visible)
+                    // 悬停效果，仅在边框可见时显示。
                     if (_showFrame && i == _hoveredMessageGlobalIndex)
                     {
-                        // Always draw hover highlight (for testing)
+                        // 始终绘制悬停高亮，用于测试。
                         var hoverRect = new Rectangle(
                             (int)startX, (int)y,
                             (int)clientWidth, (int)_lineHeight);
@@ -468,14 +468,14 @@ namespace Client.Main.Controls.UI
                         txtCol = new Color(255, 128, 255); // Hover text color
                     }
 
-                    // Draw text
+                    // 绘制文本。
                     spriteBatch.DrawString(font, text, textPos, txtCol, 0f, Vector2.Zero, _fontScale, SpriteEffects.None, 0f);
 
                     y += _lineHeight;
                 }
             }
 
-            // 3. Draw frame (if visible)
+            // 3. 绘制边框，仅在可见时执行。
             if (_showFrame)
             {
                 DrawScrollbar(spriteBatch);
@@ -483,7 +483,7 @@ namespace Client.Main.Controls.UI
             }
         }
 
-        // --- Private Helper Methods ---
+        // --- 私有辅助方法 ---
 
         private void CalculateLineHeight()
         {
@@ -527,7 +527,7 @@ namespace Client.Main.Controls.UI
                 float newThumbTopY = mouse.Y - _dragStartOffsetY;
                 float clampedThumbTopY = Math.Clamp(newThumbTopY, _scrollBarArea.Y, _scrollBarArea.Y + trackHeight);
 
-                // Change here: calculate scrollRatio based on position and then invert it
+                // 此处调整：先根据位置计算 scrollRatio，再取反。
                 float visualScrollRatio = (clampedThumbTopY - _scrollBarArea.Y) / trackHeight;
                 float logicalScrollRatio = 1.0f - visualScrollRatio; // Invert ratio
 
@@ -544,8 +544,8 @@ namespace Client.Main.Controls.UI
             else if (hoverScrollTrack && !hoverThumb && mouse.LeftButton == ButtonState.Pressed && prevMouse.LeftButton == ButtonState.Released)
             {
                 int lineDelta = _showingLines;
-                // Click above thumb (visually lower) -> scroll up
-                // Click below thumb (visually higher) -> scroll down
+                // 点击滑块上方，即视觉位置更低处，向上滚动。
+                // 点击滑块下方，即视觉位置更高处，向下滚动。
                 _scrollOffset += (mouse.Y > _scrollThumbArea.Center.Y) ? lineDelta : -lineDelta; // Corrected Y check relative to thumb
                 ClampScrollOffset();
                 UpdateScrollbar();
@@ -557,13 +557,13 @@ namespace Client.Main.Controls.UI
             if (_resizeHandleArea.IsEmpty) return;
             bool hoverResize = _resizeHandleArea.Contains(mouse.Position);
 
-            // For now, clicking the handle = resize (like F4)
+            // 目前点击拖动手柄即调整大小，行为与 F4 相同。
             if (hoverResize && mouse.LeftButton == ButtonState.Pressed && prevMouse.LeftButton == ButtonState.Released)
             {
                 CycleSize();
-                // Sound is played by ChatInputBoxControl when F4 is pressed or button is clicked
+                // 按下 F4 或点击按钮时由 ChatInputBoxControl 播放音效。
             }
-            // Dragging logic can be added here if needed
+            // 如需拖动逻辑可在此添加。
             else if (_isDraggingResize && mouse.LeftButton == ButtonState.Pressed) { }
             else if (_isDraggingResize && mouse.LeftButton == ButtonState.Released) { _isDraggingResize = false; }
             else if (hoverResize && mouse.LeftButton == ButtonState.Pressed && prevMouse.LeftButton != ButtonState.Pressed)
@@ -602,11 +602,11 @@ namespace Client.Main.Controls.UI
                     return; // Found
                 }
             }
-            // Not found or mouse outside X range
+            // 未找到目标或鼠标位于 X 范围之外。
             _hoveredMessageGlobalIndex = -1;
         }
 
-        // Adds lines and trims the list
+        // 添加分行并裁剪列表。
         private void AddSplitLinesInternal(List<ChatMessage> list, List<ChatMessage> linesToAdd, int maxSize)
         {
             list.AddRange(linesToAdd);
@@ -614,13 +614,13 @@ namespace Client.Main.Controls.UI
             if (removeCount > 0)
             {
                 list.RemoveRange(0, removeCount);
-                // Adjust offset if current view list was trimmed
+                // 当前视图列表被裁剪时调整偏移。
                 if (list == _messages[_currentViewType])
                 {
                     _scrollOffset -= removeCount;
                 }
             }
-            // Clamp after trimming because offset could have become negative
+            // 裁剪后限制范围，因为偏移可能变为负数。
             if (list == _messages[_currentViewType])
             {
                 ClampScrollOffset();
@@ -631,7 +631,7 @@ namespace Client.Main.Controls.UI
         private void ScrollToBottom()
         {
             _scrollOffset = 0;
-            // No need to call UpdateScrollbar here, as it will be called after AddMessage
+            // 此处无需调用 UpdateScrollbar，AddMessage 完成后会再调用。
         }
 
         private void ClampScrollOffset()
@@ -646,24 +646,24 @@ namespace Client.Main.Controls.UI
             CalculateLineHeight(); // Ensure line height is up to date
             if (_lineHeight <= 0) return; // Cannot layout without line height
 
-            // --- CHANGE: Remember old height ---
+            // --- 变更：记录旧高度 ---
             int oldHeight = ViewSize.Y;
 
-            // Calculate new size based on number of lines
+            // 根据行数计算新尺寸。
             int newHeight = (int)(_lineHeight * _showingLines) + WND_TOP_BOTTOM_EDGE * 2;
             ViewSize = new Point(Width, newHeight);
             ControlSize = ViewSize; // Sync ControlSize
 
-            // --- CHANGE: Calculate height difference ---
+            // --- 变更：计算高度差 ---
             int deltaHeight = newHeight - oldHeight;
 
-            // --- CHANGE: Adjust Y so bottom edge remains fixed ---
-            // If height increased (deltaHeight > 0), move Y up (decrease Y)
-            // If height decreased (deltaHeight < 0), move Y down (increase Y)
+            // --- 变更：调整 Y 以固定底边 ---
+            // 高度增加（deltaHeight > 0）时上移窗口，即减小 Y。
+            // 高度减少（deltaHeight < 0）时下移窗口，即增大 Y。
             Y -= deltaHeight; // Adjust upper-edge Y
 
-            // --- Update interactive areas (Scrollbar, Resize Handle) ---
-            // These calculations already use the updated DisplayRectangle (which accounts for new Y and ViewSize)
+            // --- 更新交互区域（滚动条和拖动手柄） ---
+            // 这些计算已使用更新后的 DisplayRectangle，其中包含新的 Y 和 ViewSize。
             if (_showFrame)
             {
                 int scrollX = DisplayRectangle.X + Width - WND_LEFT_RIGHT_EDGE - SCROLL_BAR_WIDTH;
@@ -672,7 +672,7 @@ namespace Client.Main.Controls.UI
                 _scrollBarArea = new Rectangle(scrollX, scrollY, SCROLL_BAR_WIDTH, scrollHeight);
 
                 int resizeX = DisplayRectangle.X;
-                // The resize handle is always ABOVE the top edge of the window
+                // 拖动手柄始终位于窗口上边缘之上。
                 int resizeY = DisplayRectangle.Y - RESIZING_BTN_HEIGHT;
                 _resizeHandleArea = new Rectangle(resizeX, resizeY, Width, RESIZING_BTN_HEIGHT);
 
@@ -715,7 +715,7 @@ namespace Client.Main.Controls.UI
 
         private Color GetMessageColor(MessageType type)
         {
-            // Text colors as in C++
+            // 文本颜色与原版 C++ 保持一致。
             switch (type)
             {
                 case MessageType.Whisper: return Color.Black;
@@ -734,7 +734,7 @@ namespace Client.Main.Controls.UI
 
         private Color GetMessageBackgroundColor(MessageType type, bool frameVisible)
         {
-            // Message background colors as in C++
+            // 消息背景颜色与原版 C++ 保持一致。
             byte chatAlpha = (byte)(frameVisible ? 100 : 150);
             switch (type)
             {
@@ -781,7 +781,7 @@ namespace Client.Main.Controls.UI
                 float availableWidth = maxLineWidth - prefixWidth;
                 string lineContent;
 
-                // If no text remains but there's a sender, add an empty line with sender
+                // 如果没有剩余文本但存在发送者，则添加一条仅含发送者的空行。
                 if (string.IsNullOrEmpty(remainingText))
                 {
                     if (!string.IsNullOrEmpty(currentSenderId))
@@ -795,13 +795,13 @@ namespace Client.Main.Controls.UI
 
                 if (measuredSize.X <= availableWidth)
                 {
-                    // Whole text fits
+                    // 完整文本可以容纳。
                     lineContent = remainingText;
                     remainingText = string.Empty;
                 }
                 else
                 {
-                    // Need to split
+                    // 需要拆分。
                     int splitIndex = -1;
                     for (int i = remainingText.Length - 1; i >= 0; i--)
                     {
@@ -809,7 +809,7 @@ namespace Client.Main.Controls.UI
                         if (_font.MeasureString(sub).ToNumerics().X * _fontScale <= availableWidth)
                         {
                             int lastSpace = sub.LastIndexOf(' ');
-                            // Prefer splitting at space if it's not too far back
+                            // 如果空格位置不会回退太远，优先在空格处换行。
                             splitIndex = (lastSpace > 0 && (i - lastSpace < 15)) ? lastSpace : i + 1;
                             break;
                         }
@@ -817,7 +817,7 @@ namespace Client.Main.Controls.UI
 
                     if (splitIndex <= 0)
                     {
-                        // Find last character that fits
+                        // 查找最后一个能够容纳的字符。
                         for (int k = 1; k < remainingText.Length; k++)
                         {
                             if (_font.MeasureString(remainingText.Substring(0, k)).X * _fontScale > availableWidth)
@@ -842,7 +842,7 @@ namespace Client.Main.Controls.UI
             return lines;
         }
 
-        // Draw scrollbar and resize handle
+        // 绘制滚动条和拖动手柄。
         private void DrawScrollbar(SpriteBatch spriteBatch)
         {
             if (_scrollBarArea.IsEmpty) return;
@@ -860,11 +860,11 @@ namespace Client.Main.Controls.UI
             int midScrollPartH = _texScrollMiddle?.Height ?? 15;
             int midAreaH = Math.Max(0, scrollH - topH - botH);
 
-            // Top
+            // 顶部。
             if (_texScrollTop != null)
                 spriteBatch.Draw(_texScrollTop, new Rectangle(scrollX, scrollY, scrollW, topH), barColor);
 
-            // Middle (tiled)
+            // 中部，平铺绘制。
             if (_texScrollMiddle != null && midAreaH > 0 && midScrollPartH > 0)
             {
                 Rectangle middleSourceRect = new Rectangle(0, 0, _texScrollMiddle.Width, _texScrollMiddle.Height);
@@ -877,11 +877,11 @@ namespace Client.Main.Controls.UI
                 }
             }
 
-            // Bottom
+            // 底部。
             if (_texScrollBottom != null)
                 spriteBatch.Draw(_texScrollBottom, new Rectangle(scrollX, scrollY + topH + midAreaH, scrollW, botH), barColor);
 
-            // Thumb
+            // 滑块。
             if (!_scrollThumbArea.IsEmpty && _texScrollThumb != null)
             {
                 spriteBatch.Draw(_texScrollThumb, _scrollThumbArea, thumbColor);
@@ -899,28 +899,28 @@ namespace Client.Main.Controls.UI
         {
             if (!Visible || !IsMouseOver) return false; // not handled if not visible or mouse not over
 
-            // Check if mouse is over the scrollbar area (not a separate _scrollBar control, but the area/logic is internal)
+            // 检查鼠标是否位于滚动条区域；这里不是独立的 _scrollBar 控件，而是内部区域和逻辑。
             if (_showFrame && !_scrollBarArea.IsEmpty && _scrollBarArea.Contains(MuGame.Instance.UiMouseState.Position))
             {
                 int lines = scrollDelta / SCROLL_WHEEL_STEP;
                 if (lines == 0)
                     lines = Math.Sign(scrollDelta);
-                // If the thumb is hovered, treat as handled (simulate scrollbar logic)
+                // 鼠标悬停在滑块上时视为已处理，模拟滚动条逻辑。
                 if (!_scrollThumbArea.IsEmpty && _scrollThumbArea.Contains(MuGame.Instance.UiMouseState.Position))
                 {
-                    // Simulate thumb scroll: scroll by one line per wheel event
+                    // 模拟滑块滚动：每个滚轮事件滚动一行。
                     _scrollOffset += lines; // one line per wheel step
                     ClampScrollOffset();
                     UpdateScrollbar();
                     return true;
                 }
-                // If over the scrollbar but not the thumb, still treat as handled
+                // 位于滚动条上但不在滑块上时仍视为已处理。
                 _scrollOffset += lines; // one line per wheel step
                 ClampScrollOffset();
                 UpdateScrollbar();
                 return true;
             }
-            // Not over scrollbar, process for main content
+            // 不在滚动条上时按主内容区域处理。
             int linesOutside = scrollDelta / SCROLL_WHEEL_STEP;
             if (linesOutside == 0)
                 linesOutside = Math.Sign(scrollDelta);

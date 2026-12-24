@@ -1,6 +1,6 @@
 // Client.Main/MathTypes/Color.cs
-// Engine-agnostic replacement for Microsoft.Xna.Framework.Color.
-// Packed-value layout matches XNA (R | G<<8 | B<<16 | A<<24) so GPU upload paths are bit-compatible.
+// Microsoft.Xna.Framework.Color 的引擎无关替代类型。
+// 打包值布局与 XNA 一致（R | G<<8 | B<<16 | A<<24），确保 GPU 上传路径逐位兼容。
 
 using System;
 using System.Numerics;
@@ -84,8 +84,8 @@ namespace Client.Main.MathTypes
             set => PackedValue = (PackedValue & 0x00FFFFFFu) | ((uint)value << 24);
         }
 
-        // XNA-style fluent setters (R(byte)/G(byte)/...) are omitted: C# forbids
-        // same-name members and the codebase has no call sites for them.
+        // 这里省略 XNA 风格的链式设置器（R(byte)/G(byte)/...）：C# 禁止
+        // 同名成员，且代码库中没有相关调用点。
 
         public static Color Lerp(Color value1, Color value2, float amount)
         {

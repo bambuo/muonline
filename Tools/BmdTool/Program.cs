@@ -6,11 +6,9 @@ using Client.Data.BMD;
 namespace BmdTool;
 
 /// <summary>
-/// BMD asset pipeline helper: LEA decrypt to plaintext BMD, re-encrypt,
-/// and structure inspection. Plaintext BMD keeps the game payload layout
-/// but uses a version byte that skips decryption (neither 12 nor 15),
-/// so external tools (Blender importer/exporter) can operate on it
-/// without implementing LEA.
+/// BMD 资源管线辅助工具：支持使用 LEA 将文件解密为明文 BMD、重新加密以及检查结构。
+/// 明文 BMD 保留游戏载荷布局，但使用会跳过解密的版本字节（既不是 12 也不是 15），
+/// 因此外部工具（Blender 导入器和导出器）无需实现 LEA 即可处理该文件。
 /// </summary>
 public static class Program
 {
@@ -116,11 +114,11 @@ public static class Program
     }
 
     /// <summary>
-    /// Replicates ModelObject.GenerateBoneMatrix for action 0 frame 0 and
-    /// applies the game's skinning math (Vector3.Transform(vertex,
-    /// world[bone])) — this is the authoritative bind-pose ground truth
-    /// the Blender importer has to reproduce.
+    /// 复现 <c>ModelObject.GenerateBoneMatrix</c> 对动作 0 第 0 帧的计算，
+    /// 并应用游戏的蒙皮运算（<c>Vector3.Transform(vertex, world[bone])</c>）。
+    /// 该结果是 Blender 导入器必须复现的权威绑定姿态基准。
     /// </summary>
+    /// <param name="path">BMD 文件路径。</param>
     private static void PrintBindPose(string path)
     {
         var bmd = new BMDReader().Load(path).GetAwaiter().GetResult();

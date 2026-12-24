@@ -24,7 +24,7 @@ using Client.Data.ATT;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to objects entering or leaving scope, moving, and dying.
+    /// 处理对象进入或离开视野、移动以及死亡相关的数据包。
     /// </summary>
     public class ScopeHandler : IGamePacketHandler
     {
@@ -34,7 +34,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         internal static string[] RecentHitPackets => _recentHitPackets;
         internal static int RecentHitPacketIndex => System.Threading.Volatile.Read(ref _recentHitPacketIndex);
 
-        // ─────────────────────────── Fields ───────────────────────────
+        // ─────────────────────────── 字段 ───────────────────────────
         private readonly ILogger<ScopeHandler> _logger;
         private readonly ScopeManager _scopeManager;
         private readonly CharacterState _characterState;
@@ -53,7 +53,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         private const int MaxConcurrentNpcSpawns = 8;
         private static ScopeHandler _activeInstance;
 
-        // ─────────────────────── Constructors ────────────────────────
+        // ─────────────────────── 构造函数 ────────────────────────
         public ScopeHandler(
             ILoggerFactory loggerFactory,
             ScopeManager scopeManager,
@@ -72,12 +72,12 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             _loggerFactory = loggerFactory;
             _activeInstance = this;
 
-            // Determine if server sends ObjectWalkedExtended based on client version.
-            // OpenMU uses [MinimumClient(106, 3)] for Extended format (version >= 1.06.3).
+            // 根据客户端版本判断服务端是否发送 ObjectWalkedExtended。
+            // OpenMU 对扩展格式使用 [MinimumClient(106, 3)]，要求版本大于等于 1.06.3。
             _useExtendedWalkFormat = targetVersion >= TargetProtocolVersion.Season6
                                     && ParseClientVersionMajorMinor(settings.ClientVersion) >= 107;
 
-            // Build server→client direction map (inverse of the client→server DirectionMap).
+            // 构建服务端到客户端的方向映射，即客户端到服务端 DirectionMap 的逆向映射。
             _serverToClientDirMap = new Dictionary<byte, byte>();
             var clientToServer = networkManager.GetDirectionMap();
             if (clientToServer != null)
@@ -93,14 +93,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Parses "X.YYz" client version string to major*100+minor (e.g. "2.04d" → 204, "1.04d" → 104).
+        /// 将 "X.YYz" 客户端版本字符串解析为 major*100+minor，例如 "2.04d" → 204。
         /// </summary>
         private static int ParseClientVersionMajorMinor(string clientVersion)
         {
             if (string.IsNullOrEmpty(clientVersion) || clientVersion.Length < 4)
                 return 0;
 
-            // Format: "X.YYz" where X=season, YY=episode, z=patch letter
+            // 格式为 "X.YYz"，其中 X 为赛季、YY 为章节、z 为补丁字母。
             if (int.TryParse(clientVersion.AsSpan(0, 1), out int season)
                 && int.TryParse(clientVersion.AsSpan(2, 2), out int episode))
             {
@@ -111,7 +111,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Maps a server direction byte (0-7) to the client Direction enum using the inverse direction map.
+        /// 使用逆向方向映射将服务端方向字节（0-7）转换为客户端 Direction 枚举。
         /// </summary>
         private Client.Main.Models.Direction MapServerDirection(byte serverDirection)
         {
@@ -135,13 +135,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             }
             catch
             {
-                // Diagnostic helper should never throw into caller.
+                // 诊断辅助方法绝不应向调用方抛出异常。
             }
         }
 
-        // ───────────────────── Internal API ────────────────────────
+        // ───────────────────── 内部 API ────────────────────────
         /// <summary>
-        /// Retrieves and clears pending player spawns.
+        /// 取出并清除待处理的玩家生成记录。
         /// </summary>
         internal static List<PlayerScopeObject> TakePendingPlayers()
         {
@@ -154,7 +154,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Retrieves and clears pending NPC and monster spawns.
+        /// 取出并清除待处理的 NPC 和怪物生成记录。
         /// </summary>
         internal static List<NpcScopeObject> TakePendingNpcsMonsters()
         {
@@ -166,7 +166,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             }
         }
 
-        // ───────────────────── Packet Handlers ──────────────────────
+        // ───────────────────── 数据包处理器 ──────────────────────
 
         [PacketHandler(0x12, PacketRouter.NoSubCode)] // AddCharacterToScope
         public Task HandleAddCharacterToScopeAsync(Memory<byte> packet)
@@ -193,7 +193,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 ushort masked = (ushort)(raw & 0x7FFF);
                 var cls = ClassFromAppearance(c.Appearance);
 
-                // Capture any active effects from the packet
+                // 从数据包中捕获所有生效中的状态效果。
                 if (c.EffectCount > 0)
                 {
                     for (int e = 0; e < c.EffectCount; e++)
@@ -204,11 +204,11 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                 }
 
-                // Always update the manager, even for the local player
+                // 即使对本地玩家也始终更新管理器。
                 _scopeManager.AddOrUpdatePlayerInScope(masked, raw, c.CurrentPositionX, c.CurrentPositionY, c.Name);
 
-                // Spawn remote players immediately if the world is ready,
-                // otherwise buffer for later
+                // 世界已就绪时立即生成远程玩家，
+                // 否则先缓存以便稍后处理。
                 if (MuGame.Instance.ActiveScene?.World is WalkableWorldControl w
                     && w.Status == GameControlStatus.Ready)
                 {
@@ -254,7 +254,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         {
             _logger.LogDebug($"[Spawn] Received request for {name} ({maskedId:X4}).");
 
-            // Process player spawning asynchronously without blocking
+            // 异步处理玩家生成，避免阻塞。
             _ = Task.Run(async () =>
             {
                 try
@@ -298,7 +298,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
             var preloadTask = p.PreloadAppearanceModelsAsync();
 
-            // Load assets in background
+            // 在后台加载资源。
             try
             {
                 var loadTask = p.Load();
@@ -312,10 +312,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 return;
             }
 
-            // Add to world on main thread
+            // 在主线程加入世界。
             MuGame.ScheduleOnMainThread(() =>
             {
-                // Double-check world is still valid
+                // 再次确认世界仍然有效。
                 if (MuGame.Instance.ActiveScene?.World != world || world.Status != GameControlStatus.Ready)
                 {
                     _logger.LogWarning($"[Spawn] World changed or not ready during spawn. Aborting spawn for {name}.");
@@ -342,7 +342,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 ElfBuffEffectManager.Instance?.EnsureBuffsForPlayer(maskedId);
 
-                // Set final position
+                // 设置最终位置。
                 if (p.World != null && p.World.Terrain != null)
                 {
                     p.MoveTargetPosition = p.TargetPosition;
@@ -519,19 +519,19 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 return;
             }
 
-            // Configure the object's properties
+            // 配置对象属性。
             obj.NetworkId = maskedId;
             obj.Location = new Vector2(x, y);
             obj.Direction = MapServerDirection(direction);
             obj.World = worldRef;
 
-            // Load assets in background
+            // 在后台加载资源。
             try
             {
                 await obj.Load();
                 if (obj is ModelObject modelObj)
                 {
-                    // Skip preloading to avoid blocking
+                    // 跳过预加载以避免阻塞。
                 }
 
                 if (obj.Status != GameControlStatus.Ready)
@@ -546,17 +546,17 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 return;
             }
 
-            // Add to world on main thread
+            // 在主线程加入世界。
             MuGame.ScheduleOnMainThread(() =>
             {
-                // Double-check world is still valid and object doesn't already exist
+                // 再次确认世界仍然有效且对象尚不存在。
                 if (MuGame.Instance.ActiveScene?.World != worldRef || worldRef.Status != GameControlStatus.Ready)
                 {
                     obj.Dispose();
                     return;
                 }
 
-                // Check and remove stale objects quickly
+                // 快速检查并移除过期对象。
                 if (worldRef.WalkerObjectsById.TryGetValue(maskedId, out WalkerObject existingWalker))
                 {
                     _logger.LogWarning($"ScopeHandler: Stale/Duplicate NPC/Monster ID {maskedId:X4} ({existingWalker.GetType().Name}) found in WalkerObjectsById. Removing it before adding new {name} (Type: {type}).");
@@ -565,7 +565,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     worldRef.Objects.Remove(existingWalker);
                 }
 
-                // Quick check for duplicates using cached walkers
+                // 使用缓存的 Walker 快速检查重复对象。
                 if (worldRef.FindWalkerById(maskedId) != null)
                 {
                     obj.Dispose();
@@ -574,7 +574,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 worldRef.Objects.Add(obj);
 
-                // Set final position
+                // 设置最终位置。
                 if (obj.World?.Terrain != null)
                 {
                     obj.MoveTargetPosition = obj.TargetPosition;
@@ -589,15 +589,15 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     obj.Position = obj.MoveTargetPosition;
                 }
 
-                // Play Appear animation for monsters that have MonsterActionType.Appear mapped
+                // 为已映射 MonsterActionType.Appear 的怪物播放出现动画。
                 if (obj is MonsterObject monster && obj is ModelObject modelObj)
                 {
-                    // Check if monster has Appear animation available
+                    // 检查怪物是否具备出现动画。
                     if (modelObj.Model?.Actions != null &&
                         (int)MonsterActionType.Appear < modelObj.Model.Actions.Length &&
                         modelObj.Model.Actions[(int)MonsterActionType.Appear] != null)
                     {
-                        // Play MonsterActionType.Appear animation for dramatic spawn effect
+                        // 播放 MonsterActionType.Appear 动画以增强生成效果。
                         monster.PlayAction((ushort)MonsterActionType.Appear);
                     }
                 }
@@ -638,9 +638,9 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 var span = packet.Span;
 
-                // Season 6 servers can send two variants:
-                // - Standard AppearanceChanged (length 13): player id + 8 bytes packed item appearance.
-                // - AppearanceChangedExtended (length 14): explicit slot/group/number/level fields.
+                // Season 6 服务端可能发送两种变体：
+                // - 标准 AppearanceChanged（长度 13）：玩家 ID + 8 字节压缩道具外观。
+                // - AppearanceChangedExtended（长度 14）：显式槽位、组、编号和等级字段。
                 if (span.Length == 14)
                 {
                     const int EXT_PLAYER_ID_OFFSET = 4;
@@ -684,7 +684,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return;
                 }
 
-                // Standard packed variant.
+                // 标准压缩变体。
                 const int STD_MIN_LENGTH = 7; // header(3) + id(2) + at least 2 bytes of item data
                 const int STD_PLAYER_ID_OFFSET = 3;
                 const int STD_ITEM_DATA_OFFSET = 5;
@@ -723,8 +723,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 if (itemSlot < WEAPON_SLOT_THRESHOLD)
                 {
-                    // For weapon slots the group is encoded in itemData[2] high nibble,
-                    // and the item number high bits in its low nibble (same layout as viewport equipment).
+                    // 武器槽位的组编码在 itemData[2] 的高半字节中，
+                    // 道具编号高位位于其低半字节，布局与视口装备一致。
                     if (itemData.Length > 2)
                     {
                         itemGroup = (byte)((itemData[2] >> 4) & 0x0F);
@@ -897,14 +897,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     shieldFraction = Math.Clamp(ss * statusScale, 0f, 1f);
                 }
 
-                // Log damage event with type information
+                // 记录带类型信息的伤害事件。
                 string objectName = _scopeManager.TryGetScopeObjectName(maskedId, out var nm) ? (nm ?? "Object") : "Object";
                 _logger.LogInformation(
                     "💥 {ObjectName} (ID: {Id:X4}) received hit: HP {HpDmg}, SD {SdDmg}, Type: {DamageKind}, 2x: {IsDouble}, 3x: {IsTriple}",
                     objectName, maskedId, healthDmg, shieldDmg, damageKind, isDoubleDamage, isTripleDamage
                 );
 
-                // Display floating damage text on the main thread
+                // 在主线程显示浮动伤害文本。
                 MuGame.ScheduleOnMainThread(() =>
                 {
                     if (MuGame.Instance.ActiveScene?.World is not WorldControl world)
@@ -937,7 +937,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         monster.UpdateHealthFractions(healthFraction, shieldFraction, healthDmg, shieldDmg);
                     }
 
-                    // Use server-provided damage type for authentic MU Online colors
+                    // 使用服务端提供的伤害类型，以还原 MU Online 的颜色。
                     Color dmgColor;
                     string dmgText;
 
@@ -948,14 +948,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else
                     {
-                        // Local player damage is always red, others use server-provided damage type colors
+                        // 本地玩家受伤始终显示红色，其他对象使用服务端伤害类型对应的颜色。
                         if (maskedId == _characterState.Id)
                         {
                             dmgColor = Color.Red;
                         }
                         else
                         {
-                            // Map DamageKind to colors for other players/monsters
+                            // 为其他玩家和怪物将 DamageKind 映射为颜色。
                             dmgColor = damageKind switch
                             {
                                 DamageKind.NormalRed => Color.Orange,
@@ -970,7 +970,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             };
                         }
 
-                        // Add damage multiplier indicators for double/triple damage
+                        // 为双倍和三倍伤害添加倍率标记。
                         string multiplier = "";
                         if (isTripleDamage)
                             multiplier = "!!!";
@@ -989,7 +989,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     _logger.LogDebug("Spawned DamageTextObject '{Text}' for {Id:X4}", txt.Text, maskedId);
                 });
 
-                // Update local player's health/shield
+                // 更新本地玩家的生命值和护盾值。
                 if (maskedId == _characterState.Id)
                 {
                     uint currentHpBeforeHit = _characterState.CurrentHealth;
@@ -1031,7 +1031,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 }
                 else
                 {
-                    // Optionally trigger hit animation for NPCs/monsters
+                    // 按需触发 NPC 或怪物的受击动画。
                     MuGame.ScheduleOnMainThread(() =>
                     {
                         if (MuGame.Instance.ActiveScene?.World is WorldControl world
@@ -1122,7 +1122,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         _scopeManager.AddOrUpdateMoneyInScope(maskedId, rawId, x, y, amount);
                         _logger.LogDebug("Dropped Money: Amount={Amount}, ID={Id:X4}", amount, maskedId);
 
-                        // Process dropped money asynchronously
+                        // 异步处理掉落金币。
                         _ = Task.Run(async () =>
                         {
                             try
@@ -1142,7 +1142,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         _scopeManager.AddOrUpdateItemInScope(maskedId, rawId, x, y, dataCopy);
                         _logger.LogDebug("Dropped Item: ID={Id:X4}, DataLen={Len}", maskedId, data.Length);
 
-                        // Process dropped item asynchronously
+                        // 异步处理掉落道具。
                         _ = Task.Run(async () =>
                         {
                             try
@@ -1164,7 +1164,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             }
             else if (_targetVersion == TargetProtocolVersion.Version075)
             {
-                // This block also needs to play sounds, similar to S6+ logic
+                // 此代码块还需播放音效，与 S6+ 逻辑类似。
                 if (packet.Length < MoneyDropped075.Length)
                 {
                     _logger.LogWarning("Dropped Object packet too short: {Length}", packet.Length);
@@ -1284,7 +1284,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogWarning("Packet shorter than expected – adjusted removal count to {Count}.", count);
             }
 
-            // Process removals asynchronously
+            // 异步处理对象移除。
             _ = Task.Run(() =>
             {
                 var objectsToRemove = new List<ushort>();
@@ -1306,7 +1306,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                 }
 
-                // Remove objects on main thread
+                // 在主线程移除对象。
                 MuGame.ScheduleOnMainThread(() =>
                 {
                     if (MuGame.Instance.ActiveScene?.World is not WalkableWorldControl world) return;
@@ -1358,7 +1358,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             var outPkt = new MapObjectOutOfScope(packet);
             int count = outPkt.ObjectCount;
 
-            // Process removal asynchronously to avoid blocking
+            // 异步处理移除，避免阻塞。
             _ = Task.Run(() =>
             {
                 var objectsToRemove = new List<ushort>();
@@ -1370,14 +1370,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     _scopeManager.RemoveObjectFromScope(masked);
                 }
 
-                // Remove objects on main thread in batches
+                // 在主线程分批移除对象。
                 MuGame.ScheduleOnMainThread(() =>
                 {
                     if (MuGame.Instance.ActiveScene?.World is not WalkableWorldControl world) return;
 
                     foreach (var masked in objectsToRemove)
                     {
-                        // ---- 1) Player --------------------------------------------------
+                        // ---- 1）玩家 --------------------------------------------------
                         var player = world.FindPlayerById(masked);
                         if (player != null)
                         {
@@ -1386,7 +1386,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             continue;
                         }
 
-                        // ---- 2) Walker / NPC --------------------------------------------
+                        // ---- 2）Walker / NPC --------------------------------------------
                         var walker = world.FindWalkerById(masked);
                         if (walker != null)
                         {
@@ -1395,7 +1395,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             continue;
                         }
 
-                        // ---- 3) Dropped item --------------------------------------------
+                        // ---- 3）掉落物 --------------------------------------------
                         var drop = world.FindDroppedItemById(masked);
                         if (drop != null)
                         {
@@ -1430,7 +1430,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 _scopeManager.TryUpdateScopeObjectPosition(maskedId, x, y);
 
-                // Update visual position on the main thread
+                // 在主线程更新视觉位置。
                 MuGame.ScheduleOnMainThread(() =>
                 {
                     if (MuGame.Instance.ActiveScene?.World is WalkableWorldControl world)
@@ -1468,8 +1468,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
             if (_useExtendedWalkFormat && packet.Length >= ObjectWalkedExtended.GetRequiredSize(0))
             {
-                // Server sends ObjectWalkedExtended for client versions >= 1.06.3 (e.g. 2.04d).
-                // Bytes [5-6] = SourceX/Y, [7-8] = TargetX/Y.
+                // 客户端版本大于等于 1.06.3（例如 2.04d）时，服务端发送 ObjectWalkedExtended。
+                // 字节 [5-6] 为 SourceX/Y，[7-8] 为 TargetX/Y。
                 var walkExtended = new ObjectWalkedExtended(packet);
                 raw = walkExtended.ObjectId;
                 maskedId = (ushort)(raw & 0x7FFF);
@@ -1478,8 +1478,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             }
             else
             {
-                // Server sends ObjectWalked for older client versions (e.g. 1.04d).
-                // Bytes [5-6] = TargetX/Y directly.
+                // 旧客户端版本（例如 1.04d）使用 ObjectWalked。
+                // 字节 [5-6] 直接为 TargetX/Y。
                 var walk = new ObjectWalked(packet);
                 raw = walk.ObjectId;
                 maskedId = (ushort)(raw & 0x7FFF);
@@ -1499,7 +1499,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return;
 
                 // ────────────────────────────────────────────────
-                //  local player?  → do not override animation
+                // 本地玩家？→ 不覆盖动画。
                 // ────────────────────────────────────────────────
                 if (maskedId == _characterState.Id)
                 {
@@ -1508,8 +1508,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                     if (self != null && self.NetworkId == maskedId)
                     {
-                        // Mirror SourceMain behavior: while local movement is in progress,
-                        // ignore delayed walk echoes from server to avoid "one-click-behind" movement.
+                        // 沿用 SourceMain 行为：本地移动进行中时，
+                        // 忽略服务端延迟回传的行走消息，避免移动始终落后一步。
                         if (self.MovementIntent || self.IsMoving)
                         {
                             return;
@@ -1602,8 +1602,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     _logger.LogWarning("💀 You died! Killed by {Killer}", killerName);
                     _characterState.UpdateCurrentHealthShield(0, 0);
 
-                    // CRITICAL: Don't remove local player from scope - let respawn handle it
-                    // _scopeManager.RemoveObjectFromScope(killed); // REMOVED THIS LINE
+                    // 关键：不要从视野中移除本地玩家，由重生流程处理。
+                    // _scopeManager.RemoveObjectFromScope(killed); // 已移除此行。
                 }
                 else
                 {
@@ -1615,7 +1615,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 {
                     if (MuGame.Instance.ActiveScene?.World is not WorldControl world) return;
 
-                    // Use same lookup as HandleObjectAnimation
+                    // 使用与 HandleObjectAnimation 相同的查找逻辑。
                     var player = world.FindPlayerById(killed);
 
                     WalkerObject walker = null;
@@ -1632,22 +1632,22 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                     if (walker != null)
                     {
-                        // Handle local player death differently
+                        // 本地玩家死亡使用单独处理。
                         if (killed == _characterState.Id && walker is PlayerObject localPlayer)
                         {
-                            // Reset all animation states
+                            // 重置所有动画状态。
                             localPlayer.IsResting = false;
                             localPlayer.IsSitting = false;
                             localPlayer.RestPlaceTarget = null;
                             localPlayer.SitPlaceTarget = null;
 
-                            // Play death animation but DON'T remove from world
+                            // 播放死亡动画但不从世界中移除。
                             localPlayer.PlayAction((ushort)PlayerAction.PlayerDie1);
                             _logger.LogDebug("💀 Local player death animation started - staying in world for respawn");
                             return; // Don't remove local player
                         }
 
-                        // Handle remote player death
+                        // 处理远程玩家死亡。
                         if (walker is PlayerObject remotePlayer && !remotePlayer.IsMainWalker)
                         {
                             remotePlayer.IsResting = false;
@@ -1659,7 +1659,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             _logger.LogDebug("💀 Remote player {Name} ({Id:X4}) death animation started",
                                             remotePlayer.Name, killed);
 
-                            // Remove after death animation
+                            // 死亡动画结束后移除。
                             Task.Delay(3000).ContinueWith(_ =>
                             {
                                 MuGame.ScheduleOnMainThread(() =>
@@ -1674,7 +1674,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                 });
                             });
                         }
-                        // Handle monster death
+                        // 处理怪物死亡。
                         else if (walker is MonsterObject monster)
                         {
                             monster.PlayAction((byte)MonsterActionType.Die);
@@ -1807,7 +1807,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     _logger.LogDebug(
                         "Player {Player:X4} (Raw: {Raw:X4}) in Guild {GuildId}, Role {Role}",
                         maskedId, rawId, rel.GuildId, rel.Role);
-                    // TODO: update guild info in _scopeManager
+                    // TODO：在 _scopeManager 中更新战盟信息。
                 }
             }
             catch (Exception ex)
@@ -1834,7 +1834,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     "🚶 Player {Id:X4} left guild (GM: {IsGM}).",
                     maskedId, left.IsGuildMaster
                 );
-                // TODO: clear guild info in _scopeManager
+                // TODO：在 _scopeManager 中清除战盟信息。
             }
             catch (Exception ex)
             {
@@ -1845,7 +1845,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
         private async Task ProcessDroppedItemAsync(ScopeObject dropObj, ushort maskedId, string soundPath)
         {
-            // Add to world on main thread first, then load assets
+            // 先在主线程加入世界，再加载资源。
             var tcs = new TaskCompletionSource<bool>();
 
             MuGame.ScheduleOnMainThread(() =>
@@ -1866,7 +1866,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return;
                 }
 
-                // Remove existing visual object if it's already there
+                // 如果视觉对象已存在，则先移除。
                 var existing = world.FindDroppedItemById(maskedId);
                 if (existing != null)
                 {
@@ -1876,13 +1876,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 var obj = DroppedItemObject.Rent(dropObj, _characterState.Id, _networkManager.GetCharacterService(), _loggerFactory.CreateLogger<DroppedItemObject>());
 
-                // Set World property before adding to world objects
+                // 加入世界对象前先设置 World 属性。
                 obj.World = world;
 
-                // Add to world so World.Scene is available
+                // 加入世界后才可使用 World.Scene。
                 world.Objects.Add(obj);
 
-                // Queue load to avoid long stalls on the main thread
+                // 将加载加入队列，避免主线程长时间卡顿。
                 bool enqueued = MuGame.TaskScheduler.QueueTask(async () =>
                 {
                     try
@@ -1898,11 +1898,11 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         return;
                     }
 
-                    // Play drop sound
+                    // 播放掉落音效。
                     SoundController.Instance.PlayBufferWithAttenuation(soundPath, obj.Position, world.Walker.Position);
 
-                    // Don't set Hidden immediately - let WorldObject.Update handle visibility checks
-                    // The immediate visibility check was causing items to be Hidden incorrectly
+                    // 不要立即设置 Hidden，由 WorldObject.Update 处理可见性检查。
+                    // 立即执行可见性检查会错误地将道具隐藏。
                     _logger.LogDebug($"Spawned dropped item ({obj.DisplayName}) at {obj.Position.X},{obj.Position.Y},{obj.Position.Z}. RawId: {obj.RawId:X4}, MaskedId: {obj.NetworkId:X4}");
                     tcs.TrySetResult(true);
                 }, Controllers.TaskScheduler.Priority.Low);

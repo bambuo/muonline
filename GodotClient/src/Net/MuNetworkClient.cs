@@ -1,10 +1,10 @@
 // GodotClient/src/Net/MuNetworkClient.cs
-// Ported skeleton of Client.Main/Networking/NetworkManager.cs:
-// owns the connection manager + packet router and exposes typed helpers.
-// Two modes: ConnectServer (plain list/info queries) and GameServer
-// (SimpleModulus+Xor32 encrypted pipeline, XOR3-credential login,
-// character list parsing — wire layout mirrors the S6 handlers in
-// Client.Core/Networking/PacketHandling/Handlers/MiscGamePacketHandler.cs).
+// 从 Client.Main/Networking/NetworkManager.cs 移植的骨架：
+// 持有连接管理器与数据包路由器，并暴露强类型辅助方法。
+// 支持两种模式：ConnectServer（明文列表/信息查询）与 GameServer
+// （SimpleModulus+Xor32 加密管线、XOR3 凭据登录、角色列表解析——
+// 线格式与 Client.Core/Networking/PacketHandling/Handlers/MiscGamePacketHandler.cs
+// 中的 S6 处理器保持一致）。
 
 using System;
 using System.Buffers;
@@ -21,13 +21,13 @@ using CharacterClassNumber = MUnique.OpenMU.Network.Packets.CharacterClassNumber
 
 namespace MuGodotClient.Net
 {
-    /// <summary>One entry of the ConnectServer's game-server list.</summary>
+    /// <summary>ConnectServer 游戏服务器列表中的一个条目。</summary>
     public readonly record struct ServerEntry(ushort ServerId, byte LoadPercentage);
 
-    /// <summary>Game-server endpoint as resolved by the ConnectServer.</summary>
+    /// <summary>由 ConnectServer 解析出的游戏服务器端点。</summary>
     public readonly record struct GameServerConnectionInfo(string Host, ushort Port);
 
-    /// <summary>One character of the game-server roster.</summary>
+    /// <summary>游戏服务器角色列表中的一个角色。</summary>
     public readonly record struct RosterEntry(string Name, CharacterClassNumber Class, ushort Level, byte[] Appearance);
 
     public sealed class MuNetworkClient : IAsyncDisposable
@@ -37,22 +37,22 @@ namespace MuGodotClient.Net
         public MuConnectionManager ConnectionManager { get; } = new();
         public MuPacketRouter Router { get; } = new();
 
-        // Season 6 handshake material (defaults from appsettings.json).
+        // Season 6 握手参数（默认值来自 appsettings.json）。
         public byte[] ClientVersionBytes { get; set; } = System.Text.Encoding.ASCII.GetBytes("2.04d");
         public byte[] ClientSerialBytes { get; set; } = System.Text.Encoding.ASCII.GetBytes("k1Pk2jcET48mxL3b");
 
         public event Action<string> Log = _ => { };
 
-        /// <summary>Raised with the parsed game-server list (login scene binds this).</summary>
+        /// <summary>解析到游戏服务器列表时触发（登录场景订阅此事件）。</summary>
         public event Action<IReadOnlyList<ServerEntry>>? ServerListReceived;
 
-        /// <summary>Raised when the ConnectServer answers a connection-info request.</summary>
+        /// <summary>ConnectServer 应答连接信息请求时触发。</summary>
         public event Action<GameServerConnectionInfo>? ConnectionInfoReceived;
 
-        /// <summary>Raised with the game-server login result (0xF1 0x01).</summary>
+        /// <summary>收到游戏服务器登录结果时触发（0xF1 0x01）。</summary>
         public event Action<LoginResponse.LoginResult>? LoginResultReceived;
 
-        /// <summary>Raised with the parsed character roster (0xF3 0x00).</summary>
+        /// <summary>解析到角色列表时触发（0xF3 0x00）。</summary>
         public event Action<IReadOnlyList<RosterEntry>>? CharacterListReceived;
 
         public async Task<bool> ConnectConnectServerAsync(string host, int port)
@@ -71,7 +71,7 @@ namespace MuGodotClient.Net
             return true;
         }
 
-        /// <summary>Asks the ConnectServer for the selected game server's endpoint.</summary>
+        /// <summary>向 ConnectServer 查询所选游戏服务器的端点。</summary>
         public async Task RequestGameServerConnectionAsync(ushort serverId)
         {
             if (!ConnectionManager.IsConnected)
@@ -83,16 +83,11 @@ namespace MuGodotClient.Net
             Log($"connection info requested for server {serverId}");
         }
 
-        /// <summary>
-        /// Connects to the game server with the encrypted S6 pipeline and starts
-        /// receiving. The same connection manager is reused — the ConnectServer
-        /// link is dropped first, as in the original client flow.
-        /// </summary>
+        /// <summary>使用加密的 S6 管线连接游戏服务器并开始接收数据。复用同一个连接管理器——与原客户端流程一样，先断开 ConnectServer 连接。</summary>
         public async Task<bool> ConnectGameServerAsync(string host, int port)
         {
-            // MU flow: the ConnectServer link is dropped before the game
-            // server connection is established — the manager refuses a
-            // second connection while the first one is alive.
+            // MU 流程：在建立游戏服务器连接前先断开 ConnectServer 连接——
+            // 连接管理器在首个连接存活期间会拒绝第二个连接。
             if (ConnectionManager.IsConnected)
                 await ConnectionManager.DisposeAsync();
 
@@ -109,7 +104,7 @@ namespace MuGodotClient.Net
             return true;
         }
 
-        /// <summary>Sends the XOR3-credential login (C3 0xF1 0x01 LoginLongPassword).</summary>
+        /// <summary>发送 XOR3 凭据登录（C3 0xF1 0x01 LoginLongPassword）。</summary>
         public async Task SendGameServerLoginAsync(string username, string password)
         {
             if (!ConnectionManager.IsConnected)
@@ -124,7 +119,7 @@ namespace MuGodotClient.Net
             Log($"login packet sent for '{username}'");
         }
 
-        /// <summary>Requests the account roster (C3 0xF3 0x00).</summary>
+        /// <summary>请求账号角色列表（C3 0xF3 0x00）。</summary>
         public async Task RequestCharacterListAsync()
         {
             if (!ConnectionManager.IsConnected)
@@ -134,7 +129,7 @@ namespace MuGodotClient.Net
             Log("character list requested");
         }
 
-        /// <summary>Selects a character and enters the world (C3 0xF3 0x02).</summary>
+        /// <summary>选择角色并进入世界（C3 0xF3 0x02）。</summary>
         public async Task SendSelectCharacterAsync(string characterName)
         {
             if (!ConnectionManager.IsConnected)
@@ -185,7 +180,7 @@ namespace MuGodotClient.Net
                 ConnectionManager.Connection, skillId, targetX, targetY, rotation, extraTargetId, animationCounter);
         }
 
-        /// <summary>Reports hero movement to the server (C3 0xD4 WalkRequest).</summary>
+        /// <summary>向服务端上报主角移动（C3 0xD4 WalkRequest）。</summary>
         public async Task SendWalkRequestAsync(byte startX, byte startY, byte[] path)
         {
             if (!ConnectionManager.IsConnected || path == null || path.Length == 0)
@@ -194,7 +189,7 @@ namespace MuGodotClient.Net
                 PacketBuilder.BuildWalkRequestPacket(ConnectionManager.Connection.Output, startX, startY, path));
         }
 
-        /// <summary>Requests buying the item in the given NPC shop slot (C3 0x32).</summary>
+        /// <summary>请求购买指定 NPC 商店槽位中的商品（C3 0x32）。</summary>
         public async Task SendBuyItemRequestAsync(byte shopSlot)
         {
             if (!ConnectionManager.IsConnected)
@@ -209,7 +204,7 @@ namespace MuGodotClient.Net
             Log($"buy requested: shop slot {shopSlot}");
         }
 
-        /// <summary>Requests an inventory item move (C3 0x32 ItemMoveRequest).</summary>
+        /// <summary>请求移动背包中的道具（C3 0x32 ItemMoveRequest）。</summary>
         public async Task SendItemMoveRequestAsync(byte fromSlot, byte toSlot, byte[] itemData)
         {
             if (!ConnectionManager.IsConnected)
@@ -238,7 +233,7 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ConnectionInfo answer shares the request sub-code 0x03.
+            // ConnectionInfo 应答复用请求的子操作码 0x03。
             Router.Register(0xF4, 0x03, packet =>
             {
                 var info = new ConnectionInfo(packet.ToArray());
@@ -257,7 +252,7 @@ namespace MuGodotClient.Net
 
         private void RegisterGameServerHandlers()
         {
-            // Hello (C1 0x00): the server greets first; no reply needed.
+            // Hello（C1 0x00）：服务端先问候，无需回复。
             Router.Register(0x00, MuPacketRouter.NoSubCode, _ =>
             {
                 Log("game server hello received");
@@ -285,10 +280,9 @@ namespace MuGodotClient.Net
         }
 
         /// <summary>
-        /// Parses the Season 6 character list. Entry layout (34 bytes, OpenMU
-        /// default): [1..10] Name, [12..13] Level LE, [14] status flags,
-        /// [15..32] classic appearance. OpenMU's 44-byte layout stores a
-        /// direct class number in its extended appearance at offset 15.
+        /// 解析 Season 6 角色列表。条目布局（34 字节，OpenMU 默认）：[1..10] 名称，
+        /// [12..13] 小端序等级，[14] 状态标志，[15..32] 经典外观。OpenMU 的 44 字节布局
+        /// 在扩展外观的偏移 15 处直接存储职业编号。
         /// </summary>
         private static List<RosterEntry> ParseCharacterList(ReadOnlySequence<byte> packet)
         {

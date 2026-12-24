@@ -88,10 +88,9 @@ namespace MuGodotClient.UI
             return region;
         }
 
-        /// <summary>
-        /// 复刻原版 CNewUISkillList::RenderSkillIcon 的图集与行列规则。
-        /// 返回 atlas（0..3）、column、row。
-        /// </summary>
+        /// <summary>复刻原版 CNewUISkillList::RenderSkillIcon 的图集与行列规则。</summary>
+        /// <param name="skillId">技能编号。</param>
+        /// <returns>图集索引（0..3）、列号与行号；技能 0 或越界时返回 null。</returns>
         private static (int Atlas, int Column, int Row)? Resolve(int skillId)
         {
             if (skillId <= 0)

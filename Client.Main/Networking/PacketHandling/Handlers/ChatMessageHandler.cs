@@ -14,11 +14,11 @@ using System.Threading.Tasks;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Implements IGamePacketHandler to process server and chat messages.
+    /// 实现 IGamePacketHandler，用于处理服务端消息和聊天消息。
     /// </summary>
     public class ChatMessageHandler : IGamePacketHandler
     {
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<ChatMessageHandler> _logger;
         private static readonly List<(ServerMessage.MessageType Type, string Message)> _pendingServerMessages = new();
         private static readonly object _pendingServerMessagesLock = new();
@@ -28,13 +28,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         private static readonly object _lastMsgLock = new();
         private static (DateTime Time, string Text) _lastBlueSystemMessage;
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public ChatMessageHandler(ILoggerFactory loggerFactory)
         {
             _logger = loggerFactory.CreateLogger<ChatMessageHandler>();
         }
 
-        // ─────────────────────── Packet Handlers ────────────────────────
+        // ─────────────────────── 数据包处理器 ────────────────────────
 
         [PacketHandler(0x0D, PacketRouter.NoSubCode)]  // ServerMessage (0x0D)
         public Task HandleServerMessageAsync(Memory<byte> packet)
@@ -63,7 +63,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     "Received ServerMessage (0x0D): Type={Type}, Original='{Original}', Cleaned='{Cleaned}'",
                     serverMsg.Type, original, cleaned);
 
-                // for contextual popups (e.g., buy failed reason), remember last BlueNormal
+                // 为上下文弹窗（例如购买失败原因）记录最近的 BlueNormal 消息。
                 if (serverMsg.Type == ServerMessage.MessageType.BlueNormal && !string.IsNullOrWhiteSpace(cleaned))
                 {
                     lock (_lastMsgLock)
@@ -71,14 +71,14 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         _lastBlueSystemMessage = (DateTime.UtcNow, cleaned);
                     }
 
-                    // Check if this message is from a recently talked-to NPC
+                    // 检查该消息是否来自最近交互的 NPC。
                     var characterState = MuGame.Network?.GetCharacterState();
                     if (characterState != null && characterState.LastNpcNetworkId != 0)
                     {
                         ushort npcId = characterState.LastNpcNetworkId;
                         ushort npcType = characterState.LastNpcTypeNumber;
 
-                        // Try to show chat bubble above the NPC
+                        // 尝试在 NPC 上方显示聊天气泡。
                         MuGame.ScheduleOnMainThread(() =>
                         {
                             if (scene?.World == null) return;
@@ -96,13 +96,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                 }
 
-                // Queue for UI-thread processing in GameScene
+                // 加入队列，交给 GameScene 的界面线程处理。
                 if (serverMsg.Type != ServerMessage.MessageType.BlueNormal)
                 {
                     scene.ShowNotificationMessage(serverMsg.Type, cleaned);
                 }
 
-                // Also print to console with prefix based on message type
+                // 同时按消息类型添加前缀并输出到控制台。
                 string prefix = serverMsg.Type switch
                 {
                     ServerMessage.MessageType.GoldenCenter => "[GOLDEN]: ",
@@ -142,7 +142,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     var world = scene.World;
                     if (world.TryGetWalkerById(targetId, out var target) && target != null)
                     {
-                        // Reuse chat bubble UI to show NPC/player overhead messages.
+                        // 复用聊天气泡界面显示 NPC 或玩家头顶消息。
                         var bubble = new ChatBubbleObject(text, targetId, target.DisplayName);
                         world.Objects.Add(bubble);
                     }
@@ -224,7 +224,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             if (type == ChatMessage.ChatMessageType.Whisper)
             {
                 uiType = Models.MessageType.Whisper;
-                // Play whisper sound when receiving a whisper message
+                // 收到密语消息时播放提示音。
                 Controllers.SoundController.Instance.PlayBuffer("Sound/iWhisper.wav");
             }
             else if (rawText.StartsWith("~"))
@@ -298,10 +298,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             }
         }
 
-        // ───────────────────────── Static API ──────────────────────────
+        // ───────────────────────── 静态 API ──────────────────────────
 
         /// <summary>
-        /// Retrieves and clears any queued server messages for processing when the scene is ready.
+        /// 取出并清除所有已排队的服务端消息，供场景就绪后处理。
         /// </summary>
         public static List<(ServerMessage.MessageType Type, string Message)> TakePendingServerMessages()
         {
@@ -314,7 +314,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Returns last BlueNormal message if it's not older than maxAgeMs. Otherwise null.
+        /// 最近的 BlueNormal 消息未超过 maxAgeMs 时返回该消息，否则返回 null。
         /// </summary>
         public static string TryGetRecentBlueSystemMessage(int maxAgeMs = 1500)
         {

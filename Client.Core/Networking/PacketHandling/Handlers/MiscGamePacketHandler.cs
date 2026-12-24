@@ -11,11 +11,11 @@ using Client.Main.Core.Client;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles miscellaneous game packets such as login, character listing, weather, quests, and messenger initialization.
+    /// 处理登录、角色列表、天气、任务和信使初始化等杂项游戏数据包。
     /// </summary>
     public class MiscGamePacketHandler : IGamePacketHandler
     {
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<MiscGamePacketHandler> _logger;
         private readonly NetworkManager _networkManager;
         private readonly CharacterService _characterService;
@@ -25,7 +25,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         private readonly IUiNotifier _uiNotifier;
         private readonly IGameWindowApi _gameWindowApi;
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public MiscGamePacketHandler(
             ILoggerFactory loggerFactory,
             NetworkManager networkManager,
@@ -46,7 +46,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             _gameWindowApi = gameWindowApi;
         }
 
-        // ─────────────────────── Packet Handlers ────────────────────────
+        // ─────────────────────── 数据包处理器 ────────────────────────
 
         [PacketHandler(0x50, PacketRouter.NoSubCode)] // GuildJoinRequest (S2C)
         public Task HandleGuildJoinRequestAsync(Memory<byte> packet)
@@ -176,7 +176,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 }
                 else
                 {
-                    // Mirror SourceMain5.2 behavior: store enemy and show an error/system message.
+                    // 沿用 SourceMain5.2 的行为：保存敌对目标并显示错误或系统消息。
                     _characterState.SetDuelPlayer(CharacterState.DuelPlayerType.Enemy, opponentId, opponentName);
 
                     string msg = result switch
@@ -430,7 +430,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         {
             try
             {
-                // SourceMain5.2: if nResult == 0 => clear watcher list
+                // SourceMain5.2：若 nResult == 0，则清空观战者列表。
                 if (packet.Length >= 5 && packet.Span[4] == 0)
                 {
                     _characterState.RemoveAllDuelWatchUsers();
@@ -535,8 +535,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             try
             {
                 var entered = new GameServerEntered(packet);
-                // The server may set the high bit on object ids; internally we work with masked ids (0x7FFF)
-                // because most world lookups and movement packets use the masked form.
+                // 服务端可能设置对象 ID 的最高位；内部统一使用掩码后的 ID（0x7FFF），
+                // 因为大多数世界查找和移动数据包都使用掩码形式。
                 ushort maskedId = (ushort)(entered.PlayerId & 0x7FFF);
                 _characterState.Id = maskedId;
                 _logger.LogInformation("👋 Entered Game Server. PlayerId = {Pid:X4} (masked {Masked:X4})", entered.PlayerId, maskedId);
@@ -603,7 +603,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 int offset = 0;
                 byte count = 0;
 
-                // Determine header format by protocol version
+                // 根据协议版本确定包头格式。
                 const int MinHeaderS6 = 7;
                 const int MinHeaderLegacy = 5;
 
@@ -699,7 +699,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         return Task.CompletedTask;
                 }
 
-                // Parse each character entry
+                // 解析每个角色条目。
                 for (int i = 0; i < count; i++)
                 {
                     int pos = offset + i * dataSize;
@@ -717,42 +717,42 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                     try
                     {
-                        // Extract fields by version
+                        // 按版本提取字段。
                         switch (_targetVersion)
                         {
                             case TargetProtocolVersion.Season6:
                                 {
-                                    // Season 6 CharacterList Extended packet structure (from SourceMain5.2):
-                                    // Offset 0: Index (1 byte)
-                                    // Offset 1-10: Name (10 bytes)
-                                    // Offset 11-12: Level (2 bytes, little-endian)
-                                    // Offset 13: CtlCode (1 byte)
-                                    // Offset 14: Class (1 byte) - SERVER_CLASS_TYPE [42-byte layout only]
-                                    // Offset 15: Flags (1 byte) [42-byte layout only]
-                                    // Offset 16-40: Equipment (25 bytes) [42-byte layout only]
-                                    // Offset 41: GuildStatus (1 byte) [42-byte layout only]
-                                    // Total: 42 bytes per character
+                                    // Season 6 CharacterList Extended 数据包结构（来自 SourceMain5.2）：
+                                    // 偏移 0：Index（1 字节）。
+                                    // 偏移 1-10：Name（10 字节）。
+                                    // 偏移 11-12：Level（2 字节，小端序）。
+                                    // 偏移 13：CtlCode（1 字节）。
+                                    // 偏移 14：Class（1 字节）——SERVER_CLASS_TYPE，仅适用于 42 字节布局。
+                                    // 偏移 15：Flags（1 字节），仅适用于 42 字节布局。
+                                    // 偏移 16-40：Equipment（25 字节），仅适用于 42 字节布局。
+                                    // 偏移 41：GuildStatus（1 字节），仅适用于 42 字节布局。
+                                    // 合计：每个角色 42 字节。
                                     //
-                                    // Alternative 44-byte layout (ServerPackets CharacterListExtended):
-                                    // Offset 14: status/item-block flags
-                                    // Offset 15-41: Appearance (27 bytes)
+                                    // 另一种 44 字节布局（ServerPackets CharacterListExtended）：
+                                    // 偏移 14：状态和道具屏蔽标志。
+                                    // 偏移 15-41：Appearance（27 字节）。
                                     //
-                                    // Standard 34-byte layout (ServerPackets CharacterList):
-                                    // Offset 14: status/item-block flags
-                                    // Offset 15-32: Appearance (18 bytes)
+                                    // 标准 34 字节布局（ServerPackets CharacterList）：
+                                    // 偏移 14：状态和道具屏蔽标志。
+                                    // 偏移 15-32：Appearance（18 字节）。
                                     if (dataSize == 44)
                                     {
                                         var entry = packet.Span.Slice(pos, dataSize);
                                         name = System.Text.Encoding.UTF8.GetString(entry.Slice(1, 10)).TrimEnd('\0');
                                         level = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(12, 2));
 
-                                        // 44-byte entries are ambiguous between:
-                                        // A) SourceMain5.2 padded PRECEIVE_CHARACTER_LIST_EXTENDED:
-                                        //    [15]=Class, [16]=Flags, [17..41]=Equipment(25)
-                                        // B) ServerPackets CharacterListExtended:
-                                        //    [14]=Status/ItemBlock, [15..41]=Appearance(27)
+                                        // 44 字节条目存在以下两种可能，需要区分：
+                                        // A）SourceMain5.2 填充后的 PRECEIVE_CHARACTER_LIST_EXTENDED：
+                                        // [15]=Class，[16]=Flags，[17..41]=Equipment(25)。
+                                        // B）ServerPackets CharacterListExtended：
+                                        // [14]=Status/ItemBlock，[15..41]=Appearance(27)。
                                         //
-                                        // Choose layout by scoring class decoding + SourceMain flags plausibility.
+                                        // 对职业解码结果和 SourceMain 标志的合理性评分，以选择布局。
                                         byte rawClassField = entry[15];
                                         byte rawFlagsField = entry[16];
                                         bool likelySourceMainLayout = IsLikelySourceMainEquipmentFlags(rawFlagsField);
@@ -786,7 +786,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                         else
                                         {
                                             cls = serverPacketsClass;
-                                            // SelectCharacter rendering expects classic appearance layout.
+                                            // SelectCharacter 渲染逻辑需要经典外观布局。
                                             appearance = serverAppearanceFull.Length >= 18 ? serverAppearanceFull[..18] : serverAppearanceFull;
 
                                             _logger.LogInformation(
@@ -800,7 +800,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                         name = System.Text.Encoding.UTF8.GetString(entry.Slice(1, 10)).TrimEnd('\0');
                                         level = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(11, 2));
 
-                                        // SourceMain5.2 42-byte format carries explicit class at offset 14.
+                                        // SourceMain5.2 的 42 字节格式在偏移 14 保存显式职业。
                                         byte serverClass = entry[14];
                                         cls = DecodeClassFromSourceMainField(serverClass, out _, out _);
                                         appearance = entry.Slice(16, Math.Min(25, entry.Length - 16));
@@ -837,12 +837,12 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                 break;
                         }
 
-                        // Map class from appearance bits (legacy formats)
-                        // For 18-byte appearance format: Class is in byte 0, bits 4-7 (upper 4 bits)
+                        // 从外观位中映射职业（旧版格式）。
+                        // 对于 18 字节外观格式：职业位于字节 0 的第 4-7 位，即高 4 位。
                         if (_targetVersion != TargetProtocolVersion.Season6 && appearance.Length > 0)
                         {
                             byte apByte = appearance[0];
-                            // According to Appearance.md: Byte 0, bits 4-7 = Character class
+                            // 根据 Appearance.md：字节 0 的第 4-7 位表示角色职业。
                             int rawClassVal = (apByte >> 4) & 0x0F;
                             _logger.LogDebug(
                                 "Appearance byte for {Name}: 0x{Byte:X2}, raw class {RawValue}",
@@ -888,7 +888,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return Task.CompletedTask;
                 }
 
-                // Success packet is 42 bytes, failure packet is 5 bytes
+                // 成功响应数据包为 42 字节，失败响应数据包为 5 字节。
                 bool success = packet.Length == 42 && packet.Span[4] != 0;
                 
                 _logger.LogInformation("CreateCharacter response: Length={Length}, Success={Success}", packet.Length, success);
@@ -957,7 +957,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     {
                         _uiNotifier.ShowMessageWindow($"Character '{deletedCharName}' deleted successfully!");
                         
-                        // Get current cached list and remove the deleted character
+                        // 获取当前缓存列表并移除已删除的角色。
                         var currentList = _networkManager.GetCachedCharacterList()?.ToList() 
                             ?? new List<(string, CharacterClassNumber, ushort, byte[])>();
                         currentList.RemoveAll(c => c.Item1.Equals(deletedCharName, StringComparison.OrdinalIgnoreCase));
@@ -966,7 +966,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             currentList.Count, deletedCharName);
                         _networkManager.ProcessCharacterList(currentList);
                         
-                        // Clear the tracking field
+                        // 清除跟踪字段。
                         _characterService.LastDeletedCharacterName = null;
                     });
                 }
@@ -1082,17 +1082,17 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             return Task.CompletedTask;
         }
 
-        // ────────────────────────── Helpers ────────────────────────────
+        // ────────────────────────── 辅助方法 ────────────────────────────
 
         /// <summary>
-        /// Maps a raw 5-bit class value to the CharacterClassNumber enum.
-        /// Update mappings to match your server's definitions.
+        /// 将原始 5 位职业值映射为 CharacterClassNumber 枚举。
+        /// 可根据服务端定义更新映射。
         /// </summary>
         private CharacterClassNumber MapClassValueToEnum(int value)
         {
-            // According to S6 protocol, the 5-bit class value in appearance maps
-            // directly to CharacterClassNumber values (including 2nd/3rd classes).
-            // Values not listed below are treated as DarkWizard fallback.
+            // 根据 S6 协议，外观中的 5 位职业值会直接
+            // 映射为 CharacterClassNumber 值，其中包含二转和三转职业。
+            // 下方未列出的值会回退为 DarkWizard。
             return value switch
             {
                 0 or 2 or 3 or 4 or 6 or 7 or 8 or 10 or 11 or 12 or 13 or
@@ -1229,8 +1229,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
         private static bool IsLikelySourceMainEquipmentFlags(byte flags)
         {
-            // In SourceMain5.2 ReadEquipmentExtended(), only bits 0x10 and 0x20
-            // are used from this field for extended state/extra parts.
+            // 在 SourceMain5.2 的 ReadEquipmentExtended() 中，该字段只使用 0x10 和 0x20 位，
+            // 用于扩展状态和额外部件。
             return (flags & 0xCF) == 0;
         }
 

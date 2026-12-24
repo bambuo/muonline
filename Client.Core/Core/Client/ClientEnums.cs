@@ -1,7 +1,7 @@
 namespace Client.Main.Core.Client
 {
     /// <summary>
-    /// Enumeration representing different protocol versions for client compatibility.
+    /// 表示不同协议版本以保持客户端兼容性的枚举。
     /// </summary>
     public enum TargetProtocolVersion
     {
@@ -11,7 +11,7 @@ namespace Client.Main.Core.Client
     }
 
     /// <summary>
-    /// Enumeration defining the connection states of the client.
+    /// 定义客户端连接状态的枚举。
     /// </summary>
     public enum ClientConnectionState
     {

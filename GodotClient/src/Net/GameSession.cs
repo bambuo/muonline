@@ -1,7 +1,6 @@
 // GodotClient/src/Net/GameSession.cs
-// Cross-scene session context: survives scene changes (static), carries the
-// credentials, the ConnectServer handshake results and the network client
-// into the character selection / game scenes.
+// 跨场景会话上下文（静态）：在场景切换后保留凭据、ConnectServer 握手结果与网络客户端，
+// 供选角/游戏场景使用。
 
 using System;
 using System.Buffers;
@@ -16,19 +15,18 @@ namespace MuGodotClient.Net
 {
     public static class GameSession
     {
-        /// <summary>The live ConnectServer connection, when the player came online.</summary>
+        /// <summary>玩家在线时存活的 ConnectServer 连接。</summary>
         public static MuNetworkClient Client { get; private set; }
 
-        /// <summary>Shared state/scope for the online session — created at
-        /// login, owned by the game scene afterwards.</summary>
+        /// <summary>在线会话共享的状态/视野——登录时创建，随后归游戏场景所有。</summary>
         public static Client.Main.Core.Client.CharacterState State { get; private set; }
         public static Client.Main.Core.Client.ScopeManager Scope { get; private set; }
 
-        /// <summary>Account credentials for the GameServer login.</summary>
+        /// <summary>用于 GameServer 登录的账号凭据。</summary>
         public static string Username { get; set; } = string.Empty;
         public static string Password { get; set; } = string.Empty;
 
-        /// <summary>The game-server endpoint the ConnectServer handed back.</summary>
+        /// <summary>ConnectServer 返回的游戏服务器端点。</summary>
         public static string GameServerHost { get; private set; }
         public static ushort GameServerPort { get; private set; }
         public static ushort SelectedServerId { get; private set; }
@@ -48,10 +46,10 @@ namespace MuGodotClient.Net
 
         public static event Action<string> Status = _ => { };
 
-        /// <summary>A chat/notice line arrived from the game server (0x0D).</summary>
+        /// <summary>收到游戏服务器的聊天/公告行（0x0D）。</summary>
         public static event Action<byte, string> ChatMessageReceived = (_, _) => { };
 
-        /// <summary>The inventory list arrived (0xF3 0x10); items are in CharacterState.</summary>
+        /// <summary>收到背包列表（0xF3 0x10）；道具位于 CharacterState 中。</summary>
         public static event Action<int> InventoryReceived = _ => { };
         public static event Action<byte, byte, byte?> HeroRelocated;
         public static event Action MapChangeReceived;
@@ -71,21 +69,21 @@ namespace MuGodotClient.Net
         public static event Action<ushort> LevelUpReceived = _ => { };
         public static event Action<ushort, uint> ExperienceOrbReceived = (_, _) => { };
 
-        /// <summary>An item move was confirmed by the server (0x24 ItemMoved).</summary>
+        /// <summary>服务端确认了物品移动（0x24 ItemMoved）。</summary>
         public static event Action? ItemMoveConfirmed;
 
-        /// <summary>One entry of the skill list (0xF3 0x11).</summary>
+        /// <summary>技能列表的一个条目（0xF3 0x11）。</summary>
         public readonly record struct SkillListEntry(byte QuickSlotIndex, byte SkillNumber, byte Level);
 
         public static IReadOnlyList<SkillListEntry> Skills { get; private set; } = Array.Empty<SkillListEntry>();
 
-        /// <summary>The skill list arrived (0xF3 0x11).</summary>
+        /// <summary>收到技能列表（0xF3 0x11）。</summary>
         public static event Action<IReadOnlyList<SkillListEntry>>? SkillListReceived;
 
-        /// <summary>One purchasable item of an NPC store (0x31).</summary>
+        /// <summary>NPC 商店中一件可购买商品（0x31）。</summary>
         public readonly record struct StoreItem(byte ShopSlot, byte[] ItemData);
 
-        /// <summary>An NPC store's wares arrived (0x31 StoreItemList).</summary>
+        /// <summary>收到 NPC 商店商品列表（0x31 StoreItemList）。</summary>
         public static event Action<IReadOnlyList<StoreItem>>? StoreListReceived;
 
         private static TaskCompletionSource<bool> _gameServerInfoReady;
@@ -95,8 +93,7 @@ namespace MuGodotClient.Net
         {
             Client = client;
             SelectedServerId = selectedServerId;
-            // The login scene runs before the game scene injects the logger
-            // factory into CoreRuntime — fall back to the null logger.
+            // 登录场景先于游戏场景向 CoreRuntime 注入日志工厂运行——此处回退到空日志器。
             var factory = global::Client.Main.CoreRuntime.AppLoggerFactory
                 ?? Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
             State = new Client.Main.Core.Client.CharacterState(factory);
@@ -119,7 +116,7 @@ namespace MuGodotClient.Net
             };
         }
 
-        /// <summary>Waits for the ConnectServer's connection-info answer.</summary>
+        /// <summary>等待 ConnectServer 返回连接信息应答。</summary>
         public static async Task<bool> WaitForGameServerInfoAsync(int timeoutMs)
         {
             if (HasGameServerInfo)
@@ -137,11 +134,7 @@ namespace MuGodotClient.Net
                 throw new InvalidOperationException("游戏会话已结束");
         }
 
-        /// <summary>
-        /// Registers the core in-world packet handlers (player id, character
-        /// vitals, scope population, server messages) on the client's router,
-        /// driving the shared CharacterState and ScopeManager.
-        /// </summary>
+        /// <summary>在客户端路由器上注册核心游戏内数据包处理器（玩家 ID、角色属性、视野填充、服务器消息），驱动共享的 CharacterState 与 ScopeManager。</summary>
         public static void AttachInGameHandlers(MuNetworkClient client, Client.Main.Core.Client.CharacterState state,
             Client.Main.Core.Client.ScopeManager? scope = null)
         {
@@ -156,7 +149,7 @@ namespace MuGodotClient.Net
                         action();
                 });
 
-            // GameServerEntered (C1 F1 00): big-endian player id at [5].
+            // GameServerEntered（C1 F1 00）：[5] 处为大端序玩家 ID。
             client.Router.Register(0xF1, 0x00, packet =>
             {
                 var span = packet.FirstSpan;
@@ -171,9 +164,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // CharacterInformation (C3 F3 03, 72 bytes): mixed endianness —
-            // experience fields are big-endian longs, the vitals block is
-            // little-endian shorts (layout from OpenMU ServerToClientPackets.xml).
+            // CharacterInformation（C3 F3 03，72 字节）：混合字节序——
+            // 经验字段为大端序 long，属性块为小端序 short（布局来自 OpenMU ServerToClientPackets.xml）。
             client.Router.Register(0xF3, 0x03, packet =>
             {
                 var span = packet.FirstSpan;
@@ -224,7 +216,7 @@ namespace MuGodotClient.Net
                     state.EndTeleport();
                     if (reloadScope)
                     {
-                        // Scope packets queued after this notification belong to the destination.
+                        // 在此通知之后排队的视野数据包属于目标地图。
                         scope?.ClearScope(clearSelf: true);
                         MapChangeReceived?.Invoke();
                     }
@@ -237,8 +229,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // AddCharactersToScope (C2 0x12): 36-byte entries — id (BE),
-            // x/y, 18-byte appearance, name, target x/y, rotation/hero state.
+            // AddCharactersToScope（C2 0x12）：36 字节条目——ID（大端）、x/y、18 字节外观、
+            // 名称、目标 x/y、朝向/英雄状态。
             client.Router.Register(0x12, MuPacketRouter.NoSubCode, packet =>
             {
                 if (scope == null)
@@ -271,8 +263,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // AddNpcsToScope (C2 0x13): 10-byte entries — id (BE), type number
-            // (BE), x/y, target x/y, rotation, effect count.
+            // AddNpcsToScope（C2 0x13）：10 字节条目——ID（大端）、类型编号（大端）、
+            // x/y、目标 x/y、朝向、效果数量。
             client.Router.Register(0x13, MuPacketRouter.NoSubCode, packet =>
             {
                 if (scope == null)
@@ -302,7 +294,7 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // MapObjectOutOfScope (C1 0x14): count and big-endian object IDs.
+            // MapObjectOutOfScope（C1 0x14）：数量及大端序对象 ID 列表。
             client.Router.Register(0x14, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;
@@ -320,9 +312,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ObjectWalked (C1 0xD4): another entity walks — id (BE), target
-            // x/y, rotation. The scope object's logical position jumps to the
-            // target; the Godot actor interpolates visually.
+            // ObjectWalked（C1 0xD4）：其他实体行走——ID（大端）、目标 x/y、朝向。
+            // 视野对象的逻辑位置直接跳到目标点，由 Godot 角色实体进行视觉插值。
             client.Router.Register(0xD4, MuPacketRouter.NoSubCode, packet =>
             {
                 if (scope == null)
@@ -348,7 +339,7 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ObjectMoved (C1 0x15): instant relocation — id (BE), x/y.
+            // ObjectMoved（C1 0x15）：瞬间传送——ID（大端）、x/y。
             client.Router.Register(0x15, MuPacketRouter.NoSubCode, packet =>
             {
                 if (scope == null)
@@ -378,9 +369,9 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // CharacterInventory (0xF3 0x10, C3/C4 header): item count after
-            // the sub-code, then count × (slot byte + 12-byte item data).
-            // Items land in the shared CharacterState; the UI reads from there.
+            // CharacterInventory（0xF3 0x10，C3/C4 包头）：子操作码后为道具数量，
+            // 随后是 count ×（槽位字节 + 12 字节道具数据）。
+            // 道具写入共享 CharacterState，UI 从该状态读取。
             client.Router.Register(0xF3, 0x10, packet =>
             {
                 var span = packet.FirstSpan;
@@ -412,9 +403,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ItemMoved (C3 0x24): the server confirmed a move — target
-            // storage, target slot, then the 12-byte item data. The pending
-            // move stashed in CharacterState tells us the source slot.
+            // ItemMoved（C3 0x24）：服务端确认移动——目标存储、目标槽位，
+            // 随后是 12 字节道具数据。CharacterState 中暂存的待处理移动提供源槽位。
             client.Router.Register(0x24, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;
@@ -426,7 +416,7 @@ namespace MuGodotClient.Net
 
                 RunOnMainThread(() =>
                 {
-                    if (targetStorage == 0 // ItemStorageKind.Inventory
+                    if (targetStorage == 0 // ItemStorageKind.Inventory（背包）
                         && state.TryConsumePendingInventoryMove(out byte fromSlot, out byte _)
                         && fromSlot != targetSlot)
                     {
@@ -439,9 +429,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // SkillListUpdate (C1 F3 11): count@4, listType@5, then count ×
-            // 4-byte entries — quick-slot index, big-endian
-            // (number << 8 | (number & 7) | level << 3), padding.
+            // SkillListUpdate（C1 F3 11）：count@4、listType@5，随后是 count ×
+            // 4 字节条目——快捷栏索引、大端序（number << 8 | (number & 7) | level << 3）、填充。
             client.Router.Register(0xF3, 0x11, packet =>
             {
                 var span = packet.FirstSpan;
@@ -471,8 +460,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // StoreItemList (C2 0x31): window type@4, count@5, then
-            // count × (shop slot + 12-byte item data).
+            // StoreItemList（C2 0x31）：窗口类型@4、数量@5，随后是
+            // count ×（商店槽位 + 12 字节道具数据）。
             client.Router.Register(0x31, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;
@@ -495,12 +484,12 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ItemBought (C3 0x32): inventory slot@3, item data@4..15.
+            // ItemBought（C3 0x32）：背包槽位@3，道具数据@4..15。
             client.Router.Register(0x32, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;
                 if (span.Length < 16)
-                    return Task.CompletedTask; // failure responses are shorter
+                    return Task.CompletedTask; // 失败响应更短
                 byte inventorySlot = span[3];
                 var data = span.Slice(4, 12).ToArray();
                 RunOnMainThread(() =>
@@ -512,10 +501,9 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // InventoryMoneyUpdate (C1 0x22, sub-code FE): big-endian Zen@4.
-            // Note: the router treats 0x22 as sub-code-less in GS mode (the
-            // third byte is a value for the add/remove variants), so the FE
-            // discriminator is checked here.
+            // InventoryMoneyUpdate（C1 0x22，子操作码 FE）：大端序 Zen@4。
+            // 注意：路由器在 GS 模式下将 0x22 视为无子操作码（对于 add/remove 变体，
+            // 第三个字节是数值），因此这里直接检查 FE 判别字节。
             client.Router.Register(0x22, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;
@@ -531,8 +519,8 @@ namespace MuGodotClient.Net
                 return Task.CompletedTask;
             });
 
-            // ServerMessage (C1 0D): [3] message type (0 golden center,
-            // 1 blue normal, 2 guild notice), [4..] null-terminated text.
+            // ServerMessage（C1 0D）：[3] 消息类型（0 金色居中、1 蓝色普通、2 公会公告），
+            // [4..] 以 null 结尾的文本。
             client.Router.Register(0x0D, MuPacketRouter.NoSubCode, packet =>
             {
                 var span = packet.FirstSpan;

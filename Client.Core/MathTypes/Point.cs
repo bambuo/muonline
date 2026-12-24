@@ -1,5 +1,5 @@
 // Client.Main/MathTypes/Point.cs
-// Engine-agnostic replacement for Microsoft.Xna.Framework.Point.
+// Microsoft.Xna.Framework.Point 的引擎无关替代类型。
 
 using System;
 

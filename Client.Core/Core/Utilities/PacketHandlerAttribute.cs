@@ -3,27 +3,27 @@ using System;
 namespace Client.Main.Core.Utilities
 {
     /// <summary>
-    ///  Attribute to mark methods as handlers for specific network packets, identified by their main and sub codes.
-    ///  This attribute is used to route incoming packets to the appropriate handling methods.
+    /// 用于将方法标记为特定网络数据包处理器的特性，以主操作码和子操作码标识数据包。
+    /// 该特性用于将传入数据包路由到相应的处理方法。
     /// </summary>
     [AttributeUsage(AttributeTargets.Method, Inherited = false, AllowMultiple = false)]
     public sealed class PacketHandlerAttribute : Attribute
     {
         /// <summary>
-        /// Gets the main operation code of the packet that this handler is designed to process.
+        /// 获取此处理器要处理的数据包主操作码。
         /// </summary>
         public byte MainCode { get; }
 
         /// <summary>
-        /// Gets the sub-operation code of the packet that this handler is designed to process.
+        /// 获取此处理器要处理的数据包子操作码。
         /// </summary>
         public byte SubCode { get; }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="PacketHandlerAttribute"/> class.
+        /// 初始化 <see cref="PacketHandlerAttribute"/> 类的新实例。
         /// </summary>
-        /// <param name="mainCode">The main operation code of the packet.</param>
-        /// <param name="subCode">The sub-operation code of the packet. Use 0xFF if the packet does not have a sub-code.</param>
+        /// <param name="mainCode">数据包主操作码。</param>
+        /// <param name="subCode">数据包子操作码；数据包没有子操作码时使用 0xFF。</param>
         public PacketHandlerAttribute(byte mainCode, byte subCode)
         {
             MainCode = mainCode;

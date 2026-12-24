@@ -10,7 +10,7 @@ namespace Client.Data
 
         public static byte[] Convert(byte[] buffer)
         {
-            // Same behavior as original: XOR with repeating key, starting at index 0 for each converted block.
+            // 与原实现保持一致：使用循环密钥执行 XOR，每个转换块都从索引 0 开始。
             var dst = new byte[buffer.Length];
             for (int i = 0; i < buffer.Length; i++)
             {

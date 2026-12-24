@@ -8,17 +8,17 @@ using MUnique.OpenMU.Network.Packets.ConnectServer;
 namespace Client.Main.Networking.Services
 {
     /// <summary>
-    /// Handles communication with the Connect Server:
-    /// requesting server lists and game server connection info.
+    /// 处理与 Connect Server 的通信：
+    /// 请求服务器列表和游戏服务器连接信息。
     /// </summary>
     public class ConnectServerService
     {
-        // ───────────────────────── Fields ─────────────────────────
+        // ───────────────────────── 字段 ─────────────────────────
 
         private readonly ConnectionManager _connectionManager;
         private readonly ILogger<ConnectServerService> _logger;
 
-        // ─────────────────────── Constructors ───────────────────────
+        // ─────────────────────── 构造函数 ───────────────────────
 
         public ConnectServerService(
             ConnectionManager connectionManager,
@@ -28,10 +28,10 @@ namespace Client.Main.Networking.Services
             _logger = logger;
         }
 
-        // ─────────────────────── Public Methods ───────────────────────
+        // ─────────────────────── 公共方法 ───────────────────────
 
         /// <summary>
-        /// Requests the list of available game servers from the Connect Server.
+        /// 向 Connect Server 请求可用游戏服务器列表。
         /// </summary>
         public async Task RequestServerListAsync()
         {
@@ -55,9 +55,9 @@ namespace Client.Main.Networking.Services
         }
 
         /// <summary>
-        /// Requests connection information (IP and port) for the specified game server.
+        /// 请求指定游戏服务器的连接信息，包括 IP 和端口。
         /// </summary>
-        /// <param name="serverId">The ID of the target game server.</param>
+        /// <param name="serverId">目标游戏服务器的 ID。</param>
         public async Task RequestConnectionInfoAsync(ushort serverId)
         {
             if (!_connectionManager.IsConnected)

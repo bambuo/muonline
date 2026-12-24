@@ -59,7 +59,7 @@ void fragment() {
     float ancient_enabled = is_ancient ? 1.0 : 0.0;
     float ancient_set_boost = full_ancient_set ? 1.25 : 1.0;
 
-    // +7/+9/+10 base brightness and golden ghosting.
+    // +7/+9/+10 基础亮度与金色残影。
     vec3 glow_color = vec3(0.6, 0.5, 0.0);
     float brightness = 1.0;
     float ghost_intensity = 0.0;
@@ -99,7 +99,7 @@ void fragment() {
         emission += glow_color * glow_pulse * extra_glow * 0.22;
     }
 
-    // Ancient: fast blue sweep with pause and a subtle persistent blue glow.
+    // 远古：带停顿的快速蓝色扫光与微弱的常驻蓝色光晕。
     if (ancient_enabled > 0.0) {
         float cycle_speed = 0.1;
         float cycle_progress = fract(t * cycle_speed);
@@ -120,7 +120,7 @@ void fragment() {
         emission += albedo * ancient_color * base_glow * base_intensity * ancient_set_boost * 0.35;
     }
 
-    // Excellent: colour-cycling rim light, rainbow ghost layers and diagonal beams.
+    // 卓越：循环变色边缘光、彩虹残影层与斜向光束。
     if (excellent_enabled > 0.0) {
         vec3 view_dir = normalize(VIEW);
         vec3 normal = normalize(NORMAL);

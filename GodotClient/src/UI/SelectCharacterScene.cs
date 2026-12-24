@@ -1,11 +1,9 @@
 // GodotClient/src/UI/SelectCharacterScene.cs
-// Godot character-selection scene: MU-style golden-trim cards for the roster,
-// driven by the engine-agnostic CharacterSelectionState + DoubleClickDetector
-// from Client.Core. Single click selects, double click (or the button) enters
-// the world. Online flow: wait for the ConnectServer's connection-info answer,
-// connect to the GameServer (encrypted pipeline), send the XOR3-credential
-// login, then fill the roster from the real CharacterList packet. Offline
-// demo keeps a sample roster when the player skipped the server flow.
+// Godot 选角场景：使用 MU 风格金色边框卡片展示角色列表，
+// 由 Client.Core 中与引擎无关的 CharacterSelectionState 与 DoubleClickDetector 驱动。
+// 单击选中，双击（或点击按钮）进入世界。在线流程：等待 ConnectServer 的
+// connection-info 应答 → 连接 GameServer（加密管线）→ 发送 XOR3 凭据登录 →
+// 用真实 CharacterList 数据包填充列表。离线演示在跳过服务器流程时保留示例角色列表。
 
 using System;
 using System.Collections.Generic;
@@ -27,7 +25,7 @@ namespace MuGodotClient.UI
         private Label _status;
         private readonly List<PanelContainer> _cards = new();
 
-        // Online login handshake (socket-thread events land in these TCSes).
+        // 在线登录握手（套接字线程事件写入这些 TaskCompletionSource）。
         private TaskCompletionSource<LoginResponse.LoginResult> _loginTcs;
         private TaskCompletionSource<IReadOnlyList<RosterEntry>> _rosterTcs;
         private IReadOnlyList<RosterEntry> _onlineRoster;
@@ -38,8 +36,8 @@ namespace MuGodotClient.UI
 
         public override void _Ready()
         {
-            // Entry scene: inject the engine-agnostic runtime (the login scene
-            // usually did it already; keep it idempotent for direct starts).
+            // 入口场景：注入与引擎无关的运行时（登录场景通常已注入；
+            // 为支持直接启动场景，这里保持幂等）。
             Client.Main.CoreRuntime.AppLoggerFactory ??= Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
             Client.Main.CoreRuntime.ScheduleOnMainThread = action => Callable.From(action).CallDeferred();
             _dataRoot = GameData.Configure();
@@ -57,7 +55,7 @@ namespace MuGodotClient.UI
             }
         }
 
-        // ───────────────────── online handshake ─────────────────────
+        // ───────────────────── 在线握手 ─────────────────────
 
         private async Task RunOnlineLoginAsync()
         {
@@ -154,7 +152,7 @@ namespace MuGodotClient.UI
             _state.Reset(entries);
             RebuildCards();
 
-            // Unattended live demo: pick the first character and enter.
+            // 无人值守在线演示：选择第一个角色并进入游戏。
             if (OS.GetEnvironment("MU_SPIKE_AUTOLOGIN") == "1" && entries.Count > 0)
             {
                 _state.TryActivate(0, out _);
@@ -174,7 +172,7 @@ namespace MuGodotClient.UI
             _ => result.ToString(),
         };
 
-        // ───────────────────── self-capture for review ─────────────────────
+        // ───────────────────── 用于核对的自动抓帧 ─────────────────────
 
         private double _captureTimer;
         private int _captures;
@@ -201,7 +199,7 @@ namespace MuGodotClient.UI
                 GetTree().Quit();
         }
 
-        // ───────────────────── UI construction ─────────────────────
+        // ───────────────────── UI 构建 ─────────────────────
 
         private void BuildUi()
         {
@@ -224,7 +222,7 @@ namespace MuGodotClient.UI
             title.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
             AddChild(title);
 
-            // Roster strip: one card per character, MU selection frame look.
+            // 角色列表条：每个角色一张卡片，仿照 MU 选角框样式。
             _roster = new HBoxContainer();
             _roster.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
             _roster.OffsetTop = -110;
@@ -235,7 +233,7 @@ namespace MuGodotClient.UI
             _roster.Alignment = BoxContainer.AlignmentMode.Center;
             AddChild(_roster);
 
-            // Bottom bar: back / create (placeholder) / enter world.
+            // 底栏：返回 / 创建（占位）/ 进入世界。
             var bar = new HBoxContainer();
             bar.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
             bar.OffsetTop = -78;

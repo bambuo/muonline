@@ -12,73 +12,73 @@ using Client.Main.Core.Utilities;
 namespace Client.Main.Core.Client
 {
     /// <summary>
-    /// Represents the state of a learned skill, including its ID, level, and display values.
+    /// 表示已学习技能的状态，包括技能 ID、等级和显示数值。
     /// </summary>
     public class SkillEntryState
     {
         /// <summary>
-        /// Gets or sets the unique identifier of the skill.
+        /// 获取或设置技能的唯一标识符。
         /// </summary>
         public ushort SkillId { get; set; }
         /// <summary>
-        /// Gets or sets the current level of the skill.
+        /// 获取或设置技能的当前等级。
         /// </summary>
         public byte SkillLevel { get; set; }
         /// <summary>
-        /// Gets or sets the current display value of the skill, if applicable.
-        /// This could represent a percentage or a numerical value shown to the player.
+        /// 获取或设置技能当前的显示数值（如果适用）。
+        /// 该值可以是展示给玩家的百分比或具体数值。
         /// </summary>
         public float? DisplayValue { get; set; }
         /// <summary>
-        /// Gets or sets the next display value of the skill, often shown in tooltips to indicate the value after leveling up.
+        /// 获取或设置技能升级后的显示数值，通常用于提示框中展示升级后的效果。
         /// </summary>
         public float? NextDisplayValue { get; set; }
     }
 
     /// <summary>
-    /// Represents an active buff/effect on the character.
+    /// 表示角色当前生效的增益或状态效果。
     /// </summary>
     public class ActiveBuffState
     {
         /// <summary>
-        /// Gets or sets the effect ID (from MagicEffectStatus packet).
+        /// 获取或设置效果 ID（来自 MagicEffectStatus 数据包）。
         /// </summary>
         public byte EffectId { get; set; }
 
         /// <summary>
-        /// Gets or sets the raw player ID this effect is active on.
+        /// 获取或设置该效果作用的原始玩家 ID。
         /// </summary>
         public ushort PlayerIdRaw { get; set; }
 
         /// <summary>
-        /// Gets or sets the masked player ID (ID &amp; 0x7FFF).
+        /// 获取或设置经过掩码处理的玩家 ID（ID &amp; 0x7FFF）。
         /// </summary>
         public ushort PlayerIdMasked { get; set; }
 
         /// <summary>
-        /// Gets or sets when this effect was activated.
+        /// 获取或设置该效果的生效时间。
         /// </summary>
         public DateTime ActivatedAt { get; set; } = DateTime.UtcNow;
     }
 
     /// <summary>
-    /// Holds the state of the currently logged-in character, including basic info, stats, inventory, and skills.
-    /// This class is responsible for tracking and updating the character's attributes as received from the server.
+    /// 保存当前登录角色的状态，包括基础信息、属性、背包和技能。
+    /// 该类负责跟踪并更新从服务端接收的角色属性。
     /// </summary>
     public class CharacterState
     {
         private readonly ILogger<CharacterState> _logger;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="CharacterState"/> class.
+        /// 初始化 <see cref="CharacterState"/> 类的新实例。
         /// </summary>
-        /// <param name="loggerFactory">The logger factory for creating a logger.</param>
+        /// <param name="loggerFactory">用于创建日志记录器的日志记录器工厂。</param>
         public CharacterState(ILoggerFactory loggerFactory)
         {
             _logger = loggerFactory.CreateLogger<CharacterState>();
         }
 
-        // Basic Character Information
+        // 角色基础信息。
         public string Name { get; set; } = "???";
         public ushort Id { get; set; } = 0xFFFF;
         public bool IsInGame { get; set; } = false;
@@ -86,7 +86,7 @@ namespace Client.Main.Core.Client
         public CharacterStatus Status { get; set; } = CharacterStatus.Normal;
         public CharacterHeroState HeroState { get; set; } = CharacterHeroState.Normal;
 
-        // Level and Experience Information
+        // 等级与经验值信息。
         public ushort Level { get; set; } = 1;
         public ulong Experience { get; set; } = 0;
         public ulong ExperienceForNextLevel { get; set; } = 1;
@@ -96,14 +96,14 @@ namespace Client.Main.Core.Client
         public ulong MasterExperienceForNextLevel { get; set; } = 1;
         public ushort MasterLevelUpPoints { get; set; } = 0;
 
-        // Position and Map Information
+        // 位置与地图信息。
         public byte PositionX { get; set; } = 0;
         public byte PositionY { get; set; } = 0;
         public ushort MapId { get; set; } = 0;
         public byte Direction { get; set; } = 0; // Default direction, e.g., West
 
         /// <summary>
-        /// True while teleport skill is in progress (hero hidden, movement blocked until server responds).
+        /// 瞬间移动技能执行期间为 <see langword="true"/>；此时主角隐藏并禁止移动，直到服务端响应。
         /// </summary>
         public bool IsTeleporting { get; private set; } = false;
 
@@ -118,8 +118,8 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Last area skill cast point (client-side), used as fallback for VFX positioning
-        /// when the server animation packet doesn't include coordinates.
+        /// 最近一次范围技能的客户端施放坐标，用于在服务端动画数据包缺少坐标时
+        /// 作为特效定位的兜底依据。
         /// </summary>
         public ushort LastAreaSkillId { get; set; } = 0;
         public byte LastAreaSkillTargetX { get; set; } = 0;
@@ -127,7 +127,7 @@ namespace Client.Main.Core.Client
         public byte LastAreaSkillAnimationCounter { get; set; } = 0;
         public double LastAreaSkillSentAtMs { get; set; } = 0;
 
-        // Core Stats (HP, Mana, SD, AG)
+        // 核心属性（生命值、魔法值、护盾值 SD、技能值 AG）。
         public uint CurrentHealth { get; set; } = 0;
         public uint MaximumHealth { get; set; } = 1;
         public uint CurrentShield { get; set; } = 0;
@@ -137,19 +137,19 @@ namespace Client.Main.Core.Client
         public uint CurrentAbility { get; set; } = 0;
         public uint MaximumAbility { get; set; } = 0;
 
-        // Base Stats (Strength, Agility, Vitality, Energy, Leadership)
+        // 基础属性（力量、敏捷、体力、智力、统率）。
         public ushort Strength { get; set; } = 0;
         public ushort Agility { get; set; } = 0;
         public ushort Vitality { get; set; } = 0;
         public ushort Energy { get; set; } = 0;
         public ushort Leadership { get; set; } = 0;
 
-        // Combat speeds (provided by server, Season 6)
+        // 战斗速度（由 Season 6 服务端提供）。
         public ushort AttackSpeed { get; private set; } = 0;
         public ushort MagicSpeed { get; private set; } = 0;
         public ushort MaximumAttackSpeed { get; private set; } = 0;
 
-        // Inventory and Money
+        // 背包与金币。
         private readonly ConcurrentDictionary<byte, byte[]> _inventoryItems = new();
         public byte InventoryExpansionState { get; set; } = 0;
         public uint InventoryZen { get; set; } = 0;
@@ -160,19 +160,19 @@ namespace Client.Main.Core.Client
         private byte? _pendingChaosMachineMoveFrom;
         private byte? _pendingChaosMachineMoveTo;
 
-        // NPC Shop items
+        // NPC 商店商品。
         private readonly ConcurrentDictionary<byte, byte[]> _shopItems = new();
         public event Action ShopItemsChanged;
         private readonly ConcurrentDictionary<byte, byte[]> _vaultItems = new();
         private readonly ConcurrentDictionary<byte, byte[]> _chaosMachineItems = new();
 
-        // Last interacted NPC (for repair mode detection)
+        // 最近交互的 NPC，用于判断是否处于修理模式。
         public ushort LastNpcNetworkId { get; set; } = 0;
         public ushort LastNpcTypeNumber { get; set; } = 0;
         public event Action VaultItemsChanged;
         public event Action ChaosMachineItemsChanged;
 
-        // Legacy quest state (A0/A1/A2/A3/A4) - used for class change quests (Sebina/Marlon/Devin)
+        // 旧版任务状态（A0/A1/A2/A3/A4），用于职业转职任务（Sebina、Marlon、Devin）。
         private readonly object _legacyQuestStateLock = new();
         private readonly byte[] _legacyQuestStateBytes = new byte[2];
         public bool HasLegacyQuestStateList { get; private set; }
@@ -246,7 +246,7 @@ namespace Client.Main.Core.Client
                 (((byte)q3 & 0x03) << 6));
         }
 
-        // Trade State
+        // 交易状态。
         private bool _isTradeActive;
         private ushort _tradePartnerId;
         private string _tradePartnerName = string.Empty;
@@ -265,7 +265,7 @@ namespace Client.Main.Core.Client
         public event Action TradeMoneyChanged;
         public event Action TradeButtonStateChanged;
 
-        // Duel State
+        // 决斗状态。
         public enum DuelPlayerType
         {
             Hero = 0,
@@ -302,7 +302,7 @@ namespace Client.Main.Core.Client
         public event Action DuelChannelsChanged;
         public event Action DuelWatchUsersChanged;
 
-        // Constants for Item Data Parsing (based on ItemSerializer.cs, Season 6 assumed)
+        // 道具数据解析常量（基于 ItemSerializer.cs，按 Season 6 结构处理）。
         private const byte LuckFlagBit = 4;
         private const byte SkillFlagBit = 128;
         private const byte LevelMask = 0x78;
@@ -315,7 +315,7 @@ namespace Client.Main.Core.Client
         private const byte AncientBonusLevelShift = 2;
         private const byte AncientDiscriminatorMask = 0b0011;
 
-        // Excellent Option Bits (in ExcByte)
+        // 卓越属性位（位于 ExcByte 中）。
         private const byte ExcManaInc = 0b0000_0001;
         private const byte ExcLifeInc = 0b0000_0010;
         private const byte ExcDmgInc = 0b0000_0100;
@@ -323,14 +323,14 @@ namespace Client.Main.Core.Client
         private const byte ExcRateInc = 0b0001_0000;
         private const byte ExcZenInc = 0b0010_0000;
 
-        // Skills
+        // 技能。
         private readonly ConcurrentDictionary<ushort, SkillEntryState> _skillList = new();
 
-        // Active Buffs/Effects
+        // 生效中的增益与状态效果。
         private readonly ConcurrentDictionary<(byte EffectId, ushort PlayerIdMasked), ActiveBuffState> _activeBuffs = new();
         public event Action ActiveBuffsChanged;
 
-        // --- Update Methods ---
+        // --- 更新方法 ---
 
         public uint CurrentHp => CurrentHealth;
         public uint MaxHp => MaximumHealth;
@@ -361,28 +361,28 @@ namespace Client.Main.Core.Client
         private byte? _pendingMoveToSlot;
 
         /// <summary>
-        /// Gets the raw ID of the item currently being picked up, if any.
+        /// 获取当前正在拾取的道具原始 ID；没有拾取操作时返回空值。
         /// </summary>
         public ushort? PendingPickupRawId { get; private set; }
 
         /// <summary>
-        /// Gets the inventory slot that has a pending move (item being transferred somewhere).
-        /// Used to hide items that are being moved to vault/trade.
+        /// 获取存在待处理移动的背包槽位，即正在被转移的道具所在槽位。
+        /// 用于隐藏正在移入仓库或交易窗口的道具。
         /// </summary>
         public byte? PendingMoveFromSlot => _pendingMoveFromSlot;
 
         /// <summary>
-        /// Sets the raw ID of the item currently being picked up.
+        /// 设置当前正在拾取的道具原始 ID。
         /// </summary>
         public void SetPendingPickupRawId(ushort rawId) => PendingPickupRawId = rawId;
 
         /// <summary>
-        /// Clears the stored raw ID of the item pickup attempt.
+        /// 清除已保存的道具拾取尝试原始 ID。
         /// </summary>
         public void ClearPendingPickupRawId() => PendingPickupRawId = null;
 
         /// <summary>
-        /// Stores item data temporarily before a pickup attempt.
+        /// 在发起拾取尝试前临时保存道具数据。
         /// </summary>
         public void StashPickedItem(byte[] rawItemData)
         {
@@ -391,8 +391,8 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Commits the stashed item to the specified inventory slot.
-        /// Clears the stash on success.
+        /// 将暂存的道具提交到指定背包槽位。
+        /// 成功后清除暂存数据。
         /// </summary>
         public bool CommitStashedItem(byte slot)
         {
@@ -410,7 +410,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Clears any stashed item data. Call this if a pickup attempt definitively fails.
+        /// 清除所有暂存的道具数据。拾取尝试确定失败时调用此方法。
         /// </summary>
         public void ClearPendingPickedItem()
         {
@@ -422,7 +422,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Stashes the last requested inventory move (fromSlot -> toSlot) until the server confirms or rejects it.
+        /// 暂存最近一次请求的背包移动（fromSlot -> toSlot），直到服务端确认或拒绝。
         /// </summary>
         public void StashPendingInventoryMove(byte fromSlot, byte toSlot)
         {
@@ -432,7 +432,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Tries to consume the stashed inventory move. Returns true if there was one.
+        /// 尝试消费暂存的背包移动记录。存在待处理记录时返回 <see langword="true"/>。
         /// </summary>
         public bool TryConsumePendingInventoryMove(out byte fromSlot, out byte toSlot)
         {
@@ -452,14 +452,14 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Returns true if a pending inventory move matches the provided slots.
+        /// 待处理的背包移动与给定槽位匹配时返回 <see langword="true"/>。
         /// </summary>
         public bool IsInventoryMovePending(byte fromSlot, byte toSlot)
             => _pendingMoveFromSlot.HasValue && _pendingMoveToSlot.HasValue &&
                _pendingMoveFromSlot.Value == fromSlot && _pendingMoveToSlot.Value == toSlot;
 
         /// <summary>
-        /// Clears any pending inventory move state. Useful when reopening UI to remove stale hides.
+        /// 清除所有待处理的背包移动状态。重新打开界面时可用于移除过期的隐藏状态。
         /// </summary>
         public void ClearPendingInventoryMove()
         {
@@ -472,8 +472,8 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Triggers the InventoryChanged event without modifying items.
-        /// Useful to force UI refresh on client-side optimistic UI fallback.
+        /// 在不修改道具的情况下触发 <see cref="InventoryChanged"/> 事件。
+        /// 适用于客户端采用乐观界面回退方案时强制刷新界面。
         /// </summary>
         public void RaiseInventoryChanged()
         {
@@ -482,7 +482,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Raises EquipmentChanged event.
+        /// 触发 <see cref="EquipmentChanged"/> 事件。
         /// </summary>
         public void RaiseEquipmentChanged()
         {
@@ -491,7 +491,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Stashes the inventory slot of an item for which a sell request was sent, until the server responds.
+        /// 暂存已发送出售请求的道具背包槽位，直到服务端响应。
         /// </summary>
         public void StashPendingSellSlot(byte slot)
         {
@@ -500,7 +500,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Tries to consume the stashed sell slot; returns true if one was available.
+        /// 尝试消费暂存的出售槽位；存在可用记录时返回 <see langword="true"/>。
         /// </summary>
         public bool TryConsumePendingSellSlot(out byte slot)
         {
@@ -516,7 +516,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Stashes a pending vault move (from->to). 'to' may be 0xFF when moving out to inventory.
+        /// 暂存待处理的仓库移动（from->to）。移回背包时，to 可以为 0xFF。
         /// </summary>
         public void StashPendingVaultMove(byte fromSlot, byte toSlot)
         {
@@ -541,7 +541,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Returns true if a pending vault move matches the provided slots.
+        /// 待处理的仓库移动与给定槽位匹配时返回 <see langword="true"/>。
         /// </summary>
         public bool IsVaultMovePending(byte fromSlot, byte toSlot)
             => _pendingVaultMoveFrom.HasValue &&
@@ -549,7 +549,7 @@ namespace Client.Main.Core.Client
                ((_pendingVaultMoveTo.HasValue ? _pendingVaultMoveTo.Value : (byte)0xFF) == toSlot);
 
         /// <summary>
-        /// Stashes a pending chaos machine move (from-&gt;to). 'to' may be 0xFF when moving out to inventory.
+        /// 暂存待处理的混沌机器移动（from-&gt;to）。移回背包时，to 可以为 0xFF。
         /// </summary>
         public void StashPendingChaosMachineMove(byte fromSlot, byte toSlot)
         {
@@ -581,7 +581,7 @@ namespace Client.Main.Core.Client
                ((_pendingChaosMachineMoveTo.HasValue ? _pendingChaosMachineMoveTo.Value : (byte)0xFF) == toSlot);
 
         /// <summary>
-        /// Clears the current NPC shop items and notifies listeners.
+        /// 清空当前 NPC 商店商品并通知监听器。
         /// </summary>
         public void ClearShopItems()
         {
@@ -591,7 +591,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates an item in the NPC shop list (by local shop slot).
+        /// 按商店本地槽位在 NPC 商店列表中添加或更新商品。
         /// </summary>
         public void AddOrUpdateShopItem(byte slot, byte[] itemData)
         {
@@ -599,7 +599,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Notifies that shop items were updated. Call after bulk updates.
+        /// 通知商店商品已更新。批量更新完成后调用。
         /// </summary>
         public void RaiseShopItemsChanged()
         {
@@ -608,7 +608,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Snapshot of current NPC shop items.
+        /// 当前 NPC 商店商品的快照。
         /// </summary>
         public IReadOnlyDictionary<byte, byte[]> GetShopItems()
         {
@@ -616,7 +616,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Vault items API.
+        /// 仓库道具 API。
         /// </summary>
         public void ClearVaultItems()
         {
@@ -647,7 +647,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Chaos machine items API.
+        /// 混沌机器道具 API。
         /// </summary>
         public void ClearChaosMachineItems()
         {
@@ -678,7 +678,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Trade state API.
+        /// 交易状态 API。
         /// </summary>
         public bool IsTradeActive => _isTradeActive;
         public ushort TradePartnerId => _tradePartnerId;
@@ -783,7 +783,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Duel state API (mirrors SourceMain5.2 DuelMgr).
+        /// 决斗状态 API（对应 SourceMain5.2 的 DuelMgr）。
         /// </summary>
         public bool IsDuelActive
         {
@@ -831,7 +831,7 @@ namespace Client.Main.Core.Client
                 }
                 else
                 {
-                    // Start with full bars until server sends the first updates.
+                    // 在服务端发送首次更新前，先以满值显示状态条。
                     _duelPlayers[(int)DuelPlayerType.Hero].HpRate = 1f;
                     _duelPlayers[(int)DuelPlayerType.Hero].SdRate = 1f;
                     _duelPlayers[(int)DuelPlayerType.Enemy].HpRate = 1f;
@@ -1068,7 +1068,7 @@ namespace Client.Main.Core.Client
         private static ushort NormalizeDuelObjectId(ushort id) => (ushort)(id & 0x7FFF);
 
         /// <summary>
-        /// Checks if an item exists at the given slot in the current state.
+        /// 检查当前状态中的指定槽位是否存在道具。
         /// </summary>
         public bool HasInventoryItem(byte slot) => _inventoryItems.ContainsKey(slot);
 
@@ -1076,8 +1076,8 @@ namespace Client.Main.Core.Client
         private void RaiseMana() => ManaChanged?.Invoke(CurrentMana, MaximumMana);
 
         /// <summary>
-        /// Updates core character identification data. More detailed stats (HP, MP, attributes etc.)
-        /// are expected to be updated by specific server packets like CharacterInformation or individual stat updates.
+        /// 更新角色核心标识数据。更详细的属性（生命值、魔法值、基础属性等）
+        /// 由 CharacterInformation 或单项属性更新等服务端数据包负责更新。
         /// </summary>
         public void UpdateCoreCharacterInfo(
             ushort id,
@@ -1137,7 +1137,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's position coordinates.
+        /// 更新角色的位置坐标。
         /// </summary>
         public void UpdatePosition(byte x, byte y)
         {
@@ -1147,7 +1147,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's direction.
+        /// 更新角色的朝向。
         /// </summary>
         public void UpdateDirection(byte direction)
         {
@@ -1156,7 +1156,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's current map ID.
+        /// 更新角色当前所在地图 ID。
         /// </summary>
         public void UpdateMap(ushort mapId)
         {
@@ -1165,7 +1165,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's level, experience, and level up points.
+        /// 更新角色等级、经验值和升级点数。
         /// </summary>
         public void UpdateLevelAndExperience(ushort level, ulong currentExperience, ulong nextLevelExperience, ushort levelUpPoints)
         {
@@ -1177,7 +1177,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's master level, master experience, and master level up points.
+        /// 更新角色的大师等级、大师经验和大师升级点数。
         /// </summary>
         public void UpdateMasterLevelAndExperience(ushort masterLevel, ulong currentMasterExperience, ulong nextMasterLevelExperience, ushort masterLevelUpPoints)
         {
@@ -1189,7 +1189,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds experience points to the character's current experience.
+        /// 向角色当前经验值中增加经验。
         /// </summary>
         public void AddExperience(uint addedExperience)
         {
@@ -1198,7 +1198,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's base stats (Strength, Agility, Vitality, Energy, Leadership).
+        /// 更新角色的基础属性（力量、敏捷、体力、智力、统率）。
         /// </summary>
         public void UpdateStats(ushort strength, ushort agility, ushort vitality, ushort energy, ushort leadership)
         {
@@ -1212,12 +1212,12 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates attack/magic speeds (server-provided in Season 6).
-        /// If the server sends 0, falls back to stat-based calculation.
+        /// 更新攻击速度和魔法速度（Season 6 中由服务端提供）。
+        /// 服务端发送 0 时，回退到基于属性的计算。
         /// </summary>
         public void UpdateAttackSpeeds(ushort attackSpeed, ushort magicSpeed, ushort? maximumAttackSpeed = null)
         {
-            // Fallback to calculated values when server sends 0
+            // 服务端发送 0 时，回退到计算值。
             if (attackSpeed == 0)
             {
                 attackSpeed = CalculateAttackSpeed();
@@ -1245,14 +1245,14 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Calculates attack speed based on agility, character class, and equipped items.
-        /// Used as fallback when server doesn't provide attack speed.
+        /// 根据敏捷、角色职业和已穿戴装备计算攻击速度。
+        /// 服务端未提供攻击速度时，用作兜底计算。
         /// </summary>
         private ushort CalculateAttackSpeed()
         {
             var agi = TotalAgility;
 
-            // Base attack speed from agility and class
+            // 基于敏捷和职业计算基础攻击速度。
             int baseSpeed = Class switch
             {
                 CharacterClassNumber.DarkKnight or CharacterClassNumber.BladeKnight or CharacterClassNumber.BladeMaster =>
@@ -1272,7 +1272,7 @@ namespace Client.Main.Core.Client
                 _ => 0
             };
 
-            // Add equipment bonuses (weapon speed, excellent options, Wizard's Ring)
+            // 累加装备加成（武器攻速、卓越攻速属性、魔法师之戒）。
             int equipmentBonus = CalculateEquipmentAttackSpeedBonus();
             int totalSpeed = baseSpeed + equipmentBonus;
 
@@ -1280,27 +1280,27 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Calculates magic speed based on agility and character class.
-        /// Used as fallback when server doesn't provide magic speed.
-        /// For most classes, magic speed equals attack speed.
+        /// 根据敏捷和角色职业计算魔法速度。
+        /// 服务端未提供魔法速度时，用作兜底计算。
+        /// 对大多数职业而言，魔法速度等于攻击速度。
         /// </summary>
         private ushort CalculateMagicSpeed()
         {
-            // For wizard/summoner classes, magic speed might differ
-            // For now, use the same formula as attack speed
-            // This can be adjusted if different formulas are needed
+            // 魔法师和召唤术士职业的魔法速度可能不同。
+            // 目前暂用与攻击速度相同的公式。
+            // 如需不同公式，可在此处调整。
             return CalculateAttackSpeed();
         }
 
         /// <summary>
-        /// Calculates total attack speed bonus from equipped items.
-        /// Includes: weapon attack speed (max from dual-wield), excellent speed options, and Wizard's Ring.
+        /// 计算已穿戴装备提供的攻击速度总加成。
+        /// 包括武器攻击速度（双持时取最大值）、卓越攻速属性和魔法师之戒。
         /// </summary>
         public int CalculateEquipmentAttackSpeedBonus()
         {
             int totalBonus = 0;
 
-            // Equipment slots: 0 = Right Hand, 1 = Left Hand, 10-11 = Rings, 9 = Pendant
+            // 装备槽位：0 = 右手，1 = 左手，10-11 = 戒指，9 = 吊坠。
             const byte SLOT_RIGHT_HAND = 0;
             const byte SLOT_LEFT_HAND = 1;
             const byte SLOT_RING_LEFT = 10;
@@ -1313,7 +1313,7 @@ namespace Client.Main.Core.Client
             const byte EXC_SPEED_BIT = 0b0000_1000;
             const int EXC_SPEED_BONUS = 7; // Excellent Speed option gives +7 attack speed
 
-            // 1. Get max weapon attack speed (from right or left hand)
+            // 1. 获取左右手武器中的最高攻击速度。
             int maxWeaponSpeed = 0;
 
             if (_inventoryItems.TryGetValue(SLOT_RIGHT_HAND, out byte[] rightHandData))
@@ -1336,13 +1336,13 @@ namespace Client.Main.Core.Client
 
             totalBonus += maxWeaponSpeed;
 
-            // 2. Check all equipment slots for Excellent Speed option
+            // 2. 检查所有装备槽位是否带有卓越攻速属性。
             foreach (var kvp in _inventoryItems)
             {
                 byte slot = kvp.Key;
                 byte[] itemData = kvp.Value;
 
-                // Only check equipment slots (0-11)
+                // 只检查装备槽位（0-11）。
                 if (slot > 11 || itemData.Length < 4)
                     continue;
 
@@ -1352,7 +1352,7 @@ namespace Client.Main.Core.Client
                 }
             }
 
-            // 3. Check for Wizard's Ring (+10 attack speed)
+            // 3. 检查是否装备魔法师之戒（攻击速度 +10）。
             if (_inventoryItems.TryGetValue(SLOT_RING_LEFT, out byte[] leftRingData))
             {
                 if (Core.Utilities.ItemDatabase.TryGetItemGroupAndNumber(leftRingData, out var group, out var id)
@@ -1373,7 +1373,7 @@ namespace Client.Main.Core.Client
                 }
             }
 
-            // Also check pendant slot (some servers allow Wizard's Ring in pendant slot)
+            // 同时检查吊坠槽位；部分服务端允许将魔法师之戒装备在吊坠槽。
             if (_inventoryItems.TryGetValue(SLOT_PENDANT, out byte[] pendantData) && pendantData.Length >= 6)
             {
                 byte group = (byte)(pendantData[5] >> 4);
@@ -1388,7 +1388,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Increments a specific character stat attribute by a given amount.
+        /// 将指定的角色属性值增加给定数量。
         /// </summary>
         public void IncrementStat(CharacterStatAttribute attribute, ushort amount = 1)
         {
@@ -1414,7 +1414,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the amount of Zen in the character's inventory.
+        /// 更新角色背包中的金币数量。
         /// </summary>
         public void UpdateInventoryZen(uint zen)
         {
@@ -1424,7 +1424,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the character's status and hero state.
+        /// 更新角色状态与主角状态。
         /// </summary>
         public void UpdateStatus(CharacterStatus status, CharacterHeroState heroState)
         {
@@ -1434,7 +1434,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Clears all items from the character's inventory.
+        /// 清空角色背包中的所有道具。
         /// </summary>
         public void ClearInventory()
         {
@@ -1444,7 +1444,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates an item in the character's inventory at a specific slot.
+        /// 在角色背包的指定槽位添加或更新道具。
         /// </summary>
         public void AddOrUpdateInventoryItem(byte slot, byte[] itemData)
         {
@@ -1454,8 +1454,8 @@ namespace Client.Main.Core.Client
             {
                 EquipmentChanged?.Invoke();
 
-                // Recalculate attack speeds if equipment changes affect attack speed
-                // (weapons, rings, pendants with excellent speed options)
+                // 装备变化影响攻击速度时，重新计算攻击速度。
+                // 例如带卓越攻速属性的武器、戒指和吊坠。
                 if (IsAttackSpeedAffectingSlot(slot))
                 {
                     RecalculateAttackSpeedsFromEquipment();
@@ -1466,7 +1466,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Removes an item from the character's inventory at a specific slot.
+        /// 从角色背包的指定槽位移除道具。
         /// </summary>
         public void RemoveInventoryItem(byte slot)
         {
@@ -1478,7 +1478,7 @@ namespace Client.Main.Core.Client
                 {
                     EquipmentChanged?.Invoke();
 
-                    // Recalculate attack speeds if equipment changes affect attack speed
+                    // 装备变化影响攻击速度时，重新计算攻击速度。
                     if (IsAttackSpeedAffectingSlot(slot))
                     {
                         RecalculateAttackSpeedsFromEquipment();
@@ -1493,37 +1493,37 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Checks if the given equipment slot can affect attack speed.
-        /// This includes weapons (0-1), rings (10-11), and pendant (9).
-        /// Any equipment slot can also have excellent speed options.
+        /// 检查指定装备槽位是否可能影响攻击速度。
+        /// 包括武器（0-1）、戒指（10-11）和吊坠（9）。
+        /// 任意装备槽位还可能带有卓越攻速属性。
         /// </summary>
         private bool IsAttackSpeedAffectingSlot(byte slot)
         {
-            // Weapons directly provide attack speed
+            // 武器直接提供攻击速度。
             if (slot == 0 || slot == 1) return true;
 
-            // Rings can be Wizard's Ring (+10 speed)
+            // 戒指可能是提供 +10 攻击速度的魔法师之戒。
             if (slot == 10 || slot == 11) return true;
 
-            // Pendant can also be Wizard's Ring
+            // 吊坠也可能是魔法师之戒。
             if (slot == 9) return true;
 
-            // Any equipment slot can have excellent speed option
-            // So we check all equipment slots (0-11)
+            // 任意装备槽位都可能带有卓越攻速属性。
+            // 因此需要检查全部装备槽位（0-11）。
             return slot < 12;
         }
 
         /// <summary>
-        /// Recalculates attack speeds from current equipment.
-        /// Used when equipment changes and server hasn't sent updated speeds.
+        /// 根据当前装备重新计算攻击速度。
+        /// 在装备发生变化但服务端尚未发送更新后的速度时使用。
         /// </summary>
         private void RecalculateAttackSpeedsFromEquipment()
         {
-            // Recalculate using current equipment
+            // 使用当前装备重新计算。
             ushort newAttackSpeed = CalculateAttackSpeed();
             ushort newMagicSpeed = CalculateMagicSpeed();
 
-            // Only fire event if values actually changed
+            // 仅在数值实际发生变化时触发事件。
             bool changed = AttackSpeed != newAttackSpeed || MagicSpeed != newMagicSpeed;
 
             AttackSpeed = newAttackSpeed;
@@ -1538,8 +1538,8 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Updates the durability of an item in the inventory at a specific slot.
-        /// Assumes durability is at index 2 in the item data byte array.
+        /// 更新背包指定槽位中道具的耐久度。
+        /// 假定耐久度位于道具数据字节数组的索引 2。
         /// </summary>
         public void UpdateItemDurability(byte slot, byte durability)
         {
@@ -1561,10 +1561,10 @@ namespace Client.Main.Core.Client
             }
         }
 
-        // --- Skill List Methods ---
+        // --- 技能列表方法 ---
 
         /// <summary>
-        /// Clears the character's skill list.
+        /// 清空角色的技能列表。
         /// </summary>
         public void ClearSkillList()
         {
@@ -1573,7 +1573,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Adds or updates a skill in the character's skill list.
+        /// 在角色技能列表中添加或更新技能。
         /// </summary>
         public void AddOrUpdateSkill(SkillEntryState skill)
         {
@@ -1582,7 +1582,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Removes a skill from the character's skill list by its skill ID.
+        /// 按技能 ID 从角色技能列表中移除技能。
         /// </summary>
         public void RemoveSkill(ushort skillId)
         {
@@ -1598,17 +1598,17 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets all skills in the skill list as an enumerable collection, ordered by skill ID.
+        /// 以按技能 ID 排序的可枚举集合返回技能列表中的所有技能。
         /// </summary>
         public IEnumerable<SkillEntryState> GetSkills()
         {
             return _skillList.Values.OrderBy(s => s.SkillId);
         }
 
-        // --- Active Buffs/Effects Methods ---
+        // --- 生效增益与状态效果方法 ---
 
         /// <summary>
-        /// Adds or activates a buff/effect.
+        /// 添加或激活增益或状态效果。
         /// </summary>
         public void ActivateBuff(byte effectId, ushort playerId)
         {
@@ -1626,7 +1626,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Removes/deactivates a buff/effect.
+        /// 移除或停用增益或状态效果。
         /// </summary>
         public void DeactivateBuff(byte effectId, ushort playerId)
         {
@@ -1645,7 +1645,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets all active buffs.
+        /// 获取所有生效中的增益。
         /// </summary>
         public IEnumerable<ActiveBuffState> GetActiveBuffs()
         {
@@ -1662,7 +1662,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Clears all active buffs.
+        /// 清除所有生效中的增益。
         /// </summary>
         public void ClearActiveBuffs()
         {
@@ -1671,10 +1671,10 @@ namespace Client.Main.Core.Client
             _logger.LogDebug("All active buffs cleared.");
         }
 
-        // --- Display Methods ---
+        // --- 显示方法 ---
 
         /// <summary>
-        /// Gets a formatted string representation of the character's inventory.
+        /// 获取角色背包的格式化字符串表示。
         /// </summary>
         public string GetInventoryDisplay()
         {
@@ -1693,7 +1693,7 @@ namespace Client.Main.Core.Client
                     byte[] itemData = kvp.Value;
                     string itemName = ItemDatabase.GetItemName(itemData) ?? "Unknown Item";
 
-                    // Użycie nowej logiki do wyświetlania
+                    // 使用新的显示逻辑。
                     var details = ItemDatabase.ParseItemDetails(itemData);
                     var sbDetails = new StringBuilder();
                     if (details.Level > 0) sbDetails.Append($" +{details.Level}");
@@ -1712,7 +1712,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets a list of key-value pairs representing character stats for UI display.
+        /// 获取用于界面显示的角色属性键值对列表。
         /// </summary>
         public List<KeyValuePair<string, string>> GetFormattedStatsList()
         {
@@ -1753,7 +1753,7 @@ namespace Client.Main.Core.Client
 
 
         /// <summary>
-        /// Gets a formatted string representation of the character's stats.
+        /// 获取角色属性的格式化字符串表示。
         /// </summary>
         public string GetStatsDisplay()
         {
@@ -1787,17 +1787,17 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets a read-only dictionary representation of the current inventory items.
-        /// Key is the slot number, Value is the raw item data.
+        /// 获取当前背包装道具的只读字典表示。
+        /// 键为槽位编号，值为道具原始数据。
         /// </summary>
         public IReadOnlyDictionary<byte, byte[]> GetInventoryItems()
         {
-            // Return a copy or read-only view for thread safety
+            // 为保证线程安全，返回副本或只读视图。
             return new ReadOnlyDictionary<byte, byte[]>(_inventoryItems.ToDictionary(kv => kv.Key, kv => kv.Value));
         }
 
         /// <summary>
-        /// Formats item data from a specific slot into a display string.
+        /// 将指定槽位的道具数据格式化为显示字符串。
         /// </summary>
         public string FormatInventoryItem(byte slot, byte[] itemData)
         {
@@ -1807,7 +1807,7 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Gets a formatted string representation of the character's skill list.
+        /// 获取角色技能列表的格式化字符串表示。
         /// </summary>
         public string GetSkillListDisplay()
         {
@@ -1837,14 +1837,14 @@ namespace Client.Main.Core.Client
             return sb.ToString();
         }
 
-        // --- Item Data Parsing Helpers ---
+        // --- 道具数据解析辅助方法 ---
 
         /// <summary>
-        /// Parses item data bytes based on common item structure (Season 6 assumed).
-        /// Extracts item level, skill, luck, option, excellent options, ancient options, level 380 option, harmony option, socket bonus, and socket options.
+        /// 按通用道具结构解析道具数据字节（按 Season 6 结构处理）。
+        /// 提取强化等级、技能、幸运、追加属性、卓越属性、远古属性、380 级属性、和谐属性、插槽奖励和插槽属性。
         /// </summary>
-        /// <param name="itemData">Byte array of item data (typically 8, 12, or more bytes).</param>
-        /// <returns>String containing parsed item details, or an empty string if no details are parsed.</returns>
+        /// <param name="itemData">道具数据字节数组，通常为 8 字节、12 字节或更长。</param>
+        /// <returns>包含已解析道具详情的字符串；未解析出详情时为空字符串。</returns>
         private string ParseItemDetails(byte[] itemData)
         {
             if (itemData == null) return " (Null Data)";
@@ -1900,26 +1900,26 @@ namespace Client.Main.Core.Client
             byte harmonyByte = dataLength > 6 ? itemData[6] : (byte)0; // Contains harmony type + socket bonus type
             byte harmonyLevelByte = dataLength > 7 ? itemData[7] : (byte)0; // Contains harmony level
 
-            // Level
+            // 强化等级。
             int level = (optionLevelByte & LevelMask) >> LevelShift;
             if (level > 0) details.Append($" +{level}");
 
-            // Skill
+            // 技能。
             if ((optionLevelByte & SkillFlagBit) != 0) details.Append(" +Skill");
 
-            // Luck
+            // 幸运。
             if ((optionLevelByte & LuckFlagBit) != 0) details.Append(" +Luck");
 
-            // Option
+            // 追加属性。
             int optionLevel = (optionLevelByte & OptionLevelMask);
             if ((excByte & Option3rdBitMask) != 0) optionLevel |= 0b100; // Add the 3rd bit
             if (optionLevel > 0) details.Append($" +{optionLevel * 4} Opt");
 
-            // Excellent Options
+            // 卓越属性。
             var legacyExcellentOptions = ParseExcellentOptions(excByte);
             if (legacyExcellentOptions.Any()) details.Append($" +Exc({string.Join(",", legacyExcellentOptions)})");
 
-            // Ancient Options
+            // 远古属性。
             if ((ancientByte & 0x0F) > 0)
             {
                 int setId = ancientByte & AncientDiscriminatorMask;
@@ -1929,31 +1929,31 @@ namespace Client.Main.Core.Client
                 details.Append(")");
             }
 
-            // Level 380 Option (PvP Option)
+            // 380 级属性（PvP 属性）。
             if ((groupByte & GuardianOptionFlag) != 0) details.Append(" +PvP");
 
-            // Harmony Option
+            // 和谐属性。
             byte legacyHarmonyType = (byte)(harmonyByte & 0xF0);
             byte legacyHarmonyLevel = harmonyLevelByte;
             if (legacyHarmonyType > 0)
             {
-                // Placeholder: Mapping harmonyType to name requires a lookup table
+                // 占位处理：将 harmonyType 映射为名称需要查找表。
                 details.Append($" +Har(T:{(legacyHarmonyType >> 4)},L:{legacyHarmonyLevel})");
             }
 
-            // Socket Bonus Option
+            // 插槽奖励属性。
             byte socketBonusType = (byte)(harmonyByte & 0x0F);
             if (socketBonusType > 0)
             {
-                // Placeholder: Mapping socketBonusType to name requires a lookup table
+                // 占位处理：将 socketBonusType 映射为名称需要查找表。
                 details.Append($" +SockBonus({socketBonusType})");
             }
 
-            // Socket Options (Assuming S6 item structure)
+            // 插槽属性（按 S6 道具结构处理）。
             if (dataLength >= 12) // Need up to byte 11 for 5 sockets
             {
                 var sockets = new List<string>();
-                // Socket bytes are typically at indices 7, 8, 9, 10, 11
+                // 插槽字节通常位于索引 7、8、9、10、11。
                 for (int i = 7; i < Math.Min(dataLength, 12); i++)
                 {
                     byte socketByte = itemData[i];
@@ -1965,7 +1965,7 @@ namespace Client.Main.Core.Client
                 if (sockets.Any()) details.Append($" +Socket({string.Join(",", sockets)})");
             }
 
-            // Durability
+            // 耐久度。
             details.Append($" (Dur: {durability})");
 
             string result = details.ToString().Trim();
@@ -1973,10 +1973,10 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Parses the excellent options byte to extract enabled excellent options flags.
+        /// 解析卓越属性字节，提取已启用的卓越属性标志。
         /// </summary>
-        /// <param name="excByte">The excellent options byte (typically itemData[3] in S6).</param>
-        /// <returns>A list of strings representing the enabled excellent options.</returns>
+        /// <param name="excByte">卓越属性字节（S6 中通常为 itemData[3]）。</param>
+        /// <returns>表示已启用卓越属性的字符串列表。</returns>
         private List<string> ParseExcellentOptions(byte excByte)
         {
             var options = new List<string>();
@@ -1990,14 +1990,14 @@ namespace Client.Main.Core.Client
         }
 
         /// <summary>
-        /// Parses a socket option byte into a readable string (placeholder).
-        /// Requires a lookup table mapping byte values to seed sphere types.
+        /// 将插槽属性字节解析为可读字符串（占位实现）。
+        /// 需要一张将字节值映射到祝福宝石类型的查找表。
         /// </summary>
-        /// <param name="socketByte">The socket option byte.</param>
-        /// <returns>A string representing the socket option (placeholder).</returns>
+        /// <param name="socketByte">插槽属性字节。</param>
+        /// <returns>表示插槽属性的字符串（占位实现）。</returns>
         private string ParseSocketOption(byte socketByte)
         {
-            // TODO: Implement mapping from socketByte value to actual Seed Sphere name/effect
+            // TODO：实现 socketByte 值到实际祝福宝石名称与效果的映射。
             return $"S:{socketByte}"; // Placeholder
         }
     }

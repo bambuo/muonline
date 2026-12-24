@@ -41,8 +41,7 @@ namespace MuGodotClient
                 return null;
             if (!Known.TryGetValue(helperIndex, out var known))
             {
-                // Unknown helper indices are only accepted when pet.bmd knows them
-                // and item.bmd points to an actual model.
+                // 未知辅助道具索引仅在 pet.bmd 中存在且 item.bmd 指向真实模型时接受。
                 if (!TryGetPetScale(dataRoot, helperIndex, out _))
                     return null;
                 string resolvedAny = ItemIconLoader.ResolveDefinitionModelPath(dataRoot, 13, (short)helperIndex);
@@ -104,9 +103,9 @@ namespace MuGodotClient
             return table.TryGetValue(helperIndex, out scale);
         }
 
-        // Local/pet.bmd: header (int version, int arraySize, int count), then
-        // fixed records: int type, int blendMesh, float scale, int actionCount,
-        // actionCount * (int action, float speed) padded to arraySize.
+        // Local/pet.bmd：头部（int 版本、int 动作数组长度、int 记录数），随后是
+        // 固定记录：int 类型、int 混合网格、float 缩放、int 动作数量，
+        // 以及按 arraySize 补齐的 actionCount * （int 动作、float 速度）。
         private static Dictionary<int, float> ParsePetTable(string dataRoot)
         {
             var result = new Dictionary<int, float>();

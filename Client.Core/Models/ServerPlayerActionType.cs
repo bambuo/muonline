@@ -13,7 +13,7 @@ namespace Client.Main.Models
         Damage1 = 126,   // AT_DAMAGE1
         Die1 = 127,   // AT_DIE1
 
-        // *** DOTYCHCZASOWE WPISY – NIE ZMIENIAMY KOLEJNOŚCI ***
+        // *** 现有条目——请勿更改顺序 ***
         Sit = 128,   // AT_SIT1
         Pose = 129,   // AT_POSE1
         Healing = 130,   // AT_HEALING1

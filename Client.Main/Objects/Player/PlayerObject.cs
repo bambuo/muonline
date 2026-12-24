@@ -29,7 +29,7 @@ using GameDirection = Client.Main.Models.Direction;
 
 namespace Client.Main.Objects.Player
 {
-    /// <summary>High-level movement states.</summary>
+    /// <summary>高层移动状态。</summary>
     public enum MovementMode
     {
         Walk,
@@ -41,7 +41,7 @@ namespace Client.Main.Objects.Player
     {
         protected override bool RequiresPerFrameAnimation => IsMainWalker;
         private CharacterClassNumber _characterClass;
-        // Cached gender flag – avoids evaluating gender every frame
+        // 缓存性别标志，避免每帧判断性别。
         private bool _isFemale;
 
         public PlayerMaskHelmObject HelmMask { get; private set; }
@@ -63,7 +63,7 @@ namespace Client.Main.Objects.Player
         private const short WingOfRuinIndex = 39;
         private string _helmModelPath;
 
-        // Safe-zone weapon placement (editable XYZ values for clarity)
+        // 安全区武器摆放位置，提供可编辑的 XYZ 数值以便调整。
         private static readonly Vector3[] WeaponHolsterOffsets =
         {
             new(-20f, 8f, 50f), // Weapon 1 (left hand) XYZ offset
@@ -78,7 +78,7 @@ namespace Client.Main.Objects.Player
 
         private bool _weaponsHolstered;
 
-        // Vehicle/mount state
+        // 载具或坐骑状态。
         private bool _isRiding;
         private short _currentVehicleIndex = -1;
         private float _currentRiderHeightOffset = 0f;
@@ -86,10 +86,10 @@ namespace Client.Main.Objects.Player
         private int _lastEquipmentAnimationStride = -1;
         private float _lastWingAnimationSpeed = -1f;
 
-        // Timer for footstep sound playback
+        // 脚步声播放计时器。
         private float _footstepTimer;
 
-        // Movement speed/run state (mirrors SourceMain 5.2 behavior)
+        // 移动速度与奔跑状态，与原版 SourceMain 5.2 行为一致。
         private float _runFrames;
         private const float RunActivationFrames = 40f;
         private const float FenrirRunDelayFrames = 20f;
@@ -113,7 +113,7 @@ namespace Client.Main.Objects.Player
 
         private const short WingOfDragonIndex = 5;
 
-        // ────────────────────────────── CURSOR LOOK / STAND ROTATION ──────────────────────────────
+        // ────────────────────────────── 鼠标视角 / 站立旋转 ──────────────────────────────
         private float _headYaw;
         private float _headPitch;
         private float _headTargetYaw;
@@ -131,7 +131,7 @@ namespace Client.Main.Objects.Player
         private bool _inventoryAppearanceUpdateRunning;
         private bool _inventoryAppearanceUpdatePending;
 
-        // ───────────────────────────────── PROPERTIES ─────────────────────────────────
+        // ───────────────────────────────── 属性 ─────────────────────────────────
         public bool IsResting { get; set; }
         public bool IsSitting { get; set; }
         public Vector2? RestPlaceTarget { get; set; }
@@ -162,7 +162,7 @@ namespace Client.Main.Objects.Player
             }
         }
 
-        /// <summary>True if wings are equipped and visible.</summary>
+        /// <summary>已装备翅膀且翅膀可见时为 <see langword="true"/>。</summary>
         public bool HasEquippedWings =>
             EquippedWings is { Hidden: false } && (EquippedWings.Type > 0 || EquippedWings.ItemIndex >= 0);
 
@@ -176,15 +176,15 @@ namespace Client.Main.Objects.Player
         private bool _helmItemEquipped;
 
         /// <summary>
-        /// Gets a value indicating whether the player is currently in a death animation.
+        /// 获取玩家当前是否正在播放死亡动画。
         /// </summary>
         public bool IsDead => CurrentAction == PlayerAction.PlayerDie1 || CurrentAction == PlayerAction.PlayerDie2;
 
-        // Events
+        // 事件。
         public event EventHandler PlayerMoved;
         public event EventHandler PlayerTookDamage;
 
-        // ───────────────────────────────── CONSTRUCTOR ─────────────────────────────────
+        // ───────────────────────────────── 构造函数 ─────────────────────────────────
         public PlayerObject(AppearanceData appearance = default)
         {
             _logger = AppLoggerFactory?.CreateLogger(GetType());
@@ -210,7 +210,7 @@ namespace Client.Main.Objects.Player
             Children.Add(EquippedWings);
             Children.Add(Vehicle);
 
-            // Enable mouse hover interactions so the name is shown
+            // 启用鼠标悬停交互以显示名称。
             Interactive = true;
 
             Scale = 0.85f;
@@ -225,7 +225,7 @@ namespace Client.Main.Objects.Player
             Appearance = appearance;
         }
 
-        // ───────────────────────────────── LOADING ─────────────────────────────────
+        // ───────────────────────────────── 加载 ─────────────────────────────────
         public override async Task Load()
         {
             Model = await BMDLoader.Instance.Prepare("Player/Player.bmd");
@@ -234,19 +234,19 @@ namespace Client.Main.Objects.Player
 
             if (IsMainWalker)
             {
-                // First, load the base body for the current class
+                // 首先加载当前职业的基础身体模型。
                 var charState = _networkManager.GetCharacterState();
                 CharacterClass = (CharacterClassNumber)charState.Class;
                 await UpdateBodyPartClassesAsync();
 
-                // Then, hook events to update equipment based on inventory
+                // 然后订阅事件，以根据背包更新装备。
                 HookInventoryEvents();
-                // Perform the initial appearance update and wait for it to complete
+                // 执行首次外观更新并等待完成。
                 await RunInventoryAppearanceUpdateAsync();
             }
             else
             {
-                // Remote players use AppearanceData
+                // 远程玩家使用 AppearanceData。
                 await UpdateBodyPartClassesAsync();
                 await UpdateEquipmentAppearanceAsync();
             }
@@ -264,17 +264,17 @@ namespace Client.Main.Objects.Player
 
             if (IsMainWalker)
             {
-                // First, load the base body for the current class
+                // 首先加载当前职业的基础身体模型。
                 await UpdateBodyPartClassesAsync(playerClass);
 
-                // Then, hook events to update equipment based on inventory
+                // 然后订阅事件，以根据背包更新装备。
                 HookInventoryEvents();
-                // Perform the initial appearance update and wait for it to complete
+                // 执行首次外观更新并等待完成。
                 await RunInventoryAppearanceUpdateAsync();
             }
             else
             {
-                // Remote players use AppearanceData
+                // 远程玩家使用 AppearanceData。
                 await UpdateBodyPartClassesAsync(playerClass);
                 await UpdateEquipmentAppearanceAsync();
             }
@@ -471,9 +471,9 @@ namespace Client.Main.Objects.Player
             Matrix4x4 head = boneTransforms[headIndex];
             Vector3 headPos = head.Translation;
 
-            // BMD uses a different axis convention than the world (matches SourceMain5.2 head logic):
-            // Head yaw is applied to Euler component [0] and pitch to [2], so we rotate around the head bone's
-            // local X axis (row 1) for yaw and local Z axis (row 3) for pitch.
+            // BMD 使用不同于世界的坐标轴约定，与原版 SourceMain5.2 的头部逻辑一致：
+            // 头部偏航角应用于欧拉分量 [0]，俯仰角应用于分量 [2]，因此绕头部骨骼的
+            // 局部 X 轴（第 1 行）旋转偏航，绕局部 Z 轴（第 3 行）旋转俯仰。
             Vector3 axisYaw = new Vector3(head.M11, head.M12, head.M13);
             Vector3 axisPitchBase = new Vector3(head.M31, head.M32, head.M33);
 
@@ -509,7 +509,7 @@ namespace Client.Main.Objects.Player
         {
             if (_networkManager != null)
             {
-                // Subscribe to equipment-only changes to avoid reloading on pure inventory grid moves
+                // 只订阅装备变化，避免仅移动背包格子时重新加载模型。
                 _networkManager.GetCharacterState().EquipmentChanged += OnEquipmentChanged;
                 _networkManager.GetCharacterState().AttackSpeedsChanged += OnAttackSpeedsChanged;
             }
@@ -532,14 +532,14 @@ namespace Client.Main.Objects.Player
         private void OnEquipmentChanged()
         {
             if (!IsMainWalker) return;
-            // Equipment updates can arrive from networking threads; marshal to main thread.
+            // 装备更新可能来自网络线程，需要调度到主线程。
             MuGame.ScheduleOnMainThread(() => _ = RunInventoryAppearanceUpdateAsync());
         }
 
         private void OnAttackSpeedsChanged()
         {
             if (!IsMainWalker) return;
-            // Attack speed updates can arrive from networking threads; marshal to main thread.
+            // 攻击速度更新可能来自网络线程，需要调度到主线程。
             MuGame.ScheduleOnMainThread(() => UpdateAttackAnimationSpeeds());
         }
 
@@ -606,15 +606,15 @@ namespace Client.Main.Objects.Player
             var charState = _networkManager.GetCharacterState();
             var inventory = charState.GetInventoryItems();
 
-            // Ensure base body model is correct for the character's class
+            // 确保基础身体模型与角色职业匹配。
             var newClass = (CharacterClassNumber)charState.Class;
             if (CharacterClass != newClass)
             {
                 CharacterClass = newClass;
             }
 
-            // ALWAYS load the default class-specific body parts first.
-            // This will clear shader properties and load defaults
+            // 始终先加载当前职业的默认身体部件。
+            // 这会清除着色器属性并加载默认设置。
             await UpdateBodyPartClassesAsync();
 
             ItemDefinition GetItemDef(byte slot)
@@ -624,9 +624,9 @@ namespace Client.Main.Objects.Player
                     : null;
             }
 
-            // --- Overwrite with equipped items ---
+            // --- 使用已装备道具覆盖 ---
 
-            // Helm
+            // 头盔。
             var helmDef = GetItemDef(InventoryConstants.HelmSlot);
             if (helmDef != null)
             {
@@ -639,7 +639,7 @@ namespace Client.Main.Objects.Player
                 _helmItemEquipped = false;
             }
 
-            // Armor
+            // 铠甲。
             var armorDef = GetItemDef(InventoryConstants.ArmorSlot);
             if (armorDef != null)
             {
@@ -647,7 +647,7 @@ namespace Client.Main.Objects.Player
                 SetItemProperties(Armor, inventory[InventoryConstants.ArmorSlot]);
             }
 
-            // Pants
+            // 护腿。
             var pantsDef = GetItemDef(InventoryConstants.PantsSlot);
             if (pantsDef != null)
             {
@@ -655,7 +655,7 @@ namespace Client.Main.Objects.Player
                 SetItemProperties(Pants, inventory[InventoryConstants.PantsSlot]);
             }
 
-            // Gloves
+            // 手套。
             var glovesDef = GetItemDef(InventoryConstants.GlovesSlot);
             if (glovesDef != null)
             {
@@ -663,7 +663,7 @@ namespace Client.Main.Objects.Player
                 SetItemProperties(Gloves, inventory[InventoryConstants.GlovesSlot]);
             }
 
-            // Boots
+            // 靴子。
             var bootsDef = GetItemDef(InventoryConstants.BootsSlot);
             if (bootsDef != null)
             {
@@ -671,7 +671,7 @@ namespace Client.Main.Objects.Player
                 SetItemProperties(Boots, inventory[InventoryConstants.BootsSlot]);
             }
 
-            // Wings
+            // 翅膀。
             var wingsDef = GetItemDef(InventoryConstants.WingsSlot);
             if (wingsDef != null && !string.IsNullOrEmpty(wingsDef.TexturePath))
             {
@@ -682,8 +682,8 @@ namespace Client.Main.Objects.Player
             }
             else
             {
-                // For the main player we rely on the inventory slot as source of truth.
-                // Only if an item is present but couldn't be parsed, fall back to appearance mapping.
+                // 对本地玩家，以背包槽位作为权威数据来源。
+                // 只有道具存在但无法解析时，才回退到外观映射。
                 if (inventory.ContainsKey(InventoryConstants.WingsSlot) && Appearance.WingInfo.HasWings)
                 {
                     var mappedIndex = TryMapWingAppearanceToItemIndex(Appearance.WingInfo, CharacterClass);
@@ -709,7 +709,7 @@ namespace Client.Main.Objects.Player
                 }
             }
 
-            // Left Hand
+            // 左手。
             var leftHandDef = GetItemDef(InventoryConstants.LeftHandSlot);
             if (leftHandDef != null)
             {
@@ -726,7 +726,7 @@ namespace Client.Main.Objects.Player
                 Weapon1.TexturePath = null;
             }
 
-            // Right Hand
+            // 右手。
             var rightHandDef = GetItemDef(InventoryConstants.RightHandSlot);
             if (rightHandDef != null)
             {
@@ -753,7 +753,7 @@ namespace Client.Main.Objects.Player
             static bool HasEquippedAppearanceItem(short index)
                 => index != 0xFF && index != 0x1FF;
 
-            // Helm
+            // 头盔。
             if (HasEquippedAppearanceItem(Appearance.HelmItemIndex))
             {
                 var helmDef = ItemDatabase.GetItemDefinition(7, Appearance.HelmItemIndex);
@@ -762,7 +762,7 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Helm, helmDef.TexturePath.Replace("Item/", "Player/"));
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Helm.ItemLevel = Appearance.HelmItemLevel;
                 Helm.IsExcellentItem = Appearance.HelmExcellent;
                 Helm.IsAncientItem = Appearance.HelmAncient;
@@ -772,7 +772,7 @@ namespace Client.Main.Objects.Player
             {
                 _helmItemEquipped = false;
             }
-            // Armor
+            // 铠甲。
             if (HasEquippedAppearanceItem(Appearance.ArmorItemIndex))
             {
                 var armorDef = ItemDatabase.GetItemDefinition(8, Appearance.ArmorItemIndex);
@@ -781,13 +781,13 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Armor, armorDef.TexturePath.Replace("Item/", "Player/"));
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Armor.ItemLevel = Appearance.ArmorItemLevel;
                 Armor.IsExcellentItem = Appearance.ArmorExcellent;
                 Armor.IsAncientItem = Appearance.ArmorAncient;
             }
 
-            // Pants
+            // 护腿。
             if (HasEquippedAppearanceItem(Appearance.PantsItemIndex))
             {
                 var pantsDef = ItemDatabase.GetItemDefinition(9, Appearance.PantsItemIndex);
@@ -796,13 +796,13 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Pants, pantsDef.TexturePath.Replace("Item/", "Player/"));
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Pants.ItemLevel = Appearance.PantsItemLevel;
                 Pants.IsExcellentItem = Appearance.PantsExcellent;
                 Pants.IsAncientItem = Appearance.PantsAncient;
             }
 
-            // Gloves
+            // 手套。
             if (HasEquippedAppearanceItem(Appearance.GlovesItemIndex))
             {
                 var glovesDef = ItemDatabase.GetItemDefinition(10, Appearance.GlovesItemIndex);
@@ -817,13 +817,13 @@ namespace Client.Main.Objects.Player
                     _logger?.LogWarning($"[PlayerObject] No gloves definition found for Group=10, ID={Appearance.GlovesItemIndex}");
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Gloves.ItemLevel = Appearance.GlovesItemLevel;
                 Gloves.IsExcellentItem = Appearance.GlovesExcellent;
                 Gloves.IsAncientItem = Appearance.GlovesAncient;
             }
 
-            // Boots
+            // 靴子。
             if (HasEquippedAppearanceItem(Appearance.BootsItemIndex))
             {
                 var bootsDef = ItemDatabase.GetItemDefinition(11, Appearance.BootsItemIndex);
@@ -838,13 +838,13 @@ namespace Client.Main.Objects.Player
                     _logger?.LogWarning($"[PlayerObject] No boots definition found for Group=11, ID={Appearance.BootsItemIndex}");
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Boots.ItemLevel = Appearance.BootsItemLevel;
                 Boots.IsExcellentItem = Appearance.BootsExcellent;
                 Boots.IsAncientItem = Appearance.BootsAncient;
             }
 
-            // Wings
+            // 翅膀。
             if (Appearance.WingInfo.HasWings)
             {
                 var mappedIndex = TryMapWingAppearanceToItemIndex(Appearance.WingInfo, CharacterClass);
@@ -868,10 +868,10 @@ namespace Client.Main.Objects.Player
                 EquippedWings.Type = 0;
                 EquippedWings.ItemIndex = -1;
             }
-            // Weapons
-            // This requires more sophisticated logic to determine the exact weapon model
-            // based on item group, index, and potentially other flags.
-            // For now, we'll use generic models if an item is equipped.
+            // 武器。
+            // 要确定准确的武器模型需要更复杂的逻辑，
+            // 需依据道具组、索引以及其他可能的标志。
+            // 目前只要装备了道具，就使用通用模型。
             short leftHandNumber = Appearance.LeftHandItemNumber;
             if (leftHandNumber >= 0 && leftHandNumber != 0xFF)
             {
@@ -882,7 +882,7 @@ namespace Client.Main.Objects.Player
                     Weapon1.TexturePath = leftHandDef.TexturePath;
                     Weapon1.LinkParentAnimation = false;
 
-                    // Apply item properties for shader effects
+                    // 为着色器效果应用道具属性。
                     Weapon1.ItemLevel = Appearance.LeftHandItemLevel;
                     Weapon1.IsExcellentItem = Appearance.LeftHandExcellent;
                     Weapon1.IsAncientItem = Appearance.LeftHandAncient;
@@ -910,7 +910,7 @@ namespace Client.Main.Objects.Player
                     Weapon2.TexturePath = rightHandDef.TexturePath;
                     Weapon2.LinkParentAnimation = false;
 
-                    // Apply item properties for shader effects
+                    // 为着色器效果应用道具属性。
                     Weapon2.ItemLevel = Appearance.RightHandItemLevel;
                     Weapon2.IsExcellentItem = Appearance.RightHandExcellent;
                     Weapon2.IsAncientItem = Appearance.RightHandAncient;
@@ -933,7 +933,7 @@ namespace Client.Main.Objects.Player
         {
             if (appearanceConfig == null) return; // No appearance data to process
 
-            // Helm
+            // 头盔。
             if (appearanceConfig.HelmItemIndex != 0XFFFF)
             {
                 var helmDef = ItemDatabase.GetItemDefinition(7, (short)appearanceConfig.HelmItemIndex);
@@ -948,7 +948,7 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Helm, helmTexturePath);
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Helm.ItemLevel = appearanceConfig.HelmItemLevel;
                 Helm.IsExcellentItem = appearanceConfig.HelmExcellent;
                 Helm.IsAncientItem = appearanceConfig.HelmAncient;
@@ -958,7 +958,7 @@ namespace Client.Main.Objects.Player
             {
                 _helmItemEquipped = false;
             }
-            // Armor
+            // 铠甲。
             if (appearanceConfig.ArmorItemIndex != 0XFFFF)
             {
                 var armorDef = ItemDatabase.GetItemDefinition(8, (short)appearanceConfig.ArmorItemIndex);
@@ -973,13 +973,13 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Armor, armorTexturePath);
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Armor.ItemLevel = appearanceConfig.ArmorItemLevel;
                 Armor.IsExcellentItem = appearanceConfig.ArmorExcellent;
                 Armor.IsAncientItem = appearanceConfig.ArmorAncient;
             }
 
-            // Pants
+            // 护腿。
             if (appearanceConfig.PantsItemIndex != 0XFFFF)
             {
                 var pantsDef = ItemDatabase.GetItemDefinition(9, (short)appearanceConfig.PantsItemIndex);
@@ -994,13 +994,13 @@ namespace Client.Main.Objects.Player
                     await LoadPartAsync(Pants, pantsTexturePath);
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Pants.ItemLevel = appearanceConfig.PantsItemLevel;
                 Pants.IsExcellentItem = appearanceConfig.PantsExcellent;
                 Pants.IsAncientItem = appearanceConfig.PantsAncient;
             }
 
-            // Gloves
+            // 手套。
             if (appearanceConfig.GlovesItemIndex != 0XFFFF)
             {
                 var glovesDef = ItemDatabase.GetItemDefinition(10, (short)appearanceConfig.GlovesItemIndex);
@@ -1020,13 +1020,13 @@ namespace Client.Main.Objects.Player
                     _logger?.LogWarning($"[PlayerObject] No gloves definition found for Group=10, ID={appearanceConfig.GlovesItemIndex}");
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Gloves.ItemLevel = appearanceConfig.GlovesItemLevel;
                 Gloves.IsExcellentItem = appearanceConfig.GlovesExcellent;
                 Gloves.IsAncientItem = appearanceConfig.GlovesAncient;
             }
 
-            // Boots
+            // 靴子。
             if (appearanceConfig.BootsItemIndex != 0XFFFF)
             {
                 var bootsDef = ItemDatabase.GetItemDefinition(11, (short)appearanceConfig.BootsItemIndex);
@@ -1046,13 +1046,13 @@ namespace Client.Main.Objects.Player
                     _logger?.LogWarning($"[PlayerObject] No boots definition found for Group=11, ID={appearanceConfig.BootsItemIndex}");
                 }
 
-                // Apply item properties for shader effects
+                // 为着色器效果应用道具属性。
                 Boots.ItemLevel = appearanceConfig.BootsItemLevel;
                 Boots.IsExcellentItem = appearanceConfig.BootsExcellent;
                 Boots.IsAncientItem = appearanceConfig.BootsAncient;
             }
 
-            // Wings
+            // 翅膀。
             if (appearanceConfig.WingInfo.ItemIndex >= 0)
             {
                 EquippedWings.ItemIndex = appearanceConfig.WingInfo.ItemIndex;
@@ -1074,10 +1074,10 @@ namespace Client.Main.Objects.Player
             {
                 Vehicle.Hidden = true;
             }
-            // Weapons
-            // This requires more sophisticated logic to determine the exact weapon model
-            // based on item group, index, and potentially other flags.
-            // For now, we'll use generic models if an item is equipped.
+            // 武器。
+            // 要确定准确的武器模型需要更复杂的逻辑，
+            // 需依据道具组、索引以及其他可能的标志。
+            // 目前只要装备了道具，就使用通用模型。
             if (appearanceConfig.LeftHandItemIndex != 255 && appearanceConfig.LeftHandItemIndex != 0xFF)
             {
                 var leftHandDef = ItemDatabase.GetItemDefinition(appearanceConfig.LeftHandItemGroup, appearanceConfig.LeftHandItemIndex);
@@ -1087,7 +1087,7 @@ namespace Client.Main.Objects.Player
                     Weapon1.TexturePath = leftHandDef.TexturePath;
                     Weapon1.LinkParentAnimation = false;
 
-                    // Apply item properties for shader effects
+                    // 为着色器效果应用道具属性。
                     Weapon1.ItemLevel = appearanceConfig.LeftHandItemLevel;
                     Weapon1.IsExcellentItem = appearanceConfig.LeftHandExcellent;
                     Weapon1.IsAncientItem = appearanceConfig.LeftHandAncient;
@@ -1114,7 +1114,7 @@ namespace Client.Main.Objects.Player
                     Weapon2.TexturePath = rightHandDef.TexturePath;
                     Weapon2.LinkParentAnimation = false;
 
-                    // Apply item properties for shader effects
+                    // 为着色器效果应用道具属性。
                     Weapon2.ItemLevel = appearanceConfig.RightHandItemLevel;
                     Weapon2.IsExcellentItem = appearanceConfig.RightHandExcellent;
                     Weapon2.IsAncientItem = appearanceConfig.RightHandAncient;
@@ -1161,7 +1161,7 @@ namespace Client.Main.Objects.Player
 
         private void InitializeActionSpeeds()
         {
-            // Mirrors SourceMain5.2 ZzzOpenData.cpp player action PlaySpeed table.
+            // 对应 SourceMain5.2 的 ZzzOpenData.cpp 中玩家动作 PlaySpeed 表。
             SetActionSpeedRange(PlayerAction.PlayerStopMale, PlayerAction.PlayerStopRideWeapon, 0.28f);
             SetActionSpeed(PlayerAction.PlayerStopSword, 0.26f);
             SetActionSpeed(PlayerAction.PlayerStopTwoHandSword, 0.24f);
@@ -1171,12 +1171,12 @@ namespace Client.Main.Objects.Player
             SetActionSpeed(PlayerAction.PlayerStopSummoner, 0.24f);
             SetActionSpeed(PlayerAction.PlayerStopWand, 0.30f);
 
-            // Walk animations = 0.33f (from ZzzCharacter.cpp:429, NOT ZzzOpenData.cpp)
+            // 行走动画速度 = 0.33f，来自 ZzzCharacter.cpp:429，而非 ZzzOpenData.cpp。
             SetActionSpeedRange(PlayerAction.PlayerWalkMale, PlayerAction.PlayerWalkCrossbow, 0.38f); // different animation speed?
             SetActionSpeed(PlayerAction.PlayerWalkWand, 0.44f);
             SetActionSpeed(PlayerAction.PlayerWalkSwim, 0.35f);
 
-            // Run animations = 0.34f (faster than walk!)
+            // 奔跑动画速度 = 0.34f，比行走更快。
             SetActionSpeedRange(PlayerAction.PlayerRun, PlayerAction.PlayerRunRideWeapon, 0.34f);
             SetActionSpeed(PlayerAction.PlayerRunWand, 0.76f);
             SetActionSpeed(PlayerAction.PlayerRunSwim, 0.35f);
@@ -1187,7 +1187,7 @@ namespace Client.Main.Objects.Player
 
             SetActionSpeed(PlayerAction.PlayerShock, 0.40f);
 
-            // Emote animations - set to normal speed (not affected by attack speed)
+            // 表情动画使用正常速度，不受攻击速度影响。
             SetActionSpeed(PlayerAction.PlayerSee1, 0.28f);
             SetActionSpeed(PlayerAction.PlayerSeeFemale1, 0.28f);
             SetActionSpeed(PlayerAction.PlayerWin1, 0.28f);
@@ -1396,7 +1396,7 @@ namespace Client.Main.Objects.Player
             SetActionSpeed(PlayerAction.PlayerRageFenrirAttackRight, 0.25f + rageAttackSpeed);
         }
 
-        // ───────────────────────────────── UPDATE LOOP ─────────────────────────────────
+        // ───────────────────────────────── 更新循环 ─────────────────────────────────
         public override void Update(GameTime gameTime)
         {
             if (IsMainWalker)
@@ -1404,8 +1404,8 @@ namespace Client.Main.Objects.Player
                 var scene = MuGame.Instance.ActiveScene as BaseScene;
                 _isLookingAtCursor = ShouldLookAtCursor(scene);
 
-                // Rotate body first (if needed), then compute head target from the updated body angle.
-                // This removes the 1-frame mismatch that caused a visible "head shake" on stand turns.
+                // 先按需旋转身体，再根据更新后的身体角度计算头部目标。
+                // 这消除了站立转身时因一帧不同步造成的明显“头部抖动”。
                 UpdateStandingDirectionTowardsCursor(gameTime);
                 UpdateHeadRotationTowardsCursor();
             }
@@ -1523,7 +1523,7 @@ namespace Client.Main.Objects.Player
             return MuGame.Random.Next(2) == 0 ? PlayerAction.PlayerSkillHand1 : PlayerAction.PlayerSkillHand2;
         }
 
-        // --------------- Helpers for correct animation selection ----------------
+        // --------------- 正确选择动画的辅助方法 ----------------
         private enum WeaponKind
         {
             None,
@@ -1705,7 +1705,7 @@ namespace Client.Main.Objects.Player
         {
             if (!IsMainWalker || _networkManager == null)
             {
-                // Remote players: use class defaults to avoid incorrect local-inventory mapping.
+                // 远程玩家使用职业默认动画，避免错误依赖本地背包映射。
                 var defaultWeapon = Equipment.GetDefaultWeaponTypeForClass(CharacterClass);
                 WeaponKind kind = defaultWeapon switch
                 {
@@ -2062,7 +2062,7 @@ namespace Client.Main.Objects.Player
         private MovementMode GetCurrentMovementMode(WalkableWorldControl world, TWFlags? flagsOverride = null)
         {
             var flags = flagsOverride ?? world.Terrain.RequestTerrainFlag((int)Location.X, (int)Location.Y);
-            // Atlans (index 8) uses swimming by default, but winged players still use fly animations.
+            // Atlans（索引 8）默认使用游泳动画，但装备翅膀的玩家仍使用飞行动画。
             if (world.WorldIndex == 8)
             {
 
@@ -2074,11 +2074,11 @@ namespace Client.Main.Objects.Player
                 return flags.HasFlag(TWFlags.SafeZone) ? MovementMode.Walk : MovementMode.Swim;
             }
 
-            // Icarus (index 11) is a pure-flight map.
+            // Icarus（索引 11）是纯飞行地图。
             if (world.WorldIndex == 11)
                 return MovementMode.Fly;
 
-            // On every other map we may fly whenever wings are equipped.
+            // 在其他地图上，只要装备翅膀即可飞行。
             if (HasEquippedWings && !flags.HasFlag(TWFlags.SafeZone))
             {
                 return MovementMode.Fly;
@@ -2086,7 +2086,7 @@ namespace Client.Main.Objects.Player
             return MovementMode.Walk;
         }
 
-        /// <summary>Action that should play while moving (gender already cached).</summary>
+        /// <summary>移动时应播放的动作，性别已缓存。</summary>
         private PlayerAction GetMovementAction(MovementMode mode, WeaponContext weapons, bool isInSafeZone, bool isRunning)
         {
             return mode switch
@@ -2100,7 +2100,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Gets the appropriate movement action based on equipped weapon
+        /// 根据已装备武器获取合适的移动动作。
         /// </summary>
         private PlayerAction GetMovementActionForWeapon(WeaponContext weapons)
         {
@@ -2153,7 +2153,7 @@ namespace Client.Main.Objects.Player
             };
         }
 
-        /// <summary>Action that should play while standing (gender already cached).</summary>
+        /// <summary>站立时应播放的动作，性别已缓存。</summary>
         private PlayerAction GetIdleAction(MovementMode mode, WeaponContext weapons, bool isInSafeZone, bool isInChaosCastle)
         {
             if (mode == MovementMode.Fly)
@@ -2167,7 +2167,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Gets the appropriate idle action based on equipped weapon
+        /// 根据已装备武器获取合适的待机动作。
         /// </summary>
         private PlayerAction GetIdleActionForWeapon(WeaponContext weapons, bool isInChaosCastle)
         {
@@ -2218,10 +2218,10 @@ namespace Client.Main.Objects.Player
         private PlayerAction GetRelaxedIdleAction() => _isFemale ? PlayerAction.PlayerStopFemale : PlayerAction.PlayerStopMale;
         private PlayerAction GetRelaxedWalkAction() => _isFemale ? PlayerAction.PlayerWalkFemale : PlayerAction.PlayerWalkMale;
 
-        // ───────────────────────────────── VEHICLE/MOUNT SUPPORT ─────────────────────────────────
+        // ───────────────────────────────── 载具与坐骑支持 ─────────────────────────────────
 
         /// <summary>
-        /// Checks if the player has a rideable pet equipped (Horn of Fenrir, Dark Horse, etc.)
+        /// 检查玩家是否装备了可骑乘宠物，例如芬里尔号角、黑暗之马等。
         /// </summary>
         private bool HasRideablePetEquipped(out short vehicleIndex)
         {
@@ -2233,7 +2233,7 @@ namespace Client.Main.Objects.Player
             var charState = _networkManager.GetCharacterState();
             var inventory = charState.GetInventoryItems();
 
-            // Check pet slot (slot 8)
+            // 检查宠物槽位（槽位 8）。
             if (!inventory.TryGetValue(InventoryConstants.PetSlot, out var petData))
                 return false;
 
@@ -2243,28 +2243,28 @@ namespace Client.Main.Objects.Player
 
             string itemName = itemDef.Name?.ToLowerInvariant() ?? string.Empty;
 
-            // Map pet items to vehicle indices
+            // 将宠物道具映射为载具索引。
             vehicleIndex = MapPetToVehicleIndex(itemName, itemDef.Id);
             return vehicleIndex >= 0;
         }
 
         /// <summary>
-        /// Maps pet item name/id to the corresponding VehicleDatabase index.
+        /// 将宠物道具名称或 ID 映射为 VehicleDatabase 中的对应索引。
         /// </summary>
         private static short MapPetToVehicleIndex(string itemNameLower, int itemId)
         {
-            // Dark Horse variations
+            // 黑暗之马的变体。
             if (itemNameLower.Contains("dark horse"))
                 return 0; // Dark Horse
 
-            // Dinorant
+            // 恐龙坐骑。
             if (itemNameLower.Contains("uniria"))
                 return 7; // Rider 01
 
             if (itemNameLower.Contains("dinorant"))
                 return 8; // Rider 02
 
-            // Horn of Fenrir variations - check for different colors
+            // 芬里尔号角的变体，检查不同颜色。
             if (itemNameLower.Contains("horn of"))
             {
                 if (itemNameLower.Contains("black") || itemNameLower.Contains("fenrir"))
@@ -2276,7 +2276,7 @@ namespace Client.Main.Objects.Player
                 if (itemNameLower.Contains("red"))
                     return 14; // Fenrir Red
 
-                // Default Fenrir
+                // 默认芬里尔。
                 return 14; // Fenrir Red as default
             }
 
@@ -2284,7 +2284,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Updates the vehicle visibility and animations based on current zone (for local player).
+        /// 根据当前区域更新本地玩家的载具可见性和动画。
         /// </summary>
         private void UpdateVehicleState(bool isInSafeZone)
         {
@@ -2306,19 +2306,19 @@ namespace Client.Main.Objects.Player
                 }
             }
 
-            // Apply rider height offset when riding
+            // 骑乘时应用骑手高度偏移。
             ApplyRiderHeightOffset();
         }
 
         /// <summary>
-        /// Updates the vehicle visibility for remote players based on AppearanceData.
+        /// 根据 AppearanceData 更新远程玩家的载具可见性。
         /// </summary>
         private void UpdateVehicleStateFromAppearance(bool isInSafeZone)
         {
             if (Appearance.RawData.IsEmpty)
                 return;
 
-            // Check appearance flags for rideable pets
+            // 检查外观标志中是否包含可骑乘宠物。
             short vehicleIndex = -1;
 
             if (Appearance.HasDarkHorse)
@@ -2355,15 +2355,15 @@ namespace Client.Main.Objects.Player
                 }
             }
 
-            // Apply rider height offset when riding
+            // 骑乘时应用骑手高度偏移。
             ApplyRiderHeightOffset();
         }
 
         /// <summary>
-        /// Applies the rider height offset from the current vehicle to the player's position.
-        /// This raises or lowers the player model to sit correctly on the mount.
-        /// The offset is applied additively, preserving any existing Position offset.
-        /// The vehicle gets a compensating negative offset to stay at ground level.
+        /// 将当前载具的骑手高度偏移应用到玩家位置。
+        /// 这会抬高或降低玩家模型，使角色正确坐在坐骑上。
+        /// 偏移以叠加方式应用，保留现有的 Position 偏移。
+        /// 载具会获得补偿性的负偏移，以保持在地面高度。
         /// </summary>
         private void ApplyRiderHeightOffset()
         {
@@ -2374,16 +2374,16 @@ namespace Client.Main.Objects.Player
                 targetOffset = Vehicle.RiderHeightOffset;
             }
 
-            // Only update if the offset changed
+            // 仅在偏移发生变化时更新。
             if (Math.Abs(_currentRiderHeightOffset - targetOffset) > 0.01f)
             {
-                // Remove old offset and apply new one
+                // 移除旧偏移并应用新偏移。
                 float deltaOffset = targetOffset - _currentRiderHeightOffset;
                 Position = new Vector3(Position.X, Position.Y, Position.Z + deltaOffset);
                 _currentRiderHeightOffset = targetOffset;
 
-                // Apply compensating negative offset to the vehicle so it stays at ground level
-                // (since vehicle inherits parent transform, we need to counter the player's Z offset)
+                // 为载具应用补偿性负偏移，使其保持在地面高度。
+                // 由于载具继承父级变换，需要抵消玩家的 Z 偏移。
                 if (Vehicle != null)
                 {
                     Vehicle.Position = new Vector3(Vehicle.Position.X, Vehicle.Position.Y, -targetOffset);
@@ -2392,11 +2392,11 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Gets the appropriate movement action when riding a mount.
+        /// 获取骑乘坐骑时的合适移动动作。
         /// </summary>
         private PlayerAction GetRidingMovementAction(WeaponContext weapons)
         {
-            // Fenrir variants have special running animation
+            // 芬里尔变体使用专用奔跑动画。
             if (IsFenrirVehicle(_currentVehicleIndex)) // All Fenrir variants
             {
                 if (_runFrames < FenrirRunDelayFrames)
@@ -2404,7 +2404,7 @@ namespace Client.Main.Objects.Player
                 return GetFenrirRunAction(weapons);
             }
 
-            // Dark Horse has a specific animation
+            // 黑暗之马使用专用动画。
             if (_currentVehicleIndex == 0) // Dark Horse
                 return PlayerAction.PlayerRunRideHorse;
 
@@ -2418,7 +2418,7 @@ namespace Client.Main.Objects.Player
                 return weapons.HasAnyWeapon ? PlayerAction.PlayerRunRideWeapon : PlayerAction.PlayerRunRide;
             }
 
-            // Default riding animation for Dinorant, Uniria, etc.
+            // 恐龙坐骑、独角兽等使用默认骑乘动画。
             return PlayerAction.PlayerRunRide;
         }
 
@@ -2445,11 +2445,11 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Gets the appropriate idle action when riding a mount.
+        /// 获取骑乘坐骑时的合适待机动作。
         /// </summary>
         private PlayerAction GetRidingIdleAction(WeaponContext weapons)
         {
-            // Fenrir variants have special standing animation
+            // 芬里尔变体使用专用站立动画。
             if (_currentVehicleIndex >= 11 && _currentVehicleIndex <= 18) // All Fenrir variants
                 return GetFenrirStandAction(weapons);
 
@@ -2541,8 +2541,8 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Triggers the vehicle skill animation when the player uses a skill while riding.
-        /// Should be called when a skill animation is played.
+        /// 玩家骑乘时使用技能，触发载具技能动画。
+        /// 播放技能动画时应调用此方法。
         /// </summary>
         public void TriggerVehicleSkillAnimation()
         {
@@ -2553,7 +2553,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Resets the vehicle animation after skill animation completes.
+        /// 技能动画结束后重置载具动画。
         /// </summary>
         public void ResetVehicleAnimation()
         {
@@ -2604,7 +2604,7 @@ namespace Client.Main.Objects.Player
                 weapon.Position = GetHolsterOffset(isLeftHand);
                 weapon.Angle = GetHolsterRotationRadians(isLeftHand);
 
-                // Apply specific offsets for shields, bows, and crossbows when holstered
+                // 盾牌、弓和弩收起时应用专用偏移。
                 if (weapon.ItemGroup == 6) // Shields
                 {
                     weapon.Position = new Vector3(weapon.Position.X - 15f, weapon.Position.Y - 5f, weapon.Position.Z - 80f);
@@ -2679,12 +2679,12 @@ namespace Client.Main.Objects.Player
             return GetIdleAction(GetCurrentMovementMode(world, flags), weapons, flags.HasFlag(TWFlags.SafeZone), isInChaosCastle);
         }
 
-        // --------------- LOCAL PLAYER (the one we control) ----------------
+        // --------------- 本地玩家（由当前客户端控制） ----------------
         private void UpdateLocalPlayer(WalkableWorldControl world, GameTime gameTime)
         {
             UpdatePendingNpcInteraction(world);
 
-            // Rest / sit handling first
+            // 先处理休息和坐下状态。
             if (HandleRestTarget(world) || HandleSitTarget())
                 return;
 
@@ -2723,9 +2723,9 @@ namespace Client.Main.Objects.Player
                 }
                 else if (_isRiding)
                 {
-                    // Use riding animation when mounted
+                    // 骑乘时使用骑乘移动动画。
                     desired = GetRidingMovementAction(weapons);
-                    // Sync vehicle animation
+                    // 同步载具动画。
                     Vehicle?.SetRiderAnimation(isMoving: true);
                 }
                 else
@@ -2746,9 +2746,9 @@ namespace Client.Main.Objects.Player
                 }
                 else if (_isRiding)
                 {
-                    // Use riding idle animation when mounted
+                    // 骑乘时使用骑乘待机动画。
                     idleAction = GetRidingIdleAction(weapons);
-                    // Sync vehicle animation
+                    // 同步载具动画。
                     Vehicle?.SetRiderAnimation(isMoving: false);
                 }
                 else if (world.WorldIndex == 8 && !isInSafeZone)
@@ -2767,7 +2767,7 @@ namespace Client.Main.Objects.Player
             }
         }
 
-        // --------------- REMOTE PLAYERS ----------------
+        // --------------- 远程玩家 ----------------
         private void UpdateRemotePlayer(WalkableWorldControl world, GameTime gameTime)
         {
             bool pathQueued = _currentPath?.Count > 0;
@@ -2802,9 +2802,9 @@ namespace Client.Main.Objects.Player
                 }
                 else if (_isRiding)
                 {
-                    // Use riding animation when mounted
+                    // 骑乘时使用骑乘移动动画。
                     desired = GetRidingMovementAction(weapons);
-                    // Sync vehicle animation
+                    // 同步载具动画。
                     Vehicle?.SetRiderAnimation(isMoving: true);
                 }
                 else
@@ -2825,9 +2825,9 @@ namespace Client.Main.Objects.Player
                 }
                 else if (_isRiding)
                 {
-                    // Use riding idle animation when mounted
+                    // 骑乘时使用骑乘待机动画。
                     idleAction = GetRidingIdleAction(weapons);
-                    // Sync vehicle animation
+                    // 同步载具动画。
                     Vehicle?.SetRiderAnimation(isMoving: false);
                 }
                 else if (world.WorldIndex == 8 && !isInSafeZone)
@@ -2846,7 +2846,7 @@ namespace Client.Main.Objects.Player
             }
         }
 
-        // --------------- REST / SIT LOGIC ----------------
+        // --------------- 休息与坐下逻辑 ----------------
         private bool HandleRestTarget(WalkableWorldControl world)
         {
             if (!RestPlaceTarget.HasValue) return false;
@@ -2918,14 +2918,14 @@ namespace Client.Main.Objects.Player
 
         public new void Reset()
         {
-            // Call base reset first
+            // 先调用基类重置方法。
             base.Reset();
 
-            // Reset player-specific states
+            // 重置玩家专属状态。
             ResetRestSitStates();
         }
 
-        // --------------- UTILITIES ----------------
+        // --------------- 通用辅助方法 ----------------
         public ushort GetCorrectIdleAction()
         {
             if (World is not WalkableWorldControl world)
@@ -2934,7 +2934,7 @@ namespace Client.Main.Objects.Player
             return (ushort)GetIdleAction(world);
         }
 
-        // ────────────────────────────── ATTACKS (unchanged) ──────────────────────────────
+        // ────────────────────────────── 攻击逻辑（未改动） ──────────────────────────────
         public PlayerAction GetAttackAnimation()
         {
             return GetAttackAnimation(true);
@@ -2961,10 +2961,10 @@ namespace Client.Main.Objects.Player
         {
             if (target == null || World == null) return;
 
-            // Don't attack if player is dead
+            // 玩家已死亡时不要攻击。
             if (IsDead) return;
 
-            // Don't attack dead monsters
+            // 不要攻击已死亡的怪物。
             if (target.IsDead) return;
 
             float rangeTiles = GetAttackRangeTiles();
@@ -2984,7 +2984,7 @@ namespace Client.Main.Objects.Player
             _currentPath = null;
             _movementIntent = false;
 
-            // Rotate to face the target
+            // 旋转以面向目标。
             int dx = (int)(target.Location.X - Location.X);
             int dy = (int)(target.Location.Y - Location.Y);
             if (dx != 0 || dy != 0)
@@ -2993,10 +2993,10 @@ namespace Client.Main.Objects.Player
             var attackAction = GetAttackAnimation();
             PlayAction((ushort)attackAction);
 
-            // Play weapon swing sound based on equipped weapon type
+            // 根据已装备武器类型播放挥武器音效。
             PlayWeaponSwingSound();
 
-            // Map client dir → server dir
+            // 将客户端方向映射为服务端方向。
             byte clientDir = (byte)Direction;
             byte serverDir = _networkManager?.GetDirectionMap()?.GetValueOrDefault(clientDir, clientDir) ?? clientDir;
 
@@ -3159,7 +3159,7 @@ namespace Client.Main.Objects.Player
         {
             for (int radius = 1; radius <= NpcApproachSearchRadius; radius++)
             {
-                // Top/bottom edges of the square ring
+                // 方形环的上边和下边。
                 for (int dx = -radius; dx <= radius; dx++)
                 {
                     if (TryFindPathToCandidate(start, new Vector2(npcTile.X + dx, npcTile.Y + radius), world, out var path))
@@ -3168,7 +3168,7 @@ namespace Client.Main.Objects.Player
                         return path;
                 }
 
-                // Left/right edges (excluding corners already checked)
+                // 左边和右边，排除已检查的角点。
                 for (int dy = -radius + 1; dy <= radius - 1; dy++)
                 {
                     if (TryFindPathToCandidate(start, new Vector2(npcTile.X + radius, npcTile.Y + dy), world, out var path))
@@ -3226,7 +3226,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Gets the currently equipped weapon type based on actual equipment
+        /// 根据实际装备获取当前武器类型。
         /// </summary>
         private WeaponType GetEquippedWeaponType()
         {
@@ -3249,8 +3249,8 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Plays weapon swing sound based on equipped weapon type.
-        /// Follows original client logic from ZzzCharacter.cpp SetPlayerAttack.
+        /// 根据已装备武器类型播放挥武器音效。
+        /// 沿用原版客户端 ZzzCharacter.cpp 中 SetPlayerAttack 的逻辑。
         /// </summary>
         private void PlayWeaponSwingSound()
         {
@@ -3268,7 +3268,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Determines crossbow sound (special crossbows use magic sound).
+        /// 确定弩的音效，特殊弩使用魔法音效。
         /// </summary>
         private string GetCrossbowSound()
         {
@@ -3281,7 +3281,7 @@ namespace Client.Main.Objects.Player
             if (inventory.TryGetValue(InventoryConstants.RightHandSlot, out var rightData))
             {
                 var item = ItemDatabase.GetItemDefinition(rightData);
-                // Check for special crossbows like Bluewing Crossbow
+                // 检查蓝翼弩等特殊弩。
                 if (item?.Name?.ToLowerInvariant().Contains("bluewing") == true)
                 {
                     return "Sound/sMagic.wav";
@@ -3292,7 +3292,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Returns random melee weapon swing sound (eSwingWeapon1.wav or eSwingWeapon2.wav).
+        /// 随机返回近战武器挥击音效，即 eSwingWeapon1.wav 或 eSwingWeapon2.wav。
         /// </summary>
         private string GetRandomMeleeSwingSound()
         {
@@ -3318,7 +3318,7 @@ namespace Client.Main.Objects.Player
             _ => 3f
         };
 
-        // ────────────────────────────── CLASS → MODEL MAP ──────────────────────────────
+        // ────────────────────────────── 职业到模型的映射 ──────────────────────────────
         private PlayerClass MapNetworkClassToModelClass(CharacterClassNumber n) => n switch
         {
             CharacterClassNumber.DarkWizard => PlayerClass.DarkWizard,
@@ -3344,7 +3344,7 @@ namespace Client.Main.Objects.Player
 
         public async Task UpdateBodyPartClassesAsync()
         {
-            // Clear shader properties from all body parts before loading defaults
+            // 加载默认模型前清除所有身体部件的着色器属性。
             ClearItemProperties(Helm);
             ClearItemProperties(Armor);
             ClearItemProperties(Pants);
@@ -3360,7 +3360,7 @@ namespace Client.Main.Objects.Player
         }
         public async Task UpdateBodyPartClassesAsync(PlayerClass playerClass)
         {
-            // Clear shader properties from all body parts before loading defaults
+            // 加载默认模型前清除所有身体部件的着色器属性。
             ClearItemProperties(Helm);
             ClearItemProperties(Armor);
             ClearItemProperties(Pants);
@@ -3376,7 +3376,7 @@ namespace Client.Main.Objects.Player
 
         private async Task ResetBodyPartToClassDefaultAsync(ModelObject bodyPart, string partPrefix)
         {
-            // Clear item shader properties first
+            // 先清除道具的着色器属性。
             ClearItemProperties(bodyPart);
 
             PlayerClass mapped = MapNetworkClassToModelClass(_characterClass);
@@ -3391,7 +3391,7 @@ namespace Client.Main.Objects.Player
 
         private async Task EnsureHelmHeadVisibleAsync()
         {
-            // Some helm models don't include the face mesh; keep the class head visible underneath.
+            // 部分头盔模型不包含面部网格，因此保留其下的职业头部模型可见。
             if (!_helmItemEquipped)
             {
                 HideHelmMask();
@@ -3460,7 +3460,7 @@ namespace Client.Main.Objects.Player
             return "";
         }
 
-        // ────────────────────────────── SERVER COMMUNICATION ──────────────────────────────
+        // ────────────────────────────── 服务端通信 ──────────────────────────────
         private void SendActionToServer(ServerPlayerActionType serverAction, GameDirection? directionOverride = null)
         {
             if (_characterService == null || !_networkManager.IsConnected) return;
@@ -3472,7 +3472,7 @@ namespace Client.Main.Objects.Player
             _ = _characterService.SendAnimationRequestAsync(serverDirection, (byte)serverAction);
         }
 
-        // ────────────────────────────── EVENTS ──────────────────────────────
+        // ────────────────────────────── 事件 ──────────────────────────────
         public void OnPlayerMoved() => PlayerMoved?.Invoke(this, EventArgs.Empty);
         public void OnPlayerTookDamage() => PlayerTookDamage?.Invoke(this, EventArgs.Empty);
 
@@ -3500,7 +3500,7 @@ namespace Client.Main.Objects.Player
 
             Vector3 screen = GraphicsDevice.Viewport.Project(anchor.ToXna(), Camera.Instance.Projection.ToXna(), Camera.Instance.View.ToXna(), Matrix4x4.Identity.ToXna()).ToNumerics();
 
-            // Projected coordinates are already in the correct space
+            // 投影坐标已经处于正确空间。
 
             if (screen.Z < 0f || screen.Z > 1f)
                 return;
@@ -3510,7 +3510,7 @@ namespace Client.Main.Objects.Player
             const float baseOffsetY = 2f;
             const float basePadding = 1f;
 
-            // Keep the on-screen size stable when render scale changes (supersampling/undersampling)
+            // 渲染缩放变化时保持屏幕显示尺寸稳定，包括超采样和低采样。
             float pixelScale = MathF.Max(Constants.RENDER_SCALE, 0.1f);
             int width = Math.Max(1, (int)MathF.Round(baseWidth * pixelScale));
             int height = Math.Max(1, (int)MathF.Round(baseHeight * pixelScale));
@@ -3586,7 +3586,7 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Plays a footstep sound based on terrain and movement mode.
+        /// 根据地形和移动模式播放脚步声。
         /// </summary>
         private void PlayFootstepSound(WalkableWorldControl world, GameTime gameTime)
         {
@@ -3599,7 +3599,7 @@ namespace Client.Main.Objects.Player
             _footstepTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             var mode = GetCurrentMovementMode(world);
-            // Do not play footstep sounds while flying
+            // 飞行时不播放脚步声。
             if (mode == MovementMode.Fly)
             {
                 _footstepTimer = 0f;
@@ -3644,14 +3644,14 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Loads the models for all body parts based on a specified path prefix, part prefixes, and a file suffix.
-        /// Example: ("Npc/", "FemaleHead", "FemaleUpper", ..., 2) -> "Data/Npc/FemaleHead02.bmd"
+        /// 根据路径前缀、部件前缀和文件后缀加载所有身体部件的模型。
+        /// 示例：("Npc/", "FemaleHead", "FemaleUpper", ..., 2) -> "Data/Npc/FemaleHead02.bmd"。
         /// </summary>
         protected async Task SetBodyPartsAsync(
             string pathPrefix, string helmPrefix, string armorPrefix, string pantPrefix,
             string glovePrefix, string bootPrefix, int skinIndex)
         {
-            // Format skin index to two digits (e.g., 1 -> "01", 10 -> "10")
+            // 将皮肤索引格式化为两位数，例如 1 -> "01"，10 -> "10"。
             string fileSuffix = skinIndex.ToString("D2");
 
             var tasks = new List<Task>
@@ -3782,29 +3782,29 @@ namespace Client.Main.Objects.Player
                 return null;
             }
 
-            // Extended appearance format carries the exact wing item index.
+            // 扩展外观格式直接保存准确的翅膀道具索引。
             if (wingAppearance.ItemIndex >= 0)
             {
                 return wingAppearance.ItemIndex;
             }
 
-            // Dark Lord / Lord Emperor use cape models; Cape of Lord is encoded specially in S6 appearance.
+            // 黑暗领主和领主帝王使用披风模型；S6 外观对领主披风有特殊编码。
             if (IsDarkLordClass(characterClass))
             {
-                // Servers often encode Cape of Lord as Level=2, Type=5.
+                // 服务端通常将领主披风编码为 Level=2、Type=5。
                 if (wingAppearance.Level == 2 && wingAppearance.Type == 5)
                 {
                     return CapeOfLordItemIndex;
                 }
 
-                // Other capes (e.g., Emperor) follow the generic tier/type mapping.
+                // 其他披风（例如帝王披风）使用通用等级与类型映射。
             }
 
-            // Season 6 appearance bits encode wing tier (Level) and type within tier.
-            // We map this to actual item ids (group 12) for common wings/capes.
-            // Tier 1: 0-6 (Elf..Darkness)
-            // Tier 2: Spirits, Soul, Dragon, Darkness, Despair
-            // Tier 3: Storm, Eternal, Illusion, Ruin, Emperor, Curse, Dimension
+            // Season 6 外观位编码翅膀等级（Level）以及等级内的类型。
+            // 这里将其映射为常见翅膀和披风的实际道具 ID（组 12）。
+            // 一阶：0-6，精灵到黑暗翅膀。
+            // 二阶：Spirits、Soul、Dragon、Darkness、Despair。
+            // 三阶：Storm、Eternal、Illusion、Ruin、Emperor、Curse、Dimension。
             short[] tierIds = wingAppearance.Level switch
             {
                 1 => new short[] { 0, 1, 2, 3, 4, 5, 6 },
@@ -3869,13 +3869,13 @@ namespace Client.Main.Objects.Player
         }
 
         /// <summary>
-        /// Updates a specific equipment slot based on AppearanceChanged packet data
+        /// 根据 AppearanceChanged 数据包更新指定装备槽位。
         /// </summary>
         public async Task UpdateEquipmentSlotAsync(byte itemSlot, EquipmentSlotData equipmentData)
         {
             if (equipmentData == null)
             {
-                // Item is being unequipped
+                // 正在卸下道具。
                 await UnequipSlotAsync(itemSlot);
                 return;
             }
@@ -3922,7 +3922,7 @@ namespace Client.Main.Objects.Player
                         break;
 
                     case InventoryConstants.PetSlot: // 8 - Pet
-                        // Pet handling would go here
+                        // 宠物处理逻辑应放在此处。
                         _logger?.LogDebug("Pet slot update not implemented yet for slot {Slot}", itemSlot);
                         break;
 
@@ -4019,14 +4019,14 @@ namespace Client.Main.Objects.Player
             {
                 string playerTexturePath = itemDef.TexturePath.Replace("Item/", "Player/");
 
-                // Clear old model first
+                // 先清除旧模型。
                 armorPart.Model = null;
                 await LoadPartAsync(armorPart, playerTexturePath);
                 SetItemPropertiesFromEquipmentData(armorPart, equipmentData);
             }
             else
             {
-                // If item not found, determine which part to reset based on the armor part
+                // 如果未找到道具，则根据防具部位确定需要重置的部件。
                 string partPrefix = GetPartPrefix(armorPart);
                 if (!string.IsNullOrEmpty(partPrefix))
                 {
@@ -4073,7 +4073,7 @@ namespace Client.Main.Objects.Player
             part.IsExcellentItem = false;
             part.IsAncientItem = false;
 
-            // Force shader to update by invalidating buffers
+            // 通过使缓冲区失效强制更新着色器。
             part.InvalidateBuffers();
         }
 

@@ -32,7 +32,7 @@ namespace Client.Main
     public class MuGame : Game
     {
         private const string LocalSettingsFileName = "appsettings.local.json";
-        // Static Fields
+        // 静态字段。
         private static Controllers.TaskScheduler _taskScheduler;
         private static readonly ConcurrentQueue<IMainThreadAction> _mainThreadActions = new ConcurrentQueue<IMainThreadAction>();
 
@@ -64,7 +64,7 @@ namespace Client.Main
             public void Invoke() => _action(_state);
         }
 
-        // Static Properties
+        // 静态属性。
         public static MuGame Instance { get; private set; }
         public static Random Random { get; } = new Random();
         public static IConfiguration AppConfiguration { get; private set; }
@@ -76,7 +76,7 @@ namespace Client.Main
         public static Controllers.TaskScheduler TaskScheduler => _taskScheduler;
         public static int FrameIndex { get; private set; }
 
-        // Instance Fields
+        // 实例字段。
         private readonly GraphicsDeviceManager _graphics;
         private ILogger _logger = AppLoggerFactory?.CreateLogger<MuGame>();
         private bool _networkDisposed = false;
@@ -87,7 +87,7 @@ namespace Client.Main
         private Vector2 _cachedEffectResolution;
         private Vector2 _lastValidMouseInBackBuffer;
 
-        // Public Instance Properties
+        // 公共实例属性。
         public BaseScene ActiveScene { get; private set; }
         public int Width => _graphics.PreferredBackBufferWidth;
         public int Height => _graphics.PreferredBackBufferHeight;
@@ -104,8 +104,8 @@ namespace Client.Main
         public Point UiTouchPosition { get; private set; }
         public Ray MouseRay { get; private set; }
         /// <summary>
-        /// Mouse position converted to back buffer space (for 3D raycasting).
-        /// In fullscreen borderless mode, window size may differ from back buffer size.
+        /// 转换到后台缓冲区空间的鼠标位置，用于三维射线检测。
+        /// 在无边框全屏模式下，窗口尺寸可能与后台缓冲区尺寸不同。
         /// </summary>
         public Vector2 MouseInBackBuffer { get; private set; }
         public GameTime GameTime { get; private set; }
@@ -115,7 +115,7 @@ namespace Client.Main
             DepthBufferWriteEnable = false
         };
 
-        // Constructors
+        // 构造函数。
         public MuGame()
         {
             Instance = this;
@@ -139,7 +139,7 @@ namespace Client.Main
                 _graphics.IsFullScreen = true;
                 _graphics.SupportedOrientations = Microsoft.Xna.Framework.DisplayOrientation.LandscapeLeft | Microsoft.Xna.Framework.DisplayOrientation.LandscapeRight;
                 _graphics.SynchronizeWithVerticalRetrace = true;
-                // Screen size will be configured in Initialize() using GraphicsAdapter
+                // 屏幕尺寸将在 Initialize() 中通过 GraphicsAdapter 配置。
                 IsFixedTimeStep = false;
                 TargetElapsedTime = TimeSpan.FromMilliseconds(16.67);
             }
@@ -161,19 +161,19 @@ namespace Client.Main
             _graphics.PreferredBackBufferFormat = SurfaceFormat.Color;
             _graphics.ApplyChanges();
 
-            // UiScaler configuration moved to Initialize() - Window.ClientBounds may be invalid in constructor
+            // UiScaler 配置已移至 Initialize()，因为构造函数中的 Window.ClientBounds 可能无效。
 
             Content.RootDirectory = "Content";
 
-            // Register handler for game exit (X button, Alt+F4, etc.)
-            // This ensures proper cleanup and process termination.
+            // 注册游戏退出处理器，包括关闭按钮、Alt+F4 等。
+            // 以确保正确清理资源并终止进程。
             this.Exiting += OnGameExiting;
         }
 
         /// <summary>
-        /// Schedules an action to be executed on the main game thread during the next Update cycle.
+        /// 安排一个操作在下一个 Update 周期的主游戏线程上执行。
         /// </summary>
-        /// <param name="action">The action to execute.</param>
+        /// <param name="action">要执行的操作。</param>
         public static void ScheduleOnMainThread(Action action)
         {
             if (action != null)
@@ -183,7 +183,7 @@ namespace Client.Main
         }
 
         /// <summary>
-        /// Schedules a stateful action to be executed on the main game thread without creating a closure.
+        /// 安排一个有状态操作在主游戏线程上执行，且不创建闭包。
         /// </summary>
         public static void ScheduleOnMainThread<TState>(Action<TState> action, TState state)
         {
@@ -195,8 +195,8 @@ namespace Client.Main
 
         private static bool ValidateSettings(MuOnlineSettings settings, ILogger logger)
         {
-            // Reuse the validation logic from MuOnlineConsole's App.axaml.cs
-            // (Ensure necessary using for TargetProtocolVersion is present)
+            // 复用 MuOnlineConsole 的 App.axaml.cs 中的校验逻辑。
+            // 确保已为 TargetProtocolVersion 添加必要的 using。
             if (settings == null) { logger.LogError("❌ Failed to load config from 'MuOnlineSettings'."); return false; }
             bool isValid = true;
             if (string.IsNullOrWhiteSpace(settings.ConnectServerHost) || settings.ConnectServerPort == 0) { logger.LogError("❌ Connect Server host/port invalid."); isValid = false; }
@@ -235,13 +235,13 @@ namespace Client.Main
             }
         }
 
-        // Public Instance Methods
+        // 公共实例方法。
         public void ChangeScene<T>() where T : BaseScene, new()
         {
             if (typeof(T) == typeof(GameScene))
             {
-                // This code should never be called for GameScene anymore
-                // You can throw an exception or log a warning
+                // GameScene 不应再调用此代码。
+                // 可以抛出异常或记录警告。
                 throw new InvalidOperationException("GameScene requires parameters. Use ChangeScene(BaseScene newScene) instead.");
             }
             _logger.LogInformation(">>> ChangeScene<{SceneType}>() called (generic)", typeof(T).Name);
@@ -249,7 +249,7 @@ namespace Client.Main
             ChangeSceneInternal(newScene); // Calling the helper method
         }
 
-        // NEW method accepting a scene instance
+        // 新增接受场景实例的方法。
         public void ChangeScene(BaseScene newScene)
         {
             if (newScene == null)
@@ -261,15 +261,15 @@ namespace Client.Main
             ChangeSceneInternal(newScene); // Calling the helper method
         }
 
-        // Protected Instance Methods
+        // 受保护实例方法。
         /// <summary>
-        /// Gets the actual screen size using GraphicsAdapter for mobile platforms.
+        /// 在移动平台上使用 GraphicsAdapter 获取实际屏幕尺寸。
         /// </summary>
         private Point GetActualScreenSize()
         {
             if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
             {
-                // Use GraphicsAdapter to get actual display size
+                // 使用 GraphicsAdapter 获取实际显示尺寸。
                 var adapter = base.GraphicsDevice?.Adapter ?? GraphicsAdapter.DefaultAdapter;
                 if (adapter != null)
                 {
@@ -277,7 +277,7 @@ namespace Client.Main
                     return new Point(displayMode.Width, displayMode.Height);
                 }
 
-                // Fallback to configured size
+                // 回退到配置的尺寸。
                 return new Point(_graphics.PreferredBackBufferWidth, _graphics.PreferredBackBufferHeight);
             }
             else
@@ -296,13 +296,13 @@ namespace Client.Main
                 .AddJsonFile(LocalSettingsFileName, optional: true, reloadOnChange: true)
                 .Build();
 
-            // --- Logging Setup ---
+            // --- 日志配置 ---
             AppLoggerFactory = LoggerFactory.Create(builder =>
             {
                 builder.ClearProviders();
-                // Configure logging based on appsettings.json
+                // 根据 appsettings.json 配置日志。
                 builder.AddConfiguration(AppConfiguration.GetSection("Logging"));
-                // Add Console logger (can add others like Debug, File)
+                // 添加控制台日志记录器，也可添加调试或文件日志记录器。
                 builder.AddSimpleConsole(options =>
                 {
                     AppConfiguration.GetSection("Logging:SimpleConsole").Bind(options);
@@ -313,7 +313,7 @@ namespace Client.Main
             _logger = AppLoggerFactory.CreateLogger<MuGame>();
             var bootLogger = AppLoggerFactory.CreateLogger("MuGame.Boot"); // Logger for startup
 
-            // --- Load Settings ---
+            // --- 加载设置 ---
             AppSettings = AppConfiguration.GetSection("MuOnlineSettings").Get<MuOnlineSettings>();
             if (AppSettings == null || !ValidateSettings(AppSettings, bootLogger)) // Add validation
             {
@@ -325,9 +325,9 @@ namespace Client.Main
             }
             bootLogger.LogInformation("✅ Configuration loaded.");
 
-            // --- Initialize Network Manager ---
-            // Needs CharacterState and ScopeManager - create basic instances for now
-            // You'll likely manage these more centrally later
+            // --- 初始化网络管理器 ---
+            // 需要 CharacterState 和 ScopeManager，当前先创建基础实例。
+            // 后续可考虑在更集中的位置统一管理。
             var characterState = new CharacterState(AppLoggerFactory);
             var scopeManager = new ScopeManager(AppLoggerFactory, characterState);
             Network = new NetworkManager(
@@ -339,11 +339,11 @@ namespace Client.Main
                 new MonoGameUiNotifier(),
                 new MonoGameGameWindowApi());
 
-            // Register engine-side packet handlers that remain in Client.Main
-            // (scope/world, character visuals, chat bubbles, quest/shop UI).
-            // Order matters: CharacterDataHandler must register before ScopeHandler
-            // so the 0x16 handler (ExperienceGained vs AddMonstersToScope) keeps its
-            // original precedence.
+            // 注册仍位于 Client.Main 的引擎侧数据包处理器，
+            // 包括视野与世界、角色外观、聊天气泡、任务和商店界面。
+            // 注册顺序很重要：CharacterDataHandler 必须先于 ScopeHandler 注册，
+            // 这样 0x16 处理器中 ExperienceGained 与 AddMonstersToScope 才能保持
+            // 原有的优先级。
             Network.RegisterPlatformPacketHandlers(new IGamePacketHandler[]
             {
                 new CharacterDataHandler(AppLoggerFactory, characterState, Network, Network.TargetVersion),
@@ -354,7 +354,7 @@ namespace Client.Main
             });
             bootLogger.LogInformation("✅ Network Manager initialized.");
 
-            // Initialize TaskScheduler
+            // 初始化 TaskScheduler。
             _taskScheduler = new Controllers.TaskScheduler(AppLoggerFactory);
             bootLogger.LogInformation("✅ TaskScheduler initialized.");
 
@@ -364,7 +364,7 @@ namespace Client.Main
             GraphicsQualityManager.ApplyFromSettings(AppSettings.Graphics, GraphicsDevice?.Adapter ?? GraphicsAdapter.DefaultAdapter, _logger);
             ApplyGraphicsOptions();
 
-            // Configure screen size for mobile platforms AFTER graphics device is ready
+            // 在图形设备就绪后再为移动平台配置屏幕尺寸。
             if (OperatingSystem.IsAndroid())
             {
                 var screenSize = GetActualScreenSize();
@@ -435,13 +435,13 @@ namespace Client.Main
         {
             UPSCounter.Instance.CalcUPS(gameTime);
 
-            // --- Process Main Thread Actions via TaskScheduler ---
+            // --- 通过 TaskScheduler 处理主线程操作 ---
             while (_mainThreadActions.TryDequeue(out var action))
             {
                 _taskScheduler.QueueTask(action.Invoke, Controllers.TaskScheduler.Priority.Normal);
             }
 
-            // Process prioritized tasks using the task scheduler
+            // 使用任务调度器处理带优先级的任务。
             _taskScheduler.ProcessFrame();
 
             try // outer try
@@ -460,7 +460,7 @@ namespace Client.Main
                 catch (Exception sceneEx)
                 {
                     _logger?.LogCritical(sceneEx, "Unhandled exception in ActiveScene.Update ({SceneType})!", ActiveScene?.GetType().Name ?? "null");
-                    // Consider stopping the game or returning to a safe scene
+                    // 可考虑停止游戏或返回安全场景。
                     // Exit();
                 }
 
@@ -471,7 +471,7 @@ namespace Client.Main
                 catch (Exception baseEx)
                 {
                     _logger?.LogCritical(baseEx, "Unhandled exception in base.Update!");
-                    // Consider stopping the game
+                    // 可考虑停止游戏。
                     // Exit();
                 }
             }
@@ -486,9 +486,9 @@ namespace Client.Main
         {
             GraphicsManager.Instance.Init(GraphicsDevice, Content);
 
-            // --- LOAD PLAYER IDLE POSE DATA ---
-            // Load bone transformations from Player.bmd for inventory item rendering
-            // Equipment items (armor, boots, etc.) use LinkParentAnimation and need player bone poses
+            // --- 加载玩家待机姿态数据 ---
+            // 从 Player.bmd 加载骨骼变换，用于背包道具渲染。
+            // 装备道具（铠甲、靴子等）使用 LinkParentAnimation，需要玩家骨骼姿态。
             _ = PlayerIdlePoseProvider.EnsureLoadedAsync().ContinueWith(t =>
             {
                 if (t.Exception != null)
@@ -496,24 +496,24 @@ namespace Client.Main
                 else
                     _logger?.LogDebug("Player idle pose data loaded successfully for inventory");
             });
-            // --- END PLAYER IDLE POSE DATA ---
+            // --- 玩家待机姿态数据加载结束 ---
 
-            // --- START NETWORK CONNECTION ---
-            // Start connecting to the Connect Server when the game loads
-            // We do this *after* GraphicsManager is init because some UI might depend on it
+            // --- 开始网络连接 ---
+            // 游戏加载时开始连接 Connect Server。
+            // 此操作在 GraphicsManager 初始化之后执行，因为部分界面可能依赖它。
             if (Network != null) // Ensure network was initialized
             {
-                // Start connection without blocking LoadContent
+                // 启动连接且不阻塞 LoadContent。
                 _ = Network.ConnectToConnectServerAsync();
             }
             else
             {
                 _logger?.LogCritical("Network Manager is null during LoadContent. Cannot connect.");
-                // Potentially exit or handle error
+                // 可视情况退出或处理错误。
             }
-            // --- END NETWORK CONNECTION ---
+            // --- 网络连接启动结束 ---
 
-            // Load the initial scene (e.g., LoginScene) AFTER network connection starts
+            // 在网络连接启动之后加载初始场景，例如 LoginScene。
             ChangeSceneAsync(Constants.ENTRY_SCENE).ContinueWith(t =>
             {
                 if (t.Exception != null)
@@ -525,7 +525,7 @@ namespace Client.Main
         {
             try
             {
-                // Initialize frame-based optimizations
+                // 初始化基于帧的优化。
                 DynamicBufferPool.BeginFrame(FrameIndex);
                 BMDLoader.Instance.BeginFrame();
 
@@ -540,7 +540,7 @@ namespace Client.Main
             }
             finally
             {
-                // Ensure that no render target is active to avoid the Present error
+                // 确保没有活动的渲染目标，避免 Present 报错。
                 GraphicsDevice.SetRenderTarget(null);
             }
         }
@@ -556,16 +556,16 @@ namespace Client.Main
             Instance = null;
         }
 
-        // Private Instance Methods
-        // Private helper method for changing scenes
+        // 私有实例方法。
+        // 用于切换场景的私有辅助方法。
         private async void ChangeSceneInternal(BaseScene newScene)
         {
             _logger.LogInformation("--- ChangeSceneInternal: Starting scene change to {SceneType}...", newScene.GetType().Name);
 
-            // Optional: Show loading screen before disposing the old scene
+            // 可选：释放旧场景前显示加载界面。
             // ShowLoadingScreen();
 
-            // Dispose the old scene
+            // 释放旧场景。
             if (ActiveScene != null)
             {
                 _logger.LogDebug("--- ChangeSceneInternal: Disposing previous scene ({SceneType})...", ActiveScene.GetType().Name);
@@ -574,11 +574,11 @@ namespace Client.Main
             }
             ActiveScene = null; // Ensure there's no reference while loading the new one
 
-            // Set the new scene
+            // 设置新场景。
             ActiveScene = newScene;
             _logger.LogDebug("--- ChangeSceneInternal: ActiveScene set to {SceneType}.", ActiveScene.GetType().Name);
 
-            // Initialize/Load the new scene (assuming Initialize/Load is asynchronous)
+            // 初始化并加载新场景，假定 Initialize 和 Load 为异步操作。
             try
             {
                 _logger.LogDebug("--- ChangeSceneInternal: Starting initialization for {SceneType}...", ActiveScene.GetType().Name);
@@ -597,13 +597,13 @@ namespace Client.Main
             catch (Exception ex)
             {
                 _logger.LogError(ex, "!!! ChangeSceneInternal: Exception during Initialize() for {SceneType}.", ActiveScene.GetType().Name);
-                // Handle error - maybe return to LoginScene?
-                // ActiveScene = new LoginScene(); // Emergency return
+                // 处理错误，可考虑返回 LoginScene。
+                // ActiveScene = new LoginScene(); // 紧急返回。
                 // await ActiveScene.Initialize();
                 return; // End scene change after error
             }
 
-            // Optional: Hide loading screen after the new scene is loaded
+            // 可选：新场景加载完成后隐藏加载界面。
             // HideLoadingScreen();
             _logger.LogInformation("<<< ChangeSceneInternal: Scene change to {SceneType} complete.", ActiveScene.GetType().Name);
         }
@@ -654,32 +654,32 @@ namespace Client.Main
             PrevKeyboard = Keyboard;
             PrevTouchState = Touch;
 
-            // --- PHYSICAL DEVICES ---
-            // Always update keyboard and touch state
+            // --- 物理设备 ---
+            // 始终更新键盘和触摸状态。
             Keyboard = Microsoft.Xna.Framework.Input.Keyboard.GetState();
             Touch = touchState;
 
-            // Get back buffer and window dimensions
+            // 获取后台缓冲区和窗口尺寸。
             int backBufferWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
             int backBufferHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
 
-            // In borderless fullscreen, Window.ClientBounds may return screen size while
-            // back buffer is smaller. We need to check if mouse needs scaling.
-            // Use Window.ClientBounds for the actual area where mouse events are reported.
+            // 在无边框全屏模式下，Window.ClientBounds 可能返回屏幕尺寸，
+            // 而后台缓冲区更小，因此需要检查鼠标坐标是否需要缩放。
+            // 使用 Window.ClientBounds 获取鼠标事件实际报告的区域。
             var clientBounds = Window.ClientBounds;
             int inputAreaWidth = clientBounds.Width > 0 ? clientBounds.Width : backBufferWidth;
             int inputAreaHeight = clientBounds.Height > 0 ? clientBounds.Height : backBufferHeight;
 
-            // Calculate scale factors for converting input coords to back buffer coords
+            // 计算将输入坐标转换为后台缓冲区坐标的比例。
             float scaleX = (float)backBufferWidth / inputAreaWidth;
             float scaleY = (float)backBufferHeight / inputAreaHeight;
 
-            // Convert mouse position from window space to back buffer space
+            // 将鼠标位置从窗口空间转换到后台缓冲区空间。
             float mouseBackBufferX = mouseState.X * scaleX;
             float mouseBackBufferY = mouseState.Y * scaleY;
             var mouseBackBufferPos = new Vector2(mouseBackBufferX, mouseBackBufferY);
 
-            // Check if mouse is within back buffer bounds (using converted coordinates)
+            // 使用转换后的坐标检查鼠标是否位于后台缓冲区范围内。
             var mouseInWindow = mouseBackBufferX >= 0 && mouseBackBufferX < backBufferWidth &&
                                 mouseBackBufferY >= 0 && mouseBackBufferY < backBufferHeight;
 
@@ -698,21 +698,21 @@ namespace Client.Main
                 _lastValidMouseInBackBuffer = mouseBackBufferPos;
             }
 
-            // --- VIRTUAL MOUSE (UI) ---
+            // --- 虚拟鼠标（界面） ---
 
             if (Touch.Count > 0)
             {
-                // CASE 1: Touch detected (Android/Touchscreen)
+                // 情况 1：检测到触摸输入（Android 或触摸屏）。
                 var touch = Touch[0];
                 var touchPos = touch.Position;
 
-                // Convert touch position to virtual UI coordinates
+                // 将触摸位置转换为虚拟界面坐标。
                 var virtualTouchPos = UiScaler.ToVirtual(new Microsoft.Xna.Framework.Point((int)touchPos.X, (int)touchPos.Y));
 
                 UiTouchPosition = virtualTouchPos;
                 UiMousePosition = virtualTouchPos; // Mouse follows finger
 
-                // Touch as left mouse button
+                // 将触摸视作鼠标左键。
                 var leftButtonState = (touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved)
                     ? Microsoft.Xna.Framework.Input.ButtonState.Pressed
                     : Microsoft.Xna.Framework.Input.ButtonState.Released;
@@ -728,9 +728,9 @@ namespace Client.Main
             {
                 if (OperatingSystem.IsAndroid())
                 {
-                    // Keep the cursor at the last touch position when finger is lifted.
-                    // This prevents the UI system from thinking we clicked outside the control.
-                    // The cursor will stay at this position until next touch - we DON'T move it to (-1, -1).
+                    // 手指抬起后让光标停留在最后一次触摸的位置。
+                    // 这可防止界面系统误认为点击发生在控件外部。
+                    // 光标会保持在此位置直到下一次触摸，不会移动到 (-1, -1)。
 
                     UiMousePosition = PrevUiMouseState.Position;
                     UiTouchPosition = PrevUiMouseState.Position;
@@ -743,7 +743,7 @@ namespace Client.Main
                 }
                 else
                 {
-                    // WINDOWS: Use standard mouse
+                    // Windows：使用标准鼠标输入。
                     UiMousePosition = UiScaler.ToVirtual(Mouse.Position);
                     UiTouchPosition = UiMousePosition;
 
@@ -759,7 +759,7 @@ namespace Client.Main
                 }
             }
 
-            // Update MouseRay when mouse position changes OR when touch position changes
+            // 鼠标位置或触摸位置变化时更新 MouseRay。
             bool shouldUpdateRay = false;
 
             if (PrevMouseState.Position != Mouse.Position)
@@ -768,7 +768,7 @@ namespace Client.Main
             if (PrevTouchState.Count != Touch.Count)
                 shouldUpdateRay = true;
 
-            // Check if touch position changed (finger moved)
+            // 检查触摸位置是否变化，即手指是否移动。
             if (Touch.Count > 0 && PrevTouchState.Count > 0)
             {
                 if (Touch[0].Position != PrevTouchState[0].Position)
@@ -781,11 +781,11 @@ namespace Client.Main
 
         private void UpdateMouseRay()
         {
-            // Use touch position if available, otherwise use mouse position in back buffer space
+            // 有触摸位置时使用触摸位置，否则使用后台缓冲区空间中的鼠标位置。
             Vector2 inputPosition;
             if (Touch.Count > 0)
             {
-                // Touch position needs same scaling as mouse in fullscreen borderless mode
+                // 无边框全屏模式下触摸位置需要使用与鼠标相同的缩放。
                 var touchPos = Touch[0].Position;
                 int backBufferWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
                 int backBufferHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
@@ -800,12 +800,12 @@ namespace Client.Main
             }
             else
             {
-                // Use pre-calculated mouse position in back buffer space
+                // 使用预先计算的后台缓冲区鼠标位置。
                 inputPosition = MouseInBackBuffer;
             }
 
-            // Create viewport matching actual back buffer size for correct unprojection
-            // (GraphicsDevice.Viewport may be set to render target size from previous frame)
+            // 创建与实际后台缓冲区尺寸一致的视口，确保反投影正确。
+            // 上一帧的 GraphicsDevice.Viewport 可能仍为渲染目标尺寸。
             var backBufferViewport = new Viewport(
                 0, 0,
                 GraphicsDevice.PresentationParameters.BackBufferWidth,
@@ -825,7 +825,7 @@ namespace Client.Main
             GraphicsDevice.SetRenderTarget(GraphicsManager.Instance.MainRenderTarget);
             GraphicsDevice.Clear(Color.Black);
 
-            // Ensure correct culling for 3D models
+            // 确保三维模型的剔除正确。
             GraphicsDevice.RasterizerState = RasterizerState.CullCounterClockwise;
             GraphicsDevice.DepthStencilState = DepthStencilState.Default;
             GraphicsDevice.BlendState = BlendState.AlphaBlend;
@@ -877,7 +877,7 @@ namespace Client.Main
             GraphicsManager.Instance.Sprite.Draw(source, GraphicsDevice.Viewport.Bounds, Color.White);
             GraphicsManager.Instance.Sprite.End();
 
-            // Deactivate render target after each effect
+            // 每个效果结束后停用渲染目标。
             GraphicsDevice.SetRenderTarget(null);
         }
 
@@ -908,7 +908,7 @@ namespace Client.Main
 
             if (OperatingSystem.IsAndroid())
             {
-                // On Android, use actual screen size from GraphicsAdapter
+                // Android 上使用 GraphicsAdapter 获取的实际屏幕尺寸。
                 var screenSize = GetActualScreenSize();
                 _graphics.PreferredBackBufferWidth = screenSize.X;
                 _graphics.PreferredBackBufferHeight = screenSize.Y;
@@ -929,7 +929,7 @@ namespace Client.Main
             }
             else if (OperatingSystem.IsIOS())
             {
-                // On iOS, use actual screen size, not config values
+                // iOS 上使用实际屏幕尺寸，而非配置值。
                 var screenSize = GetActualScreenSize();
                 _graphics.PreferredBackBufferWidth = screenSize.X;
                 _graphics.PreferredBackBufferHeight = screenSize.Y;
@@ -954,17 +954,17 @@ namespace Client.Main
                 _graphics.PreferredBackBufferHeight = Math.Max(1, graphics.Height);
                 _graphics.IsFullScreen = graphics.IsFullScreen;
 
-                // In fullscreen mode, we need HardwareModeSwitch = true to actually change resolution.
-                // In windowed/borderless mode, keep it false to avoid exclusive fullscreen.
+                // 全屏模式下需要设置 HardwareModeSwitch = true 才能实际更改分辨率。
+                // 窗口或无边框模式下保持为 false，避免进入独占全屏。
                 _graphics.HardwareModeSwitch = graphics.IsFullScreen;
 
                 _graphics.ApplyChanges();
 
-                // Get actual window/backbuffer size after ApplyChanges (may differ from preferred)
+                // ApplyChanges 后获取实际窗口和后台缓冲区尺寸，结果可能与期望值不同。
                 int actualWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
                 int actualHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
 
-                // Update viewport to match actual back buffer size (required for correct mouse ray casting)
+                // 更新视口以匹配实际后台缓冲区尺寸，这是正确进行鼠标射线检测所必需的。
                 GraphicsDevice.Viewport = new Viewport(0, 0, actualWidth, actualHeight);
 
                 UiScaler.Configure(
@@ -974,7 +974,7 @@ namespace Client.Main
                     Math.Max(1, graphics.UiVirtualHeight),
                     ScaleMode.Uniform);
 
-                // Update camera aspect ratio after resolution change
+                // 分辨率变化后更新摄像机宽高比。
                 Camera.Instance.AspectRatio = (float)actualWidth / actualHeight;
             }
 
@@ -1002,9 +1002,9 @@ namespace Client.Main
         }
 
         /// <summary>
-        /// Synchronously disposes <see cref="Network"/> exactly once,
-        /// swallowing <see cref="ObjectDisposedException"/> which occurs,
-        /// if the CancellationTokenSource inside NetworkManager was already disposed.
+        /// 同步释放 <see cref="Network"/>，确保只执行一次，并吞掉因
+        /// NetworkManager 内部 CancellationTokenSource 已释放而产生的
+        /// <see cref="ObjectDisposedException"/>。
         /// </summary>
         private void DisposeNetworkSafely()
         {
@@ -1015,13 +1015,13 @@ namespace Client.Main
 
             try
             {
-                // Fire-and-forget async dispose to avoid deadlock on shutdown.
-                // Blocking here (e.g., .GetAwaiter().GetResult()) can cause a hang if async code needs the main thread.
+                // 以不等待结果的异步方式释放资源，避免关闭时死锁。
+                // 在此阻塞（例如调用 .GetAwaiter().GetResult()）时，如果异步代码需要主线程就会挂起。
                 _ = Network.DisposeAsync();
             }
             catch (ObjectDisposedException)
             {
-                // Ignore – NetworkManager already cleaned up earlier
+                // 忽略该异常，NetworkManager 已提前完成清理。
             }
             catch (Exception ex)
             {
@@ -1147,13 +1147,13 @@ namespace Client.Main
         }
 
         /// <summary>
-        /// Handles the Game.Exiting event to ensure proper cleanup and process termination.
+        /// 处理 Game.Exiting 事件，确保正确清理资源并终止进程。
         /// </summary>
         private void OnGameExiting(object sender, EventArgs e)
         {
-            // Dispose the game instance and all resources
+            // 释放游戏实例及所有资源。
             DisposeInstance();
-            // Force process exit to avoid lingering background process
+            // 强制退出进程，避免后台进程残留。
             Environment.Exit(0);
         }
     }

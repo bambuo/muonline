@@ -18,18 +18,18 @@ using GameTime = Microsoft.Xna.Framework.GameTime;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Handles packets related to character stats, level, status, and skills.
+    /// 处理角色属性、等级、状态和技能相关的数据包。
     /// </summary>
     public class CharacterDataHandler : IGamePacketHandler
     {
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<CharacterDataHandler> _logger;
         private readonly CharacterState _characterState;
         private readonly NetworkManager _networkManager;
         private readonly TargetProtocolVersion _targetVersion;
         private readonly ElfBuffEffectManager _elfBuffEffectManager;
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public CharacterDataHandler(
             ILoggerFactory loggerFactory,
             CharacterState characterState,
@@ -43,7 +43,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             _elfBuffEffectManager = new ElfBuffEffectManager();
         }
 
-        // ───────────────────────── Packet Handlers ─────────────────────────
+        // ───────────────────────── 数据包处理器 ─────────────────────────
 
         [PacketHandler(0x07, PacketRouter.NoSubCode)] // MagicEffectStatus
         public Task HandleMagicEffectStatusAsync(Memory<byte> packet)
@@ -58,12 +58,12 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogDebug("MagicEffectStatus received: Effect ID: {EffectId}, Player ID: {PlayerId}, Active: {IsActive}",
                     effectId, playerId, isActive);
 
-                // Update character state
+                // 更新角色状态。
                 if (isActive)
                 {
                     _characterState.ActivateBuff(effectId, playerId);
 
-                    // Special message for Elf Soldier buff (ID 3 - NPC Helper buff) - only for local player
+                    // 精灵士兵增益（ID 3，NPC Helper 增益）的专用消息，仅用于本地玩家。
                     if (effectId == 3 && (playerId & 0x7FFF) == (_characterState.Id & 0x7FFF))
                     {
                         MuGame.ScheduleOnMainThread(() =>
@@ -104,9 +104,9 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _logger.LogDebug("MagicEffectCancelled received: Skill ID: {SkillId}, Target ID: {TargetId}",
                     skillId, targetId);
 
-                // Map skill ID to effect ID and deactivate
-                // For now, we'll use the lower byte of skill ID as effect ID
-                // This mapping may need to be adjusted based on actual game data
+                // 将技能 ID 映射为效果 ID 并停用。
+                // 目前使用技能 ID 的低字节作为效果 ID。
+                // 实际游戏数据可能需要调整该映射。
                 byte effectId = (byte)(skillId & 0xFF);
                 _characterState.DeactivateBuff(effectId, targetId);
                 HandleElfBuffVisual(effectId, targetId, false);
@@ -141,7 +141,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 uint money = 0;
                 byte direction = 0; // Default direction
 
-                // Parse according to protocol version
+                // 按协议版本解析。
                 switch (_targetVersion)
                 {
                     case TargetProtocolVersion.Season6:
@@ -170,7 +170,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             heroState = info.HeroState;
                             status = info.Status;
                             inventoryExpansion = info.InventoryExtensions;
-                            // Note: CharacterInformationExtended (S6) does not have a direction field. Client might get it from MapChange or default.
+                            // 注意：CharacterInformationExtended（S6）不含方向字段，客户端可能从 MapChange 获取或使用默认值。
                         }
                         else if (packet.Length >= CharacterInformation.Length)
                         {
@@ -194,7 +194,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             heroState = info.HeroState;
                             status = info.Status;
                             inventoryExpansion = info.InventoryExtensions;
-                            // Note: CharacterInformation (S6, non-extended) does not have a direction field.
+                            // 注意：CharacterInformation（S6 非扩展版）不含方向字段。
                         }
                         else goto DefaultCase;
                         break;
@@ -212,7 +212,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                             cmd = info.Leadership;
                             initialHp = info.CurrentHealth;
                             maxHp = info.MaximumHealth;
-                            // Shield not present in 0.97
+                            // 0.97 版本中没有护盾字段。
                             initialMana = info.CurrentMana;
                             maxMana = info.MaximumMana;
                             initialAbility = info.CurrentAbility;
@@ -262,7 +262,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 _logger.LogInformation("✅ Entered game world (CharacterInformation).");
 
-                // Update CharacterState
+                // 更新 CharacterState。
                 _logger.LogInformation("Character name: {Name}", _characterState.Name ?? "NOT SET");
 
                 _characterState.UpdatePosition(x, y);
@@ -286,7 +286,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     _characterState.PositionX,
                     _characterState.PositionY);
 
-                // Notify NetworkManager that character info is ready
+                // 通知 NetworkManager 角色信息已就绪。
                 _networkManager.ProcessCharacterInformation();
             }
             catch (Exception ex)
@@ -302,13 +302,13 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         {
             try
             {
-                // Defaults
+                // 默认值。
                 byte x = 0, y = 0, mapNumber = 0, direction = 0;
                 ushort currentHp = 0, currentMana = 0, currentAbility = 0;
                 uint experience = 0, money = 0;
                 ushort mapId = 0;
 
-                // Parse based on version
+                // 按版本解析。
                 if ((_targetVersion == TargetProtocolVersion.Season6 || _targetVersion == TargetProtocolVersion.Version097)
                     && packet.Length >= RespawnAfterDeath095.Length)
                 {
@@ -352,7 +352,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
 
                 mapId = mapNumber;
 
-                // Update state
+                // 更新状态。
                 _characterState.UpdatePosition(x, y);
                 _characterState.UpdateMap(mapId);
                 _characterState.UpdateDirection(direction);
@@ -361,10 +361,10 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 _characterState.Experience = experience;
                 _characterState.UpdateInventoryZen(money);
 
-                // Trigger UI update
+                // 触发界面更新。
                 _networkManager.ProcessCharacterRespawn(mapId, x, y, direction);
 
-                // Heuristic: Some servers don't send CharacterInformation after selection
+                // 启发式处理：部分服务端在选择角色后不发送 CharacterInformation。
                 if (_networkManager.CurrentState == ClientConnectionState.SelectingCharacter)
                 {
                     _logger.LogInformation("Heuristic EnteredGame: SelectingCharacter + RespawnAfterDeath received. Marking InGame.");
@@ -385,7 +385,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
             byte x = 0, y = 0, direction = 0;
             ushort mapNumber = 0;
 
-            // Parse packet versions
+            // 解析数据包版本。
             if (_targetVersion == TargetProtocolVersion.Version075)
             {
                 var m75 = new MapChanged075(packet);
@@ -403,21 +403,21 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 direction = m.Rotation;
             }
 
-            // Adjust and log
+            // 调整并记录日志。
             ushort mapId = (ushort)(mapNumber); // Server's MapNumber is already the correct WorldIndex for client worlds.
             _logger.LogInformation("🔄 MapChanged: Map={Map}, Pos=({X},{Y}), Dir={Dir}", mapId, x, y, direction);
 
-            // End teleport state if active (show hero, allow movement)
+            // 如果传送状态仍在生效，则结束该状态：显示主角并恢复移动。
             bool wasTeleporting = _characterState.IsTeleporting;
             _characterState.EndTeleport();
 
-            // Update state & notify
+            // 更新状态并发出通知。
             _characterState.UpdatePosition(x, y);
             _characterState.UpdateMap(mapId);
             _characterState.UpdateDirection(direction);
             _networkManager.ProcessCharacterRespawn(mapId, x, y, direction);
 
-            // Show hero after teleport completes
+            // 传送完成后显示主角。
             if (wasTeleporting)
             {
                 MuGame.ScheduleOnMainThread(() =>
@@ -429,7 +429,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 });
             }
 
-            // Heuristic: Some servers go directly to MapChanged without sending CharacterInformation
+            // 启发式处理：部分服务端会直接发送 MapChanged 而不发送 CharacterInformation。
             if (_networkManager.CurrentState == ClientConnectionState.SelectingCharacter)
             {
                 _logger.LogInformation("Heuristic EnteredGame: SelectingCharacter + MapChanged received. Marking InGame.");
@@ -479,15 +479,15 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     return Task.CompletedTask;
                 }
 
-                // Apply updates
-                // Calculate new experience requirement for next level
-                // Formula: ExpForNextLevel = (newLevel + 9) * newLevel * newLevel * 10
+                // 应用更新。
+                // 计算下一等级所需经验值。
+                // 公式：ExpForNextLevel = (newLevel + 9) * newLevel * newLevel * 10。
                 ulong nextExp = (ulong)((newLevel + 9) * newLevel * newLevel * 10);
                 _characterState.UpdateLevelAndExperience(newLevel, _characterState.Experience, nextExp, newPoints);
                 _characterState.UpdateMaximumHealthShield(maxHp, maxSd);
                 _characterState.UpdateMaximumManaAbility(maxMana, maxAbility);
 
-                // Announce level-up
+                // 宣布升级。
                 if (newLevel > oldLevel)
                 {
                     _logger.LogInformation("🎉 LEVEL UP! You are now level {Level} with {Points} points.", newLevel, newPoints);
@@ -654,8 +654,8 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 if (updatedHealthShield)
                     _characterState.UpdateCurrentHealthShield(currentHp, currentSd);
 
-                // If we're selecting a character and already receive in-game stats,
-                // consider the character entered into game even if CharacterInformation wasn't sent.
+                // 如果正在选择角色且已经收到游戏内属性数据，
+                // 即使未收到 CharacterInformation，也视为角色已进入游戏。
                 if (_networkManager.CurrentState == ClientConnectionState.SelectingCharacter)
                 {
                     _logger.LogInformation("Heuristic EnteredGame: SelectingCharacter + stats received. Marking InGame.");
@@ -1101,7 +1101,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                 {
                     _logger.LogInformation("Ⓜ️ MASTER LEVEL UP! Level {Lvl}, Points {Pts}", mlvl, mpts);
                     Console.WriteLine($"*** MASTER LEVEL UP! You are now master level {mlvl}! ***");
-                    // TODO: Play master level up sound
+                    // TODO：播放大师升级音效。
                     MuGame.ScheduleOnMainThread(() =>
                     {
                         var gameScene = MuGame.Instance?.ActiveScene as Client.Main.Scenes.GameScene;
@@ -1181,19 +1181,19 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     var activeScene = MuGame.Instance?.ActiveScene as GameScene;
                     if (activeScene?.Hero == null) return;
 
-                    // Check if this is our player
+                    // 检查是否为当前玩家。
                     if (playerId == _characterState.Id)
                     {
                         int animationId = Core.Utilities.SkillDatabase.GetSkillAnimation(skillId);
                         string soundPath = Client.Data.BMD.SkillDefinitions.GetSkillSound(skillId);
 
-                        // Play skill sound if available
+                        // 存在技能音效时播放。
                         if (!string.IsNullOrEmpty(soundPath))
                         {
                             SoundController.Instance.PlayBuffer(soundPath);
                         }
 
-                        // Trigger vehicle skill animation if riding
+                        // 骑乘时触发载具技能动画。
                         activeScene.Hero.TriggerVehicleSkillAnimation();
 
                         if (animationId > 0)
@@ -1215,7 +1215,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                 targetId);
                         }
 
-                        // Spawn skill visual effect via registry
+                        // 通过注册表生成技能视觉特效。
                         if (activeScene.World is WalkableWorldControl world)
                         {
                             Vector3? targetPosition = null;
@@ -1223,7 +1223,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                                 targetPosition = target.WorldPosition.Translation;
                             else if (targetId == 0 && Core.Utilities.SkillDatabase.IsAreaSkill(skillId))
                             {
-                                // Fallback to client-side remembered cast point (mirrors original client SkillX/SkillY usage).
+                                // 回退到客户端记录的施放坐标，与原版客户端的 SkillX/SkillY 用法一致。
                                 double nowMs = MuGame.Instance?.GameTime?.TotalGameTime.TotalMilliseconds ?? Environment.TickCount64;
                                 double elapsedMs = nowMs - _characterState.LastAreaSkillSentAtMs;
                                 if (_characterState.LastAreaSkillId == skillId && elapsedMs >= 0 && elapsedMs <= 1500)
@@ -1253,7 +1253,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else
                     {
-                        // TODO: Handle other players' skill animations when scope system supports it
+                        // TODO：视野系统支持后处理其他玩家的技能动画。
                         _logger.LogDebug("Other player {PlayerId} used targeted skill {SkillId} on {TargetId}",
                             playerId, skillId, targetId);
                     }
@@ -1286,20 +1286,20 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     var activeScene = MuGame.Instance?.ActiveScene as GameScene;
                     if (activeScene?.Hero == null) return;
 
-                    // Check if this is our player
+                    // 检查是否为当前玩家。
                     if (playerId == _characterState.Id)
                     {
-                        // Get animation from SkillDatabase
+                        // 从 SkillDatabase 获取动画。
                         int animationId = Core.Utilities.SkillDatabase.GetSkillAnimation(skillId);
                         string soundPath = Client.Data.BMD.SkillDefinitions.GetSkillSound(skillId);
 
-                        // Play skill sound if available
+                        // 存在技能音效时播放。
                         if (!string.IsNullOrEmpty(soundPath))
                         {
                             SoundController.Instance.PlayBuffer(soundPath);
                         }
 
-                        // Trigger vehicle skill animation if riding
+                        // 骑乘时触发载具技能动画。
                         activeScene.Hero.TriggerVehicleSkillAnimation();
 
                         if (animationId > 0)
@@ -1310,12 +1310,12 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                         }
                         else
                         {
-                            // No specific animation - skill uses generic magic/attack animation
+                            // 没有专用动画，技能使用通用魔法或攻击动画。
                             _logger.LogDebug("Skill {SkillId} ({SkillName}) uses generic animation",
                                 skillId, Core.Utilities.SkillDatabase.GetSkillName(skillId));
                         }
 
-                        // Spawn skill visual effect via registry (area skills included)
+                        // 通过注册表生成技能视觉特效，包括范围技能。
                         if (activeScene.World is WalkableWorldControl world)
                         {
                             float worldX = (targetX + 0.5f) * Constants.TERRAIN_SCALE;
@@ -1338,7 +1338,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
                     }
                     else
                     {
-                        // TODO: Handle other players' skill animations when scope system supports it
+                        // TODO：视野系统支持后处理其他玩家的技能动画。
                         _logger.LogDebug("Other player {PlayerId} used skill {SkillId}", playerId, skillId);
                     }
                 });

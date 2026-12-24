@@ -31,7 +31,7 @@ namespace Client.Data.BMD
         public ushort DamageMin;
         public ushort DamageMax;
         public ushort DefenseRate;
-        //public byte GAP_1;
+        // public byte GAP_1;
         public ushort Defense;
         public ushort MagicResistance;
         public byte AttackSpeed;
@@ -64,7 +64,7 @@ namespace Client.Data.BMD
         public byte KM;
         public byte LM;
         public byte IK;
-        public byte AL; //alchemist
+        public byte AL; // 炼金术士职业。
         public byte Resist_0;
         public byte Resist_1;
         public byte Resist_2;

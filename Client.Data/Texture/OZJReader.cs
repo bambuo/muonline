@@ -12,17 +12,17 @@ namespace Client.Data.Texture
 
         protected override TextureData Read(byte[] buffer)
         {
-            // Carregar o buffer sem necessidade de conversão adicional para array
+            // 直接从缓冲区加载数据，无需额外转换为数组。
             var spanBuffer = buffer.AsSpan();
 
-            // Ler informações diretamente do buffer
+            // 直接从缓冲区读取格式信息。
             uint magicNumber = BitConverter.ToUInt32(spanBuffer.Slice(0, 4));
             short version = BitConverter.ToInt16(spanBuffer.Slice(4, 2));
             string format = Encoding.ASCII.GetString(spanBuffer.Slice(6, 4));
 
             bool isTopDownSort = BitConverter.ToBoolean(spanBuffer.Slice(17, 1));
 
-            // Extrair dados JPEG a partir do buffer
+            // 从缓冲区提取 JPEG 数据。
             var jpgBuffer = spanBuffer.Slice(24);
 
             using var image = Image.Load<Rgb24>(jpgBuffer);
@@ -34,11 +34,11 @@ namespace Client.Data.Texture
                 throw new FileLoadException($"Invalid OZJ Dimensions: Width={jpegWidth}, Height={jpegHeight}");
             }
 
-            // Copiar dados de imagem
+            // 复制解码后的图像数据。
             var data = new byte[jpegWidth * jpegHeight * 3];
             image.CopyPixelDataTo(data);
 
-            // Verificar necessidade de ordenação top-down
+            // 检查是否需要转换为自上而下的行顺序。
             if (!isTopDownSort)
             {
                 int rowSize = jpegWidth * 3;

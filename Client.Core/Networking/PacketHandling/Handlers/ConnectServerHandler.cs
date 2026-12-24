@@ -8,25 +8,25 @@ using System.Threading.Tasks;
 namespace Client.Main.Networking.PacketHandling.Handlers
 {
     /// <summary>
-    /// Processes packets from the connect server, including handshake, server list, and connection info.
+    /// 处理来自连接服务器的数据包，包括握手、服务器列表和连接信息。
     /// </summary>
     public class ConnectServerHandler : IGamePacketHandler
     {
-        // ──────────────────────────── Fields ────────────────────────────
+        // ──────────────────────────── 字段 ────────────────────────────
         private readonly ILogger<ConnectServerHandler> _logger;
         private readonly NetworkManager _networkManager;
 
-        // ───────────────────────── Constructors ─────────────────────────
+        // ───────────────────────── 构造函数 ─────────────────────────
         public ConnectServerHandler(ILoggerFactory loggerFactory, NetworkManager networkManager)
         {
             _logger = loggerFactory.CreateLogger<ConnectServerHandler>();
             _networkManager = networkManager;
         }
 
-        // ───────────────────────── Packet Handlers ─────────────────────────
+        // ───────────────────────── 数据包处理器 ─────────────────────────
 
         /// <summary>
-        /// Handles the initial Hello packet from the connect server.
+        /// 处理连接服务器发送的初始 Hello 数据包。
         /// </summary>
         public Task HandleHelloAsync(Memory<byte> packet)
         {
@@ -36,7 +36,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles the response containing the list of available game servers.
+        /// 处理包含可用游戏服务器列表的响应。
         /// </summary>
         public Task HandleServerListResponseAsync(Memory<byte> packet)
         {
@@ -69,7 +69,7 @@ namespace Client.Main.Networking.PacketHandling.Handlers
         }
 
         /// <summary>
-        /// Handles the response containing connection details for the selected game server.
+        /// 处理包含所选游戏服务器连接详情的响应。
         /// </summary>
         public Task HandleConnectionInfoResponseAsync(Memory<byte> packet)
         {

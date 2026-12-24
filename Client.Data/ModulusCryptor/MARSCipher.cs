@@ -2,7 +2,7 @@
 {
     public class MARSCipher : ICipher
     {
-        private const int BLOCK_SIZE = 16; // 128 bits
+        private const int BLOCK_SIZE = 16; // 128 位
         private const int ROUNDS = 40;
 
         private static readonly uint[] s_box = new uint[512]
@@ -169,7 +169,7 @@
             uint[] T = new uint[15];
             int key_len = in_key.Length * 8;
 
-            // Copiar la clave en el array T
+            // 将密钥复制到数组 T 中。
             for (int i = 0; i < in_key.Length / 4; i++)
             {
                 T[i] = ToUInt32LittleEndian(in_key, i * 4);
@@ -177,16 +177,16 @@
 
             T[in_key.Length / 4] = (uint)(in_key.Length / 4);
 
-            // Expandir la clave en varias rondas como en C++
+            // 参照 C++ 实现，分多轮扩展密钥。
             for (int j = 0; j < 4; j++)
             {
-                // Transformación lineal
+                // 线性变换。
                 for (int i = 0; i < 15; i++)
                 {
                     T[i] ^= Rotl(T[(i + 8) % 15] ^ T[(i + 13) % 15], 3) ^ (uint)(4 * i + j);
                 }
 
-                // Cuatro rondas de mezcla
+                // 执行四轮混合。
                 for (int k = 0; k < 4; k++)
                 {
                     for (int i = 0; i < 15; i++)
@@ -195,14 +195,14 @@
                     }
                 }
 
-                // Almacenar las próximas 10 palabras de clave
+                // 保存接下来的 10 个密钥字。
                 for (int i = 0; i < 10; i++)
                 {
                     l_key[10 * j + i] = T[4 * i % 15];
                 }
             }
 
-            // Modificar las palabras clave de multiplicación como en C++
+            // 参照 C++ 实现，修正参与乘法的密钥字。
             for (int i = 5; i < 37; i += 2)
             {
                 uint w = l_key[i] | 3;
@@ -254,7 +254,7 @@
             uint b = ToUInt32LittleEndian(in_blk, 8) + l_key[38];
             uint a = ToUInt32LittleEndian(in_blk, 12) + l_key[39];
 
-            // Aplicar las mezclas
+            // 应用正向混合。
             F_Mix(ref a, ref b, ref c, ref d); a += d;
             F_Mix(ref b, ref c, ref d, ref a); b += c;
             F_Mix(ref c, ref d, ref a, ref b);
@@ -264,7 +264,7 @@
             F_Mix(ref c, ref d, ref a, ref b);
             F_Mix(ref d, ref a, ref b, ref c);
 
-            // Aplicar las rondas inversas
+            // 应用逆轮变换。
             R_Ktr(ref a, ref b, ref c, ref d, 34); R_Ktr(ref b, ref c, ref d, ref a, 32);
             R_Ktr(ref c, ref d, ref a, ref b, 30); R_Ktr(ref d, ref a, ref b, ref c, 28);
             R_Ktr(ref a, ref b, ref c, ref d, 26); R_Ktr(ref b, ref c, ref d, ref a, 24);
@@ -274,7 +274,7 @@
             R_Ktr(ref a, ref d, ref c, ref b, 10); R_Ktr(ref b, ref a, ref d, ref c, 8);
             R_Ktr(ref c, ref b, ref a, ref d, 6); R_Ktr(ref d, ref c, ref b, ref a, 4);
 
-            // Aplicar las mezclas inversas
+            // 应用逆向混合。
             B_Mix(ref a, ref b, ref c, ref d);
             B_Mix(ref b, ref c, ref d, ref a); c -= b;
             B_Mix(ref c, ref d, ref a, ref b); d -= a;
