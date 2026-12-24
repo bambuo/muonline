@@ -1,0 +1,24 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Platforms/">
+    <Project Path="MuAndroid/MuAndroid.csproj">
+      <Deploy Solution="Debug|Any CPU" />
+    </Project>
+    <Project Path="MuIos/MuIos.csproj" />
+    <Project Path="MuLinux/MuLinux.csproj" />
+    <Project Path="MuMac/MuMac.csproj" />
+    <Project Path="MuWinDX/MuWinDX.csproj" />
+    <Project Path="MuWinGL/MuWinGL.csproj" />
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="Tools/BmdTool/BmdTool.csproj" />
+  </Folder>
+  <Project Path="Client.Core/Client.Core.csproj" />
+  <Project Path="Client.Data/Client.Data.csproj" />
+  <Project Path="Client.Editor/Client.Editor.csproj" />
+  <Project Path="Client.Main/Client.Main.csproj" />
+  <Project Path="GodotClient/GodotClient.csproj" />
+</Solution>

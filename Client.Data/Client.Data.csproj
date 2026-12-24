@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <ClientDataTargetFramework>net10.0</ClientDataTargetFramework>
+    <ClientDataTargetFramework Condition="'$(ClientDataTargetFramework)' == ''">$(NetBaselineTargetFramework)</ClientDataTargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TargetFramework>$(ClientDataTargetFramework)</TargetFramework>
@@ -9,8 +9,8 @@
     <UseSourceGenerators>true</UseSourceGenerators>
   </PropertyGroup>
 
-  <!-- Enable AOT only for platforms that support it (not iOS simulator) -->
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' != 'iossimulator-x64' AND '$(RuntimeIdentifier)' != 'iossimulator-arm64' AND '$(TargetFramework)' != 'net10.0-ios'">
+  <!-- 仅对支持 AOT 的平台启用，iOS 模拟器除外。 -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != 'iossimulator-x64' AND '$(RuntimeIdentifier)' != 'iossimulator-arm64' AND '$(TargetFramework)' != '$(NetBaselineTargetFramework)-ios'">
     <PublishAot>true</PublishAot>
   </PropertyGroup>
 

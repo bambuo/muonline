@@ -1,22 +1,22 @@
 <Project Sdk="Godot.NET.Sdk/4.8.0">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$(NetBaselineTargetFramework)</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>MuGodotClient</RootNamespace>
     <Nullable>disable</Nullable>
-    <!-- Spike build: mirror the aggressive settings of the MonoGame client. -->
+    <!-- 试验构建：与 MonoGame 客户端保持一致，启用较激进的编译设置。 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Engine-agnostic asset parsers: BMD models, OZD/OZJ textures, MAP terrain. -->
+    <!-- 与引擎无关的资源解析器：BMD 模型、OZD/OZJ 纹理、MAP 地形。 -->
     <ProjectReference Include="../Client.Data/Client.Data.csproj" />
-    <!-- Shared game core: math types, models, databases, utilities. -->
+    <!-- 共享游戏核心：数学类型、模型、数据库、工具。 -->
     <ProjectReference Include="../Client.Core/Client.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Same S6 protocol stack as the MonoGame client (engine-agnostic). -->
+    <!-- 与 MonoGame 客户端相同的 S6 协议栈（与引擎无关）。 -->
     <PackageReference Include="MUnique.OpenMU.Network" Version="0.9.8" />
     <PackageReference Include="MUnique.OpenMU.Network.Packets" Version="0.9.8" ExcludeAssets="contentFiles" />
     <PackageReference Include="Pipelines.Sockets.Unofficial" Version="2.2.16" />

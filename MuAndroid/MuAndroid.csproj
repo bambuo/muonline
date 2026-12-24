@@ -1,10 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>$(NetBaselineTargetFramework)-android</TargetFramework>
     <TargetPlatformVersion>36.0</TargetPlatformVersion>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion>
-    <ClientMainTargetFramework>net10.0-android</ClientMainTargetFramework>
+    <ClientMainTargetFramework>$(NetBaselineTargetFramework)-android</ClientMainTargetFramework>
     <NoWarn>$(NoWarn);XA0141;XA4211</NoWarn>
 
     <OutputType>Exe</OutputType>
@@ -18,11 +18,11 @@
     <RunAOTCompilation>false</RunAOTCompilation>
     <EnableLLVM>false</EnableLLVM>
 
-    <!-- Disable Fast Deployment for Debug builds -->
+    <!-- 在调试构建中禁用快速部署。 -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <AndroidUseSharedRuntime>false</AndroidUseSharedRuntime>
 
-    <!-- Accept Android SDK licenses -->
+    <!-- 接受 Android SDK 许可协议。 -->
     <AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>
 
     <UseSourceGenerators>true</UseSourceGenerators>

@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- MuOnline.slnx 中所有项目的统一 .NET 基准。
+         平台入口项目会在其后追加平台标识，例如 net10.0-windows。 -->
+    <NetBaselineVersion>10.0</NetBaselineVersion>
+    <NetBaselineTargetFramework>net$(NetBaselineVersion)</NetBaselineTargetFramework>
+    <LangVersion Condition="'$(LangVersion)' == ''">14.0</LangVersion>
+  </PropertyGroup>
+</Project>

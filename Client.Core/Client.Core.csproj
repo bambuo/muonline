@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$(NetBaselineTargetFramework)</TargetFramework>
     <AssemblyName>Client.Core</AssemblyName>
     <RootNamespace>Client.Main</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

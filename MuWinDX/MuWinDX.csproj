@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <ClientMainTargetFramework>net10.0-windows</ClientMainTargetFramework>
+    <TargetFramework>$(NetBaselineTargetFramework)-windows</TargetFramework>
+    <ClientMainTargetFramework>$(NetBaselineTargetFramework)-windows</ClientMainTargetFramework>
     <RollForward>Major</RollForward>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
